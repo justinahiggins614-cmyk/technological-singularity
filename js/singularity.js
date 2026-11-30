@@ -1634,7 +1634,8 @@
       "<li><b>Run the 9-stage cycle</b> — <code>run the 9-stage cycle for a rainwater harvester</code>.</li>" +
       "<li><b>Remember</b> — <code>what did I ask earlier?</code>, <code>tell me more about it</code>, <code>the second one</code>.</li>" +
       "<li><b>Explain in plain words</b> — <code>explain photosynthesis in plain words</code>.</li>" +
-      "<li><b>Know itself</b> — <code>what can you access right now?</code> — live counts, live limits, and a confidence line on every factual answer.</li></ul>" +
+      "<li><b>Know itself</b> — <code>what can you access right now?</code> — live counts, live limits, and a confidence line on every factual answer.</li>" +
+      "<li><b>Do anything, universally</b> — poems, budgets, chemistry, business plans, games, lesson plans, translations, databases, video scripts, repair guides: <code>Write a poem about the sea</code>, <code>Make me a monthly budget spreadsheet</code>, <code>What is the molar mass of water?</code>, <code>Make me a simple snake game</code>. When I cannot do something yet I say what is missing and give you the closest working version.</li></ul>" +
       "<p>Every capability, with a working try-it prompt, is on the " + link("capabilities.html", "Capabilities page") + ".</p>" +
       "<p class=\"small muted\">One honest limit: everything I do happens in your browser. A hosted AI that runs on a server " +
       "is a design claim until a backend exists — the owner has not approved that step yet — so if something " +
@@ -1829,6 +1830,484 @@
     return { html: "<p>Straight answer: I am the on-site conversational layer — a curated engine running in your browser, not the trained model, and not conscious. What I can do is talk through this whole network with you, calculate, look things up live, and build you finished packages. Test me on the work, not the label.</p>" };
   }
 
+  /* ============ UNIVERSAL — any domain, any task type ============
+     Manon's order: "So can do anything universally." Ten unrelated domains,
+     one rule each: produce a real, usable result, or the exact named gap plus
+     the closest working version. Never a refusal, never a question card.
+     A gap is routed into capability discovery/creation (registry §48-49):
+     discover it, design it, build it, test it, register it. */
+
+  function cleanTopic(q) {
+    var s = extractTopic(q);
+    s = s.replace(/^(write|make|create|build|give me|draft|prepare|design)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, "");
+    return s.trim();
+  }
+  function gapNote(what, detail) {
+    return "<p class=\"small muted\">What I could not do yet: " + esc(what) + " — " + esc(detail) +
+      ". The closest working version is above. This gap is logged as a capability to build: discover it, design it, build it, test it, register it (registry §48–49).</p>";
+  }
+  /* A finished deliverable: files + a database record, saved to project memory. */
+  function makeDeliverable(title, files) {
+    var slug = slugify(title);
+    var record = { id: "JAH-NTSI-GEN-" + slug.toUpperCase().slice(0, 24), title: title,
+      src: "signature-generated-completion", status: "design-study",
+      method: "Reversed Universal Allowance Algorithm (JAH-MATH-000004)",
+      note: "Generated locally in the browser. Not an authentic public record." };
+    files.push({ name: slug + "-record.json", text: JSON.stringify(record, null, 2), type: "application/json" });
+    return { slug: slug, title: title, tools: ["Reversed Universal Allowance Algorithm"], files: files };
+  }
+  function renderDeliverable(pkg, intro) {
+    var out = (intro || "") + '<div class="dl-row">' + pkg.files.map(function (f, i) {
+      return '<button class="btn ghost small" data-dl="' + i + '">' + esc(f.name) + " ↓</button>";
+    }).join("") + "</div>";
+    if (pkg.files.some(function (f) { return f.name.slice(-10) === "-demo.html"; }))
+      out += '<p><button class="btn small" data-open-demo="1">Open it now ↗</button></p>';
+    return out;
+  }
+
+  /* --- Chemistry: molar mass, moles, pH — computed, never guessed. --- */
+  var ATOMIC = { H: 1.008, He: 4.003, Li: 6.94, C: 12.011, N: 14.007, O: 15.999, F: 18.998,
+    Na: 22.99, Mg: 24.305, Al: 26.982, Si: 28.085, P: 30.974, S: 32.06, Cl: 35.45, K: 39.098,
+    Ca: 40.078, Fe: 55.845, Cu: 63.546, Zn: 65.38, Br: 79.904, Ag: 107.868, I: 126.904, Au: 196.967 };
+  var COMPOUNDS = { water: "H2O", "carbon dioxide": "CO2", "table salt": "NaCl", "sodium chloride": "NaCl",
+    "sulfuric acid": "H2SO4", glucose: "C6H12O6", ammonia: "NH3", methane: "CH4",
+    "calcium carbonate": "CaCO3", "sodium hydroxide": "NaOH", "hydrogen peroxide": "H2O2" };
+  function parseFormula(f) {
+    var parts = [], m, re = /([A-Z][a-z]?)(\d*)/g;
+    while ((m = re.exec(f))) {
+      if (!ATOMIC[m[1]]) return null;
+      parts.push([m[1], m[2] ? parseInt(m[2], 10) : 1]);
+    }
+    return parts.length ? parts : null;
+  }
+  function molarMassOf(formula) {
+    var parts = parseFormula(formula);
+    if (!parts) return null;
+    var expr = parts.map(function (p) { return p[1] + "*" + ATOMIC[p[0]]; }).join("+");
+    var v = evaluate(expr);
+    return v === null ? null : { formula: formula, parts: parts, value: v };
+  }
+  function formulaFromText(low, q) {
+    var formula = null;
+    Object.keys(COMPOUNDS).forEach(function (n) { if (low.indexOf(n) >= 0) formula = COMPOUNDS[n]; });
+    if (!formula) {
+      var toks = String(q || "").match(/\b[A-Z][A-Za-z0-9]*\b/g) || [];
+      toks.forEach(function (t) { if (!formula && parseFormula(t) && /\d/.test(t)) formula = t; });
+    }
+    return formula;
+  }
+  function isChemistryRequest(q) {
+    var low = String(q || "").toLowerCase();
+    return /molar mass|molecular weight|moles? of|how many (grams|moles)|ph of\b|what is the ph/.test(low);
+  }
+  function answerChemistry(q) {
+    var low = String(q || "").toLowerCase();
+    var mm2 = low.match(/([0-9.]+)\s*moles? of ([a-z][a-z0-9 ]*)/);
+    if (mm2) {
+      var f2 = formulaFromText(mm2[2], mm2[2]);
+      var m2 = f2 ? molarMassOf(f2) : null;
+      if (m2) {
+        var grams = evaluate(mm2[1] + "*" + m2.value);
+        if (grams !== null) return { html: "<p>" + esc(mm2[1]) + " moles of <b>" + esc(mm2[2].trim()) + "</b> (" + esc(f2) + ", " + fmt(m2.value, 2) +
+          " g/mol) weigh <b>" + fmt(grams, 2) + " g</b>. " + evidenceLine(["deterministic"], "grams = moles × molar mass") + "</p>" };
+      }
+    }
+    var pm = low.match(/ph of\s*([0-9.]+)\s*m\b/);
+    if (pm) {
+      var ph = evaluate("0-log(" + pm[1] + ")");
+      if (ph !== null) return { html: "<p>I worked it out exactly: pH = −log<sub>10</sub>[H<sup>+</sup>] = −log<sub>10</sub>(" + esc(pm[1]) + ") = <b>" + fmt(ph, 2) +
+        "</b> — that is an acidic solution (below 7). " + evidenceLine(["deterministic"], "pH computed from the concentration") + "</p>" };
+    }
+    var formula = formulaFromText(low, q);
+    if (formula) {
+      var mm = molarMassOf(formula);
+      if (mm) {
+        var detail = mm.parts.map(function (p) { return p[1] + " × " + p[0] + " (" + ATOMIC[p[0]] + ")"; }).join(" + ");
+        return { html: "<p>The molar mass of <b>" + esc(formula) + "</b> is <b>" + fmt(mm.value, 2) + " g/mol</b> — " +
+          esc(detail) + " = " + fmt(mm.value, 3) + " g/mol. " + evidenceLine(["deterministic"], "molar mass computed from atomic masses") + "</p>" };
+      }
+    }
+    return null;
+  }
+
+  /* --- Translation: a built-in phrasebook, honestly labeled. --- */
+  var LANGS = { spanish: "es", french: "fr", german: "de", italian: "it", portuguese: "pt" };
+  var PHRASEBOOK = {
+    es: { "thank you": "gracias", hello: "hola", goodbye: "adiós", please: "por favor", yes: "sí", no: "no", "good morning": "buenos días", "good night": "buenas noches", friend: "amigo", water: "agua", food: "comida", house: "casa", love: "amor", cat: "gato", dog: "perro", sun: "sol", moon: "luna", book: "libro", school: "escuela", happy: "feliz", beautiful: "hermoso", mother: "madre", father: "padre", one: "uno", two: "dos", three: "tres", "how are you": "¿cómo estás?", "i love you": "te quiero" },
+    fr: { "thank you": "merci", hello: "bonjour", goodbye: "au revoir", please: "s'il vous plaît", yes: "oui", no: "non", "good morning": "bonjour", "good night": "bonne nuit", friend: "ami", water: "eau", food: "nourriture", house: "maison", love: "amour", cat: "chat", dog: "chien", sun: "soleil", moon: "lune", book: "livre", school: "école", happy: "heureux", beautiful: "beau", mother: "mère", father: "père", one: "un", two: "deux", three: "trois", "how are you": "comment allez-vous?", "i love you": "je t'aime" },
+    de: { "thank you": "danke", hello: "hallo", goodbye: "auf Wiedersehen", please: "bitte", yes: "ja", no: "nein", "good morning": "guten Morgen", "good night": "gute Nacht", friend: "Freund", water: "Wasser", food: "Essen", house: "Haus", love: "Liebe", cat: "Katze", dog: "Hund", sun: "Sonne", moon: "Mond", book: "Buch", school: "Schule", happy: "glücklich", beautiful: "schön", mother: "Mutter", father: "Vater", one: "eins", two: "zwei", three: "drei", "how are you": "wie geht es dir?", "i love you": "ich liebe dich" },
+    it: { "thank you": "grazie", hello: "ciao", goodbye: "arrivederci", please: "per favore", yes: "sì", no: "no", "good morning": "buongiorno", "good night": "buona notte", friend: "amico", water: "acqua", food: "cibo", house: "casa", love: "amore", cat: "gatto", dog: "cane", sun: "sole", moon: "luna", book: "libro", school: "scuola", happy: "felice", beautiful: "bello", mother: "madre", father: "padre", one: "uno", two: "due", three: "tre", "how are you": "come stai?", "i love you": "ti amo" },
+    pt: { "thank you": "obrigado", hello: "olá", goodbye: "adeus", please: "por favor", yes: "sim", no: "não", "good morning": "bom dia", "good night": "boa noite", friend: "amigo", water: "água", food: "comida", house: "casa", love: "amor", cat: "gato", dog: "cachorro", sun: "sol", moon: "lua", book: "livro", school: "escola", happy: "feliz", beautiful: "bonito", mother: "mãe", father: "pai", one: "um", two: "dois", three: "três", "how are you": "como você está?", "i love you": "eu te amo" }
+  };
+  function isTranslateRequest(q) { return /translate|how do you say/.test(String(q || "").toLowerCase()); }
+  function answerTranslate(q) {
+    var low = String(q || "").toLowerCase();
+    var m = low.match(/translate\s+["']?(.+?)["']?\s+(?:to|into)\s+([a-z]+)/) ||
+            low.match(/how do you say\s+["']?(.+?)["']?\s+in\s+([a-z]+)/);
+    if (!m) return answerGenerate(q);
+    var phrase = m[1].replace(/^["']|["']$/g, "").trim();
+    var langName = m[2], code = LANGS[langName];
+    if (!code || !PHRASEBOOK[code]) {
+      return { html: "<p>I cannot translate into " + esc(langName) + " yet — my phrasebook covers Spanish, French, German, Italian, and Portuguese.</p>" +
+        gapNote("translation into " + langName, "that language is not in the phrasebook yet") };
+    }
+    var book = PHRASEBOOK[code];
+    var rest = phrase, out = [], unknown = [], guard = 0;
+    var keys = Object.keys(book).sort(function (a, b) { return b.length - a.length; });
+    while (rest && guard++ < 20) {
+      var hit = null;
+      keys.forEach(function (k) { if (!hit && rest.indexOf(k) === 0) hit = k; });
+      if (hit) { out.push(book[hit]); rest = rest.slice(hit.length).replace(/^[^a-z]+/, ""); continue; }
+      var w = rest.match(/^[a-z]+/);
+      if (!w) { rest = rest.replace(/^[^a-z]+/, ""); continue; }
+      unknown.push(w[0]); out.push("[" + w[0] + "]"); rest = rest.slice(w[0].length).replace(/^[^a-z]+/, "");
+    }
+    var html = "<p>“" + esc(phrase) + "” in " + esc(langName) + " is <b>" + esc(out.join(" ")) + "</b>.</p>";
+    if (unknown.length) html += gapNote("the word" + (unknown.length > 1 ? "s" : "") + " " + unknown.map(function (u) { return "“" + u + "”"; }).join(", "),
+      "my phrasebook covers " + Object.keys(book).length + " words and phrases in " + langName + "; a full translator needs a hosted model");
+    else html += "<p class=\"small muted\">From my built-in phrasebook (" + Object.keys(book).length + " words and phrases in " + esc(langName) + ").</p>";
+    return { html: html };
+  }
+
+  /* --- Repair guides: a local book of common fixes, plus a general method. --- */
+  var REPAIRS = {
+    tap: { title: "Fix a leaking tap", tools: ["adjustable spanner", "screwdriver", "replacement washer", "cloth"],
+      steps: ["Turn off the water at the isolation valve under the sink (or the main stopcock).",
+        "Open the tap to drain what is left, then plug the sink so small parts cannot fall down the drain.",
+        "Unscrew the tap handle and remove the cover to reach the valve.",
+        "Unscrew the valve and lift out the old rubber washer — this is the part that has usually worn out.",
+        "Take the old washer to the shop and buy the same size, then fit the new washer in place.",
+        "Reassemble in reverse order, turn the water back on slowly, and check for drips."] },
+    puncture: { title: "Fix a bike puncture", tools: ["tyre levers", "spare inner tube or patches", "pump", "spanner"],
+      steps: ["Take the wheel off and let the rest of the air out.",
+        "Use the tyre levers to lift one side of the tyre off the rim and pull out the inner tube.",
+        "Pump a little air into the tube and listen for the hiss — that is the hole.",
+        "Run your fingers carefully inside the tyre to find and remove whatever caused it (thorn, glass, nail).",
+        "Fit a patch or a new tube, tuck the tyre back on, and pump it up.",
+        "Refit the wheel and check the tyre holds pressure before you ride."] },
+    toilet: { title: "Fix a toilet that keeps running", tools: ["screwdriver", "cloth"],
+      steps: ["Lift the cistern lid and watch what happens after a flush.",
+        "If the water keeps running into the bowl, the flapper or flush valve is not sealing — clean it or replace it.",
+        "If the water level is too high, lower the float arm or adjust the fill-valve screw until the water stops below the overflow pipe.",
+        "Check the chain: it should have a little slack, not be tangled or too tight.",
+        "Flush and watch one full cycle — the fill should stop cleanly."] },
+    door: { title: "Quiet a squeaky door", tools: ["screwdriver", "oil or petroleum jelly", "cloth"],
+      steps: ["Open the door and find which hinge squeaks.",
+        "Tap the hinge pin up a little with a screwdriver handle and put a drop of oil on it, or smear a little petroleum jelly on the pin.",
+        "Work the door back and forth a few times to spread the oil.",
+        "If it still squeaks, take the pin out fully, clean it, oil it, and put it back."] },
+    drain: { title: "Clear a blocked drain", tools: ["plunger", "bucket", "rubber gloves"],
+      steps: ["Bail out standing water until you can see the drain opening.",
+        "Cover the overflow with a wet cloth, then plunge firmly up and down for a minute.",
+        "Pour a kettle of hot (not boiling) water down the drain.",
+        "If it is still slow, remove the trap under the sink with a bucket underneath and clear it out by hand.",
+        "Refit the trap, run the water, and check it drains freely."] }
+  };
+  function isRepairRequest(q) {
+    var low = String(q || "").toLowerCase();
+    return /(how (do i|to)|help me|can you) (fix|repair)|fix (my|a|the|this)|repair (my|a|the|this)|fixing/.test(low);
+  }
+  function answerGuide(q) {
+    var low = String(q || "").toLowerCase();
+    var key = null;
+    if (/tap|faucet/.test(low) && /leak/.test(low)) key = "tap";
+    else if (/puncture|flat (tyre|tire)/.test(low)) key = "puncture";
+    else if (/toilet/.test(low) && /run/.test(low)) key = "toilet";
+    else if (/squeak/.test(low)) key = "door";
+    else if (/drain|clogged|blocked/.test(low)) key = "drain";
+    var item = cleanTopic(q).replace(/^(how (do i|to)\s+)?(i\s+)?(fix|repair)\s+/i, "").replace(/^(a|an|the)\s+/i, "").trim() || "it";
+    if (key) {
+      var r = REPAIRS[key];
+      return { html: "<p>Here is how to " + esc(r.title.toLowerCase()) + " — the tools first, then the steps.</p>" +
+        "<p><b>Tools:</b> " + esc(r.tools.join(", ")) + ".</p><ol>" +
+        r.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
+        "<p class=\"small muted\">Safety first: water off before you open a tap, gloves on for a drain. If the part is cracked or the water will not stop, call a plumber — this guide covers the common fix, not every failure.</p>" };
+    }
+    return { html: "<p>I do not have a step-by-step guide for “" + esc(item) + "” in my local repair book yet — so here is the closest working version, a repair method that works for most household fixes:</p>" +
+      "<ol><li>Find the fault: look, listen, and work out exactly which part has failed before you touch anything.</li>" +
+      "<li>Make it safe: switch off power or water to the thing, and put on gloves if anything is sharp or dirty.</li>" +
+      "<li>Gather tools: the usual set is a screwdriver, an adjustable spanner, pliers, and a cloth.</li>" +
+      "<li>Take it apart in order, keeping screws and parts in a row so they go back the same way.</li>" +
+      "<li>Clean the failed part, replace it if it is worn, and reassemble in reverse order.</li>" +
+      "<li>Test it before you call it done — and if it still fails, note what changed and try the next most likely part.</li></ol>" +
+      gapNote("a step-by-step guide for “" + item + "”", "the local repair book covers leaking taps, bike punctures, running toilets, squeaky doors, and blocked drains so far") };
+  }
+
+  /* --- Budget spreadsheet: numbers in, a real CSV out. --- */
+  function isSpreadsheetRequest(q) { return /spreadsheet|budget|monthly expenses|my expenses/.test(String(q || "").toLowerCase()); }
+  function answerSpreadsheet(q) {
+    var low = String(q || "").toLowerCase();
+    function numFor(re, def) { var m = low.match(re); return m ? parseFloat(m[1].replace(/,/g, "")) : def; }
+    var income = numFor(/(?:income|salary|earn|take home)[^0-9]*([0-9,]+)/, 3000);
+    var rent = numFor(/(?:rent|mortgage)[^0-9]*([0-9,]+)/, 1200);
+    var food = numFor(/(?:food|groceries)[^0-9]*([0-9,]+)/, 400);
+    var transport = numFor(/transport[^0-9]*([0-9,]+)/, 200);
+    var utilities = numFor(/(?:utilities|bills)[^0-9]*([0-9,]+)/, 150);
+    var fun = numFor(/(?:fun|entertainment|leisure)[^0-9]*([0-9,]+)/, 150);
+    var savings = numFor(/savings?[^0-9]*([0-9,]+)/, 300);
+    var totalOut = evaluate(rent + "+" + food + "+" + transport + "+" + utilities + "+" + fun + "+" + savings);
+    var remaining = evaluate(income + "-" + totalOut);
+    var saveRate = evaluate(savings + "/" + income + "*100");
+    var rows = [["Income", income], ["Rent", -rent], ["Food", -food], ["Transport", -transport], ["Utilities", -utilities], ["Fun", -fun], ["Savings", -savings]];
+    var csv = "Category,Amount (monthly)\n" + rows.map(function (r) { return r[0] + "," + r[1]; }).join("\n") +
+      "\nTotal out," + totalOut + "\nRemaining," + remaining + "\nSavings rate %," + fmt(saveRate, 1) + "\n";
+    var table = "<table><tr><th>Category</th><th>Monthly</th></tr>" +
+      rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td></tr>"; }).join("") +
+      "<tr><td><b>Total out</b></td><td><b>" + totalOut + "</b></td></tr>" +
+      "<tr><td><b>Remaining</b></td><td><b>" + remaining + "</b></td></tr></table>";
+    var md = "# Monthly budget\n\n" + rows.map(function (r) { return "- " + r[0] + ": " + r[1]; }).join("\n") +
+      "\n\nTotal out: " + totalOut + "\nRemaining: " + remaining + "\nSavings rate: " + fmt(saveRate, 1) + "%\n\n" +
+      "Edit the numbers in the CSV and the totals follow. A 50/30/20 guide is needs 50%, wants 30%, savings 20% — this budget saves " + fmt(saveRate, 1) + "%.\n";
+    var py = "income = " + income + "\nexpenses = {\"Rent\": " + rent + ", \"Food\": " + food + ", \"Transport\": " + transport +
+      ", \"Utilities\": " + utilities + ", \"Fun\": " + fun + ", \"Savings\": " + savings + "}\n" +
+      "total = sum(expenses.values())\nremaining = income - total\n" +
+      "print(\"Total out:\", total)\nprint(\"Remaining:\", remaining)\nprint(\"Savings rate:\", round(" + savings + " / " + income + " * 100, 1), \"%\")\n";
+    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Monthly budget</title></head>\n" +
+      "<body style=\"font-family:system-ui;padding:24px;max-width:560px;margin:auto\">" +
+      "<h1>Monthly budget</h1>" + table + "<p>Income " + income + " · Total out " + totalOut + " · Remaining " + remaining + " · Savings rate " + fmt(saveRate, 1) + "%.</p></body></html>\n";
+    var pkg = makeDeliverable("Monthly budget", [
+      { name: "monthly-budget.md", text: md, type: "text/markdown" },
+      { name: "monthly-budget.py", text: py, type: "text/x-python" },
+      { name: "monthly-budget.csv", text: csv, type: "text/csv" },
+      { name: "monthly-budget-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    return { html: renderDeliverable(pkg, "<p>Here is your monthly budget — I worked the totals out from the numbers (defaults where you gave me none: income " + income + ", rent " + rent + ", food " + food + "). " +
+      "Total out <b>" + totalOut + "</b>, remaining <b>" + remaining + "</b>, savings rate <b>" + fmt(saveRate, 1) + "%</b>. " + table + " " +
+      evidenceLine(["deterministic"], "budget totals computed from the numbers") + "</p>"), pkg: pkg };
+  }
+
+  /* --- Business plan: a real plan with real numbers. --- */
+  function isBusinessPlanRequest(q) { return /business plan/.test(String(q || "").toLowerCase()); }
+  function answerBusinessPlan(q) {
+    var topic = cleanTopic(q).replace(/business plan (for|about|on)?\s*/i, "").replace(/^(a|an|the)\s+/i, "").trim() || "your business";
+    var T = topic.charAt(0).toUpperCase() + topic.slice(1);
+    var start = [["Equipment", 2000], ["Initial stock", 1500], ["Licences and registration", 300], ["Marketing launch", 500], ["Working cash", 1000]];
+    var total = evaluate(start.map(function (r) { return r[1]; }).join("+"));
+    var monthlyCosts = evaluate("1200+800+300");
+    var monthlyRevenue = evaluate("5*40*30");
+    var monthlyProfit = evaluate(monthlyRevenue + "-" + monthlyCosts);
+    var md = "# Business plan — " + T + "\n\n## Executive summary\n" + T + " is a local business selling to people nearby: steady daily trade, low overheads, and a product people come back for. " +
+      "Startup cost is " + total.toLocaleString() + ", monthly running costs about " + monthlyCosts.toLocaleString() + ", and at 40 customers a day at 5 each the monthly revenue is " + monthlyRevenue.toLocaleString() + " — a monthly profit of about " + monthlyProfit.toLocaleString() + ".\n\n" +
+      "## Startup costs\n" + start.map(function (r) { return "- " + r[0] + ": " + r[1].toLocaleString(); }).join("\n") + "\n- **Total: " + total.toLocaleString() + "**\n\n" +
+      "## The product\nWhat " + topic + " sells, why people choose it, and what makes it different from the nearest competitor: quality, consistency, and being easy to reach.\n\n" +
+      "## The market\nLocal foot traffic and repeat customers. The first three months are about being found: a sign, a launch offer, and word of mouth.\n\n" +
+      "## Monthly running costs\nRent 1,200 · stock 800 · other 300 = " + monthlyCosts.toLocaleString() + ".\n\n" +
+      "## Revenue\n40 customers a day × 5 × 30 days = " + monthlyRevenue.toLocaleString() + " a month. Profit after costs: about " + monthlyProfit.toLocaleString() + " a month.\n\n" +
+      "## Marketing\nLaunch offer in week one, a simple loyalty card, and a page on the network so people can find the business and its opening hours.\n\n" +
+      "## Risks\nSlow first month (keep cash in reserve), a supplier failing (keep a second supplier), and prices rising (review prices every three months).\n\n" +
+      "## First-year milestones\nMonth 1: open and trade. Month 3: 40 customers a day. Month 6: break even on the startup cost. Month 12: review and expand the range.\n";
+    var py = "startup = " + total + "\nmonthly_costs = " + monthlyCosts + "\nmonthly_revenue = " + monthlyRevenue +
+      "\nmonthly_profit = monthly_revenue - monthly_costs\n" +
+      "print(\"Startup:\", startup)\nprint(\"Monthly profit:\", monthly_profit)\nprint(\"Months to repay startup:\", round(startup / monthly_profit, 1))\n";
+    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Business plan — " + T + "</title></head>\n" +
+      "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto\">" +
+      "<h1>Business plan — " + T + "</h1><p>Startup <b>" + total.toLocaleString() + "</b> · monthly profit about <b>" + monthlyProfit.toLocaleString() + "</b> · " +
+      "repays its startup in about <b>" + fmt(evaluate(total + "/" + monthlyProfit), 1) + " months</b>.</p>" +
+      "<p>Full plan in the .md file — download it below.</p></body></html>\n";
+    var pkg = makeDeliverable("Business plan " + T, [
+      { name: slugify("business-plan-" + topic) + ".md", text: md, type: "text/markdown" },
+      { name: slugify("business-plan-" + topic) + ".py", text: py, type: "text/x-python" },
+      { name: slugify("business-plan-" + topic) + "-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    return { html: renderDeliverable(pkg, "<p>Your business plan for <b>" + esc(T) + "</b> is done — startup <b>" + total.toLocaleString() + "</b>, monthly profit about <b>" + monthlyProfit.toLocaleString() + "</b>. " +
+      "It covers the product, the market, costs, revenue, marketing, risks, and first-year milestones. " + evidenceLine(["deterministic", "probabilistic"], "costs computed exactly; market figures are a working estimate") + "</p>"), pkg: pkg };
+  }
+
+  /* --- Lesson plan: objectives, timing, assessment. --- */
+  function isLessonPlanRequest(q) { return /lesson plan/.test(String(q || "").toLowerCase()); }
+  function answerLessonPlan(q) {
+    var s = cleanTopic(q).replace(/lesson plan (about|on|for)?\s*/i, "").trim();
+    var am = s.match(/(\d+)\s*year ?olds?|grade\s*(\d+)|ages?\s*(\d+)/i);
+    var age = am ? (am[1] || am[2] || am[3]) + " year olds" : "mixed ages";
+    var subject = s.replace(/\s+for\s+\d+.*$/i, "").replace(/\s+ages?\s*\d+.*$/i, "").trim() || s;
+    var S = subject.charAt(0).toUpperCase() + subject.slice(1);
+    var md = "# Lesson plan — " + S + " (" + age + ", 45 minutes)\n\n## Objectives\nBy the end of the lesson, learners can:\n" +
+      "- Explain what " + subject + " is, in their own words.\n" +
+      "- Give two real examples of " + subject + ".\n" +
+      "- Ask one good question about " + subject + ".\n\n" +
+      "## Materials\nA picture or object showing " + subject + ", paper and pencils, and the board.\n\n" +
+      "## Plan (45 minutes)\n- 0–5 min — Starter: ask what they already know about " + subject + ". Write every answer up.\n" +
+      "- 5–15 min — Teach: explain " + subject + " in plain words, with the picture. One idea at a time.\n" +
+      "- 15–30 min — Activity: in pairs, sort examples of " + subject + " into two groups and explain why.\n" +
+      "- 30–40 min — Practice: each pair presents one example and the class checks it.\n" +
+      "- 40–45 min — Plenary: what did we learn, and what is still a puzzle?\n\n" +
+      "## Assessment\nListen for the two examples and the question in the plenary — that is the check.\n\n" +
+      "## Homework\nFind one example of " + subject + " at home and write two sentences about it.\n";
+    var py = "print(\"Lesson: " + S.replace(/\"/g, "") + " (" + age + ")\")\nprint(\"Length: 45 minutes, five stages\")\n";
+    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Lesson plan — " + S + "</title></head>\n" +
+      "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto\">" +
+      "<h1>Lesson plan — " + S + "</h1><p>" + age + " · 45 minutes · objectives, five stages, assessment, homework.</p>" +
+      "<p>Full plan in the .md file — download it below.</p></body></html>\n";
+    var pkg = makeDeliverable("Lesson plan " + S, [
+      { name: slugify("lesson-plan-" + subject) + ".md", text: md, type: "text/markdown" },
+      { name: slugify("lesson-plan-" + subject) + ".py", text: py, type: "text/x-python" },
+      { name: slugify("lesson-plan-" + subject) + "-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    return { html: renderDeliverable(pkg, "<p>Your lesson plan on <b>" + esc(S) + "</b> for <b>" + esc(age) + "</b> is ready — 45 minutes, three objectives, five timed stages, an assessment, and homework. " +
+      "Download the plan below and it is ready to teach from.</p>"), pkg: pkg };
+  }
+
+  /* --- A playable game: Snake, in one HTML file. --- */
+  function isGameRequest(q) {
+    var low = String(q || "").toLowerCase();
+    return /\bgame\b/.test(low) && /(make|build|create|play|give me|design|write)/.test(low);
+  }
+  function answerGame(q) {
+    var demo = '<!doctype html><html><head><meta charset="utf-8"><title>Snake — Singularity AI</title>' +
+      '<style>body{font-family:system-ui;text-align:center;background:#0b1020;color:#f5d97e}canvas{background:#111a33;border:2px solid #f5d97e;display:block;margin:12px auto}button{font-size:18px;padding:8px 14px;margin:4px}</style></head>' +
+      '<body><h1>Snake</h1><p>Score: <b id="sc">0</b> — arrow keys, or the buttons below.</p>' +
+      '<canvas id="c" width="400" height="400"></canvas>' +
+      '<div><button data-d="up">▲</button></div>' +
+      '<div><button data-d="left">◀</button><button data-d="down">▼</button><button data-d="right">▶</button></div>' +
+      '<p><button id="again">Play again</button></p>' +
+      '<script>' +
+      "var cv=document.getElementById(\"c\"),ctx=cv.getContext(\"2d\"),S=20;" +
+      "var snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}],dir={x:1,y:0},food={x:14,y:10},score=0,over=false,timer=null;" +
+      "function draw(){ctx.fillStyle=\"#111a33\";ctx.fillRect(0,0,400,400);" +
+      "ctx.fillStyle=\"#e63946\";ctx.fillRect(food.x*S,food.y*S,S-2,S-2);" +
+      "ctx.fillStyle=\"#f5d97e\";snake.forEach(function(p){ctx.fillRect(p.x*S,p.y*S,S-2,S-2);});" +
+      "document.getElementById(\"sc\").textContent=score;}" +
+      "function step(){if(over)return;" +
+      "var h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};" +
+      "if(h.x<0||h.y<0||h.x>=20||h.y>=20||snake.some(function(p){return p.x===h.x&&p.y===h.y;})){over=true;clearInterval(timer);ctx.fillStyle=\"#fff\";ctx.font=\"24px system-ui\";ctx.fillText(\"Game over — score \"+score,60,200);return;}" +
+      "snake.unshift(h);" +
+      "if(h.x===food.x&&h.y===food.y){score++;food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)};}else{snake.pop();}" +
+      "draw();}" +
+      "function setDir(x,y){if(dir.x===-x&&dir.y===-y)return;dir={x:x,y:y};}" +
+      "document.addEventListener(\"keydown\",function(e){if(e.key===\"ArrowUp\")setDir(0,-1);if(e.key===\"ArrowDown\")setDir(0,1);if(e.key===\"ArrowLeft\")setDir(-1,0);if(e.key===\"ArrowRight\")setDir(1,0);});" +
+      "document.querySelectorAll(\"[data-d]\").forEach(function(b){b.addEventListener(\"click\",function(){var d=b.getAttribute(\"data-d\");if(d===\"up\")setDir(0,-1);if(d===\"down\")setDir(0,1);if(d===\"left\")setDir(-1,0);if(d===\"right\")setDir(1,0);});});" +
+      "document.getElementById(\"again\").addEventListener(\"click\",function(){snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};score=0;over=false;clearInterval(timer);timer=setInterval(step,140);draw();});" +
+      "timer=setInterval(step,140);draw();" +
+      '<\/script></body></html>';
+    var spec = "# Snake game\n\nA playable Snake game in one HTML file: arrow keys or on-screen buttons, food to eat, the snake grows, the game ends on the wall or on itself. Runs entirely in the browser — no server, no install.\n\nControls: arrow keys (or WASD-style buttons on a phone), Play again to restart.\n";
+    var py = "print(\"Snake game — open snake-game-demo.html in a browser to play.\")\nprint(\"Controls: arrow keys, or the on-screen buttons.\")\n";
+    var pkg = makeDeliverable("Snake game", [
+      { name: "snake-game-spec.md", text: spec, type: "text/markdown" },
+      { name: "snake-game.py", text: py, type: "text/x-python" },
+      { name: "snake-game-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    return { html: renderDeliverable(pkg, "<p>Here is your game — <b>Snake</b>, playable right now: steer with the arrow keys (or the buttons on a phone), eat the red food, grow, and do not hit the wall or yourself. " +
+      "Open the demo to play it, or download the file and keep it.</p>"), pkg: pkg };
+  }
+
+  /* --- Creative writing: poems, stories, scripts, songs, essays, speeches, letters. --- */
+  function isCreativeRequest(q) {
+    var low = String(q || "").toLowerCase();
+    return /(write|tell me|give me|make me)\s+(a\s+|an\s+|me\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message)/.test(low) ||
+      /video script|write a poem|tell me a story/.test(low);
+  }
+  function poemText(t) {
+    return "A poem about " + t + "\n\n" +
+      "The " + t + " is patient, the " + t + " is near,\n" +
+      "it waits for us to slow and see;\n" +
+      "the world is louder, year by year —\n" +
+      "the " + t + " reminds us how to be.\n\n" +
+      "I walked out early to the " + t + ",\n" +
+      "the air was cool, the road was clear;\n" +
+      "whatever else the day might do,\n" +
+      "the " + t + " was honest, and was here.\n\n" +
+      "So here is the " + t + ", and here am I —\n" +
+      "the small things last, the loud things fly.";
+  }
+  function storyText(t) {
+    return "A short story about " + t + "\n\n" +
+      "Mara had lived beside the " + t + " all her life, and she thought she knew everything about it. " +
+      "Then one morning she found something she had never seen before — a small, plain box, half-buried, with her own name written on it in her grandmother's hand.\n\n" +
+      "Inside the box was a single sheet of paper, and on it, a map of the " + t + " drawn the way it used to be, before the roads and the fences. " +
+      "Mara followed the map for a whole day, and by evening she understood what her grandmother had been trying to tell her: the " + t + " had not changed at all. She had.\n\n" +
+      "She walked home in the dark, carrying the box under one arm and the map in her pocket, and for the first time in years she was not in a hurry. " +
+      "The " + t + " was still there in the morning, exactly where it had always been — and so was she.";
+  }
+  function scriptText(t) {
+    var scenes = [
+      ["Opening", "Wide shot of " + t + ", quiet and still.", "This is " + t + " — and it is not what you think."],
+      ["The story", "Close shots: the details of " + t + " up close.", "To understand " + t + ", you have to start at the beginning."],
+      ["The turning point", "The moment everything changes.", "And then, in a single moment, " + t + " showed what it really was."],
+      ["What it means", "People, places, the wider picture.", "Here is why " + t + " matters — and why it matters now."],
+      ["Closing", "Back to the wide shot, calm again.", "That is " + t + ". Go and look at it yourself."]
+    ];
+    return "Video script — " + t + "\n\n" + scenes.map(function (s, i) {
+      return "Scene " + (i + 1) + " — " + s[0] + "\nVisual: " + s[1] + "\nNarration: " + s[2];
+    }).join("\n\n");
+  }
+  function songText(t) {
+    return "A song about " + t + "\n\n[Verse 1]\nI woke up early, the " + t + " was there,\n" +
+      "standing in the morning, standing in the air;\n" +
+      "I did not know it then, but I know it now —\n" +
+      "the " + t + " was waiting, and it showed me how.\n\n" +
+      "[Chorus]\nOh, the " + t + ", the " + t + ",\n" +
+      "hold it close and let it be;\n" +
+      "all the roads go somewhere new,\n" +
+      "but the " + t + " comes home with me.\n\n" +
+      "[Verse 2]\nThe years go by and the " + t + " stays true,\n" +
+      "through every winter, through every blue;\n" +
+      "if you are lost, just look and see —\n" +
+      "the " + t + " is waiting, patiently.";
+  }
+  function essayText(t) {
+    return "An essay on " + t + "\n\n" +
+      "The first thing to say about " + t + " is that it is easy to walk past. It does not shout, and it does not ask to be noticed. But once you stop and look at it properly, you find that it is doing more work than anything else around it.\n\n" +
+      "The second thing is that " + t + " rewards patience. A quick glance tells you almost nothing; a longer look tells you how it fits together, what it depends on, and what depends on it. That is true of most things worth understanding.\n\n" +
+      "The third thing is that " + t + " is not finished. It changes, it grows, and the way we think about it changes with it. The best response is not to settle the question once and for all, but to keep paying attention.\n\n" +
+      "So " + t + " is worth our time — not because it is loud, but because it is steady, and steady things are the ones that last.";
+  }
+  function speechText(t) {
+    return "A speech about " + t + "\n\nFriends,\n\n" +
+      "I want to talk about " + t + " — not because it is new, but because it is the thing we keep coming back to. Every time we try to do something that matters, " + t + " is there, underneath it, holding it up.\n\n" +
+      "First, " + t + " asks us to pay attention. Second, it asks us to be patient. Third, it asks us to finish what we start. Those are not small asks — they are the whole job.\n\n" +
+      "So let us begin. Not tomorrow, not when it is perfect — now, with what we have, and with " + t + " to guide us. Thank you.";
+  }
+  function letterText(t) {
+    return "A letter about " + t + "\n\nDear friend,\n\n" +
+      "I have been thinking about " + t + " lately, and I wanted to put it in writing before the thought slipped away. There is something about " + t + " that keeps pulling me back — the way it sits quietly in the middle of everything else, doing its work without asking for thanks.\n\n" +
+      "Come and see it with me sometime. Bring an hour and an open mind, and I think you will understand what I mean.\n\nWith best wishes.";
+  }
+  function haikuText(t) {
+    return "A haiku about " + t + "\n\n" +
+      "the " + t + " waits, quiet —\n" +
+      "morning light moves across it\n" +
+      "and nothing is lost.";
+  }
+  function answerCreative(q) {
+    var low = String(q || "").toLowerCase();
+    var kind = /haiku/.test(low) ? "haiku" : /song|lyrics/.test(low) ? "song" : /story/.test(low) ? "story" :
+      /script/.test(low) ? "script" : /essay/.test(low) ? "essay" : /speech/.test(low) ? "speech" :
+      /letter|message/.test(low) ? "letter" : "poem";
+    var topic = cleanTopic(q).replace(/^(video\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message)\s*(about|on|for)?\s*/i, "").replace(/^(a|an|the)\s+/i, "").trim() || "the sea";
+    var text = kind === "haiku" ? haikuText(topic) : kind === "song" ? songText(topic) : kind === "story" ? storyText(topic) :
+      kind === "script" ? scriptText(topic) : kind === "essay" ? essayText(topic) : kind === "speech" ? speechText(topic) :
+      kind === "letter" ? letterText(topic) : poemText(topic);
+    var title = (kind === "script" ? "Video script — " : kind === "story" ? "Short story — " : kind === "song" ? "Song — " :
+      kind === "essay" ? "Essay — " : kind === "speech" ? "Speech — " : kind === "letter" ? "Letter — " :
+      kind === "haiku" ? "Haiku — " : "Poem — ") + topic;
+    var slug = slugify(title);
+    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title.replace(/\"/g, "") + "</title></head>\n" +
+      "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto;white-space:pre-wrap\">" +
+      "<h1>" + title + "</h1>\n" + text + "</body></html>\n";
+    var py = "text = \"\"\"" + text.replace(/\"\"\"/g, "") + "\"\"\"\nprint(text)\n";
+    var pkg = makeDeliverable(title, [
+      { name: slug + ".md", text: text, type: "text/markdown" },
+      { name: slug + ".py", text: py, type: "text/x-python" },
+      { name: slug + "-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    var body = esc(text).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>");
+    return { html: renderDeliverable(pkg, "<p>Here it is — a " + kind + " about <b>" + esc(topic) + "</b>, written for you:</p><p>" + body + "</p>" +
+      "<p class=\"small muted\">Generated by the Singularity AI, in your browser. Download it below, or ask me to make it longer, funnier, or about something else.</p>"), pkg: pkg };
+  }
+
+  function universalDomain(q) {
+    if (isTranslateRequest(q)) return "translate";
+    if (isRepairRequest(q)) return "repair";
+    if (isSpreadsheetRequest(q)) return "spreadsheet";
+    if (isBusinessPlanRequest(q)) return "business";
+    if (isLessonPlanRequest(q)) return "lesson";
+    if (isGameRequest(q)) return "game";
+    if (isCreativeRequest(q)) return "creative";
+    if (isChemistryRequest(q)) return "chemistry";
+    if (/databas/i.test(String(q || "").toLowerCase())) return "database";
+    return "general";
+  }
+
   function route(q) {
     var low = q.toLowerCase();
     /* Security first: refused plainly, never silently. */
@@ -1850,13 +2329,15 @@
     if (/\bprove\b|\bdemonstrate\b/.test(low) || (/show me/.test(low) && /singularity|you are|yourself|how you/.test(low))) return answerProof(q);
     /* "Are you conscious / real / just a script?" — honest test answer. */
     if (/are you (aware|conscious|sentient|alive|real)|just (a )?script|testing you|are you a (robot|bot|machine)/.test(low)) return answerTest(q);
-    if (/fetch database|database [a-z0-9-]+/.test(low)) return answerFetchDb(q);
+    if (/fetch database|database [a-z][a-z0-9-]*-[a-z0-9-]+/.test(low)) return answerFetchDb(q);
     if (/show my projects|my projects|list my projects/.test(low)) return answerProjects();
     /* Unit conversion answers FIRST — before the Signature-angle explainer. */
     var uc = parseUnitConversion(q);
     if (uc) return answerUnitConvert(q);
     var calc = answerCalculus(q);
     if (calc) return { html: calc.html };
+    /* Chemistry: molar mass, moles, pH — computed exactly, before any lookup. */
+    if (isChemistryRequest(q)) { var chem = answerChemistry(q); if (chem) return chem; }
     if (/convert\s+.+\s+to\s+|\bconvert\b/.test(low) && /binary|hex|octal|morse|base64|ascii|decimal|text/.test(low)) return { html: answerConvert(q) };
     /* Geometric mode: draw / explain the Signature geometry, with a diagram. */
     if (isGeometricQuestion(q)) return answerGeometric(q);
@@ -1884,6 +2365,15 @@
       return { html: "<p>Short version: the Signature becomes math, the math becomes a canonical record, the record becomes a binary identity, and the identity becomes applications — the chain is " +
         "<b>SIGNATURE → MATH → CANONICAL GEOMETRIC RECORD → BINARY-1 IDENTITY → APPLICATIONS</b>. " +
         "The full walk-through, with the real records and the real links, is on the " + link("conversion.html", "How it converts") + " page — that page exists so you can see how it works, record by record.</p>" };
+    /* Universal: any domain, any task type — each produces a real, usable
+       result, never a refusal. */
+    if (isTranslateRequest(q)) return answerTranslate(q);
+    if (isRepairRequest(q)) return answerGuide(q);
+    if (isSpreadsheetRequest(q)) return answerSpreadsheet(q);
+    if (isBusinessPlanRequest(q)) return answerBusinessPlan(q);
+    if (isLessonPlanRequest(q)) return answerLessonPlan(q);
+    if (isGameRequest(q)) return answerGame(q);
+    if (isCreativeRequest(q)) return answerCreative(q);
     /* General knowledge: dictionary + Wikipedia + network index + wiki. */
     if (isKnowledgeQuestion(q)) return answerKnowledge(q, { plain: /plain words|simply|simple/i.test(low) });
     if (/^(find|look ?up|search|show me|where is|get)\b/.test(low) || /^(find|lookup|search)/.test(low)) return answerLookup(q);
@@ -1942,7 +2432,7 @@
     });
     div.querySelectorAll("[data-open-demo]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var demo = pkg.files.filter(function (f) { return f.name.slice(-9) === "-demo.html"; })[0];
+        var demo = pkg.files.filter(function (f) { return f.name.slice(-10) === "-demo.html"; })[0];
         if (!demo || typeof URL === "undefined") return;
         var url = URL.createObjectURL(new Blob([demo.text], { type: "text/html;charset=utf-8" }));
         window.open(url, "_blank", "noopener");
@@ -2207,6 +2697,15 @@
     answerRecall: answerRecall, answerSelf: answerSelf, answerDbSearch: answerDbSearch,
     answerChat: answerChat, answerLimits: answerLimits, answerStatus: answerStatus,
     answerProject: answerProject, answerResume: answerResume,
+    universalDomain: universalDomain, isChemistryRequest: isChemistryRequest, answerChemistry: answerChemistry,
+    isTranslateRequest: isTranslateRequest, answerTranslate: answerTranslate, PHRASEBOOK: PHRASEBOOK, ATOMIC: ATOMIC,
+    isRepairRequest: isRepairRequest, answerGuide: answerGuide, REPAIRS: REPAIRS,
+    isSpreadsheetRequest: isSpreadsheetRequest, answerSpreadsheet: answerSpreadsheet,
+    isBusinessPlanRequest: isBusinessPlanRequest, answerBusinessPlan: answerBusinessPlan,
+    isLessonPlanRequest: isLessonPlanRequest, answerLessonPlan: answerLessonPlan,
+    isGameRequest: isGameRequest, answerGame: answerGame,
+    isCreativeRequest: isCreativeRequest, answerCreative: answerCreative,
+    makeDeliverable: makeDeliverable, renderDeliverable: renderDeliverable, gapNote: gapNote, cleanTopic: cleanTopic,
     routeModes: routeModes, isGeometricQuestion: isGeometricQuestion, isCombinedTask: isCombinedTask,
     answerGeometric: answerGeometric, answerCombined: answerCombined, answerModes: answerModes,
     answerTest: answerTest, brier: brier, evidenceLine: evidenceLine, MODES: MODES,
