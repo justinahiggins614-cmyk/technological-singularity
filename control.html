@@ -85,7 +85,7 @@
         <button class="btn ghost" type="button" id="apex-clear">Disconnect</button></p>
         <p id="apex-msg" class="small muted"></p>
       </form>
-      <p class="small muted">The Worker URL and site token are stored only in this browser (localStorage). No key is ever stored here — the Groq key lives only as an encrypted secret on the Worker. When no URL is saved, the chat runs entirely in the browser, exactly as before. When a URL is saved, open questions try the Apex brain first and fall back to the local engines if it is unreachable.</p>
+      <p class="small muted">The Worker URL and site token are stored only in this browser (localStorage). No key is ever stored here — the Groq key lives only as an encrypted secret on the Worker. When no URL is saved, the chat runs entirely in the browser, exactly as before. When a URL is saved, open questions try the Apex brain first and fall back to the local engines if it is unreachable. Known gap: a shared site token in browser storage is not server-side authorization — the real fix is server-side, with the hosted backend.</p>
 
       <h2>AI upgrades — every AI has its own version</h2>
       <p class="small">Every AI on this site carries its own version, in both forms: its own Cloudflare version (the Worker) and its own Signature Cloudflare version (the Signature Cloud). The cloud holds the latest of both; this page checks them and records upgrades. Nothing is ever shown as upgraded before it is.</p>

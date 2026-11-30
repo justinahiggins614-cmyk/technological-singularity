@@ -15,101 +15,138 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Technological Singularity","url":"https://justinahiggins614-cmyk.github.io/technological-singularity/","author":{"@type":"Person","name":"Anonymous of Peace"},"description":"A working personally-made Technology Singularity AI with access to the boundless product line."}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="singGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+<symbol id="sing-mark" viewBox="0 0 64 64">
+<path d="M12 44 A 30 30 0 0 1 50 20" fill="none" stroke="url(#singGrad)" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M32 7 L37.5 26.5 L57 32 L37.5 37.5 L32 57 L26.5 37.5 L7 32 L26.5 26.5 Z" fill="url(#singGrad)" transform="rotate(-13 32 32)"/>
+<circle cx="50" cy="20" r="4" fill="#fbbf24"/>
+</symbol>
+</defs></svg>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Site navigation">
-    <div class="logo">◆ THE TECHNOLOGICAL<br>SINGULARITY<span>Singularity future · by Anonymous of Peace</span></div>
+    <a class="logo" href="index.html">◆ THE TECHNOLOGICAL<br>SINGULARITY<span>Singularity future · by Anonymous of Peace</span></a>
+    <input class="nav-search" id="nav-search" type="search" placeholder="Search the menu…" aria-label="Search the menu">
     <a class="side-link active" href="index.html" id="new-chat-link"><span class="dot"></span>✦ New chat</a>
-    <div class="side-sec">This site</div>
-    <a class="side-link" href="index.html"><span class="dot"></span>Chat — Ask the Singularity</a>
-    <a class="side-link" href="definition.html"><span class="dot v"></span>Definition — What it is</a>
-    <a class="side-link" href="conversion.html"><span class="dot m"></span>How it converts — Signature → Singularity</a>
-    <a class="side-link" href="architecture.html"><span class="dot g"></span>Architecture — 25 sections</a>
-    <a class="side-link" href="products.html"><span class="dot"></span>Product line — Technology registry</a>
-    <a class="side-link" href="control.html"><span class="dot v"></span>Master Control Center</a>
-    <a class="side-link" href="capabilities.html"><span class="dot g"></span>Capabilities — What it can do</a>
-    <a class="side-link" href="archive.html"><span class="dot m"></span>Database archive — boundless able records</a>
-    <div class="side-sec">The network</div>
-    <a class="side-link" href="https://justinahiggins614-cmyk.github.io/signature-math/" target="_blank" rel="noopener"><span class="dot g"></span>Signature Math — the source</a>
-    <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html" target="_blank" rel="noopener"><span class="dot"></span>All Websites directory</a>
-    <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/command-center.html" target="_blank" rel="noopener"><span class="dot v"></span>JAH Network Command Center</a>
-    <a class="side-link" href="accessible.html"><span class="dot m"></span>Accessible version (no JavaScript)</a>
+    <details class="side-group" open data-open-default="1">
+      <summary class="side-sec">A · AI AND WORKSPACE</summary>
+      <a class="side-link" href="#thread"><span class="dot"></span>Conversation History</a>
+      <a class="side-link" href="index.html#ask=show%20my%20projects"><span class="dot v"></span>Saved Projects</a>
+      <span class="side-link planned"><span class="dot m"></span>Past conversations <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot g"></span>Research Workspace <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot"></span>File Workspace <span class="tag">planned</span></span>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">B · THE TECHNOLOGICAL SINGULARITY</summary>
+      <a class="side-link active" href="index.html"><span class="dot"></span>Chat — Ask the Singularity</a>
+      <a class="side-link" href="about.html"><span class="dot v"></span>About — This site</a>
+      <a class="side-link" href="definition.html"><span class="dot v"></span>Definition — What it is</a>
+      <a class="side-link" href="conversion.html"><span class="dot m"></span>How it converts — Signature → Singularity</a>
+      <a class="side-link" href="architecture.html"><span class="dot g"></span>Architecture — 25 sections</a>
+      <a class="side-link" href="capabilities.html"><span class="dot g"></span>Capabilities — What it can do</a>
+      <a class="side-link" href="products.html"><span class="dot"></span>Product line — Technology registry</a>
+      <a class="side-link" href="ecosystem.html"><span class="dot v"></span>Ecosystem — boundless able</a>
+      <a class="side-link" href="archive.html"><span class="dot m"></span>Database archive — boundless able records</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">C · CREATE AND GENERATE</summary>
+      <a class="side-link" href="index.html#ask=Design%20a%20technology%20that%20purifies%20water"><span class="dot"></span>Create technology</a>
+      <a class="side-link" href="index.html#ask=Create%20a%20database%20of%20my%20recipes"><span class="dot v"></span>Build a database</a>
+      <a class="side-link" href="index.html#ask=Build%20a%20website%20for%20my%20recipes"><span class="dot m"></span>Build software</a>
+      <a class="side-link" href="index.html#ask=Invent%20a%20better%20solar%20lantern"><span class="dot g"></span>Invent something</a>
+      <a class="side-link" href="index.html#ask=Build%20a%20website%20for%20my%20book%20club"><span class="dot"></span>Generate websites</a>
+      <a class="side-link" href="index.html#ask=Create%20an%20AI%20that%20answers%20questions%20about%20my%20garden"><span class="dot v"></span>Create AI systems</a>
+      <a class="side-link" href="index.html#ask=Write%20a%20business%20plan%20for%20a%20bike%20repair%20shop"><span class="dot m"></span>Create documents and reports</a>
+      <a class="side-link" href="index.html#ask=Write%20a%20lesson%20plan%20about%20the%20water%20cycle"><span class="dot g"></span>Build educational materials</a>
+      <a class="side-link" href="index.html#ask=Create%20a%20game%20about%20space"><span class="dot"></span>Create games and entertainment</a>
+      <a class="side-link" href="index.html#ask=Design%20a%20better%20lunchbox"><span class="dot v"></span>Design inventions</a>
+      <a class="side-link" href="index.html#ask=Improve%20my%20solar%20water%20purifier"><span class="dot m"></span>Improve a project</a>
+      <a class="side-link" href="index.html#ask=Continue%20my%20project"><span class="dot g"></span>Continue previous projects</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">D · JAH NETWORK DISCOVERY</summary>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html" target="_blank" rel="noopener"><span class="dot"></span>All Websites directory</a>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/command-center.html" target="_blank" rel="noopener"><span class="dot v"></span>JAH Network Command Center</a>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/signature-math/" target="_blank" rel="noopener"><span class="dot g"></span>Signature Math — the source</a>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/the-merica-l-virtual-internet.html" target="_blank" rel="noopener"><span class="dot m"></span>The 'Merica-L Internet front door</a>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/the-merica-l-boundless-ecosystem-os.html" target="_blank" rel="noopener"><span class="dot"></span>The 'Merica-L Boundless Ecosystem OS</a>
+      <a class="side-link" href="index.html#ask=Find%20the%20Signature%20Dictionary"><span class="dot v"></span>Find anything in the network</a>
+      <a class="side-link" href="index.html#ask=What%20is%20in%20the%20JAH%20Network%3F"><span class="dot g"></span>Explore the network</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">E · MATHEMATICS AND KNOWLEDGE</summary>
+      <a class="side-link" href="index.html#ask=What%20is%203.61%20%2A%202%20%2B%204.93%3F"><span class="dot"></span>Calculate</a>
+      <a class="side-link" href="index.html#ask=Convert%2044.26%20degrees%20to%20radians"><span class="dot v"></span>Convert</a>
+      <a class="side-link" href="index.html#ask=Convert%20100%20meters%20to%20feet"><span class="dot m"></span>Convert information</a>
+      <a class="side-link" href="index.html#ask=What%20is%20the%20crossing%20angle%3F"><span class="dot g"></span>The crossing angle</a>
+      <a class="side-link" href="index.html#ask=Draw%20the%20Signature%20diagram"><span class="dot"></span>Draw the Signature diagram</a>
+      <a class="side-link" href="index.html#ask=Research%20the%20technological%20singularity"><span class="dot v"></span>Research and investigate</a>
+      <a class="side-link" href="index.html#ask=What%20is%20photosynthesis%3F"><span class="dot m"></span>Explore science and engineering</a>
+      <a class="side-link" href="index.html#ask=Find%20AI%20models%20for%20writing"><span class="dot g"></span>Find AI models and tools</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">F · SYSTEM MANAGEMENT</summary>
+      <a class="side-link" href="control.html"><span class="dot v"></span>Master Control Center</a>
+      <a class="side-link" href="control.html"><span class="dot m"></span>Hosted backend — Apex setup</a>
+      <a class="side-link" href="index.html#ask=Are%20my%20AIs%20up%20to%20date%3F"><span class="dot g"></span>Upgrade channel — check for upgrades</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">G · DOCUMENTATION AND HELP</summary>
+      <a class="side-link" href="index.html#ask=What%20can%20you%20do%3F"><span class="dot"></span>Help — what it can do</a>
+      <a class="side-link" href="index.html#ask=How%20do%20you%20think%3F"><span class="dot v"></span>How it thinks — the six modes</a>
+      <button type="button" class="side-link" data-guide><span class="dot m"></span>Beginner intro — show the guide</button>
+      <a class="side-link" href="accessible.html"><span class="dot g"></span>Accessible version (no JavaScript)</a>
+      <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/" target="_blank" rel="noopener"><span class="dot"></span>The Singularity database pair</a>
+    </details>
+    <details class="side-group">
+      <summary class="side-sec">H · USER SETTINGS</summary>
+      <label class="side-label" for="mode-select-side">Intelligence mode</label>
+      <select id="mode-select-side" class="mode-select" aria-label="Intelligence mode">
+        <option value="singularity" selected>Singularity AI — All able (default)</option>
+        <option value="deterministic">Deterministic — exact</option>
+        <option value="probabilistic">Probabilistic — prediction</option>
+        <option value="geometric">Geometric — Signature Math</option>
+        <option value="hybrid">Hybrid — combined</option>
+        <option value="swarm">Swarm Mind — many minds</option>
+      </select>
+      <button type="button" class="side-link" data-theme-toggle><span class="dot v"></span>☀ Light theme</button>
+      <button type="button" class="side-link" data-clear-data><span class="dot m"></span>Clear my data</button>
+      <span class="side-link planned"><span class="dot g"></span>Text Size <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot"></span>Language <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot v"></span>Voice Settings <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot m"></span>Privacy <span class="tag">planned</span></span>
+      <span class="side-link planned"><span class="dot g"></span>Export Data <span class="tag">planned</span></span>
+    </details>
     <div class="side-foot">Signature-stamped. By Anonymous of Peace.<br>Local in-browser AI — no sign-in, free forever.<br><button class="btn ghost small" id="new-chat" type="button">＋ New chat</button></div>
   </aside>
 
   <div class="main">
     <div class="topbar">
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu">☰</button>
-      <span class="title">◆ The Technological Singularity</span>
+      <a class="brand" href="index.html"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="34" height="34"><use href="#sing-mark"/></svg></span><span class="title">The Technological Singularity</span></a>
       <span class="spacer"></span>
+      <a class="topbar-link" href="about.html">About</a>
+      <a class="topbar-link control" href="control.html">Control Center</a>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch to light theme">☀</button>
       <span class="live-pill" id="live-pill"><b>●</b> Connecting to live data…</span>
     </div>
 
     <div class="content">
+      <div class="first-visit" id="first-visit" hidden>
+        <h2>Welcome to the Singularity.</h2>
+        <p>This is a chat with an AI that does the work — it calculates, looks things up live, and builds finished packages you can download. No sign-in, free forever.</p>
+        <ul>
+          <li><b>Ask anything</b> — type a question, or tap a suggestion below.</li>
+          <li><b>Try a task</b> — open the menu (☰) and pick a task: build a database, design something, write a poem.</li>
+          <li><b>Download results</b> — finished packages come with files you can keep.</li>
+          <li><b>Your backend</b> — this live website and the live network databases, real internet; the hosted Apex brain joins when it connects.</li>
+          <li><b>New chat</b> resets the conversation — it is your control, whenever you want it.</li>
+        </ul>
+        <p><button type="button" class="btn" id="first-visit-gotit">Got it</button> <button type="button" class="btn ghost" id="first-visit-skip">Skip introduction</button></p>
+      </div>
+      <div class="greeting-logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="76" height="76"><use href="#sing-mark"/></svg></div>
       <h1 class="greeting">Hello, explorer.<span class="grad">Ask the Singularity anything.</span></h1>
-      <div class="honest" style="margin-top:14px"><b>The Singularity has been captured by Signature.</b> That means this
-      Singularity is now a Signature system — built, owned, and run by Signature, with Signature Math at its core.
-      The whole ecosystem runs under one name: the <b>Singularity Boundless Able Ecosystem</b>.
-      <details class="how-made"><summary>What “captured by Signature” means <span class="how-made-hint">— tap to open</span></summary><div class="how-made-body"><p>Before Signature, the Singularity was an idea about the future — a point where technology outruns us. Signature captured it: Signature Math gives it identity and proof (the crossing angle, the binary-1 identity), the boundless generators give it the power to make anything, and the network gives it all public knowledge to work from. Every part is Signature-stamped, and it runs here, in your browser, free. <a href="definition.html">What “singularity” means →</a> <a href="conversion.html">How Signature becomes Singularity →</a></p></div></details></div>
-      <p class="sub">A personally-made Technology Singularity AI with access to the boundless product line.
-      It calculates for real, looks things up live across the network's databases, converts between data
-      systems, and solves anything with the five-step Reversed Universal Allowance Algorithm —
-      then hands you a finished package you can download and run. All in your browser. No sign-in.</p>
-
-      <div class="launch-row">
-        <button class="btn launch" id="launch-ai" type="button">✦ Launch the AI</button>
-        <a class="btn ghost" href="capabilities.html">What it can do →</a>
-      </div>
-
-      <figure class="hero">
-        <img src="assets/hero-singularity.jpg" alt="The Technological Singularity — official showpiece art: Earth wrapped in a gold and blue infinity loop, with the four foundation pillars, the four network systems, and the nine-stage development cycle." width="1672" height="941">
-        <figcaption>Official showpiece art for this site. The artwork shows the network's vision — boundless able databases, growing without end.</figcaption>
-      </figure>
-      <div class="live-strip" aria-label="Live network counts">
-        <span>Live now: <b>boundless able</b> databases</span>
-        <span><b>boundless able</b> websites</span>
-        <span><b>boundless able</b> singularity records</span>
-        <span><b>boundless able</b> products in the line</span>
-      </div>
-
-      <div class="pillars">
-        <a class="pillar" href="https://justinahiggins614-cmyk.github.io/signature-math/" target="_blank" rel="noopener"><span class="k">Foundation</span><b>◆ Signature Math</b><span>The mathematical foundation of identity.</span></a>
-        <a class="pillar" href="conversion.html"><span class="k">Foundation</span><b>⇄ Singularity Conversion</b><span>Signature → Math → Canonical Geometric Record → Binary-1 Identity → Applications.</span></a>
-        <a class="pillar" href="index.html"><span class="k">Foundation</span><b>✦ Singularity AI</b><span>Conversational intelligence and system lookup — you are here.</span></a>
-        <a class="pillar" href="architecture.html"><span class="k">Foundation</span><b>▦ 25-Section Architecture</b><span>A complete technical framework.</span></a>
-        <a class="pillar" href="products.html"><span class="k">Systems</span><b>▤ Product Registry</b><span>Generators, tools, knowledge systems and more.</span></a>
-        <a class="pillar" href="control.html"><span class="k">Systems</span><b>◈ Master Control Center</b><span>Manage, monitor, and expand — including the Execution Core V1.</span></a>
-        <a class="pillar" href="archive.html"><span class="k">Systems</span><b>▦ Database Archive</b><span>boundless able records and boundless data.</span></a>
-        <a class="pillar" href="https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html" target="_blank" rel="noopener"><span class="k">Systems</span><b>◆ JAH Network</b><span>The connected ecosystem — boundless able, in the strip above.</span></a>
-      </div>
-
-      <div class="stage-strip" aria-label="The nine-stage development cycle">
-        <a href="architecture.html"><b>1</b>Request</a>
-        <a href="architecture.html"><b>2</b>Analysis</a>
-        <a href="architecture.html"><b>3</b>Mapping</a>
-        <a href="architecture.html"><b>4</b>Design</a>
-        <a href="architecture.html"><b>5</b>Generation</a>
-        <a href="architecture.html"><b>6</b>Testing</a>
-        <a href="architecture.html"><b>7</b>Registration</a>
-        <a href="architecture.html"><b>8</b>Integration</a>
-        <a href="architecture.html"><b>9</b>Further Generation</a>
-      </div>
-      <div class="checkmarks"><span><b>✓</b> Knowledge Acquisition</span><span><b>✓</b> Universal Conversion</span><span><b>✓</b> Technology Creation</span><span><b>✓</b> Recursive Expansion</span></div>
-
-      <div class="card">
-        <b>How does Signature data become Technology Singularity?</b>
-        <span class="muted"> — the chain is SIGNATURE → MATH → CANONICAL GEOMETRIC RECORD → BINARY-1 IDENTITY → APPLICATIONS.
-        See it worked record by record, with the real links:</span><br>
-        <a class="btn small" href="conversion.html" style="margin-top:10px">See how it converts →</a>
-        <a class="btn ghost small" href="definition.html" style="margin-top:10px">What “singularity” means →</a>
-      </div>
-
-      <div class="honest"><b>Honest label.</b> Everything this AI does happens here, in your browser — that part is real.
-      A hosted AI running on a server, and live deployment of what it generates, are <b>design claims</b> until the
-      backend is <b>connected</b>. The backend code is ready — the Apex Worker and this site's client are written and
-      tested — and the only step left is the owner's Cloudflare sign-in and the Worker URL, set in the
-      <a href="control.html">Control Center</a>. Until then this site promises nothing it cannot do today.
-      When something genuinely needs the cloud path, the AI says so plainly.</div>
 
       <div class="chips">
         <button class="chip" type="button" data-ask="What is the technological singularity?"><b>What is the singularity?</b><span>The science-level definition, then how this site fits the words</span></button>
@@ -122,17 +159,32 @@
     </div>
 
     <div class="promptbar">
+      <div class="mode-row">
+        <label class="mode-label" for="mode-select">How I think:</label>
+        <select id="mode-select" class="mode-select" aria-label="Intelligence mode">
+          <option value="singularity" selected>Singularity AI — All able (default)</option>
+          <option value="deterministic">Deterministic — exact</option>
+          <option value="probabilistic">Probabilistic — prediction</option>
+          <option value="geometric">Geometric — Signature Math</option>
+          <option value="hybrid">Hybrid — combined</option>
+          <option value="swarm">Swarm Mind — many minds</option>
+        </select>
+        <span class="mode-desc" id="mode-desc">All able — all capabilities, all modes coordinated. The default.</span>
+        <button type="button" class="btn ghost small" data-ask="What are the modes?">What are the modes?</button>
+      </div>
       <form class="promptbox" id="prompt-form">
+        <button type="button" class="attach-btn" id="attach-btn" aria-label="Attach a file (planned)">📎</button>
         <input id="prompt-input" type="text" placeholder="Ask the Singularity anything…" autocomplete="off" aria-label="Ask the Singularity anything">
+        <button type="button" class="attach-btn" id="voice-btn" aria-label="Voice input (planned)">🎤</button>
         <button type="submit" aria-label="Send">➤</button>
       </form>
       <div class="prompt-actions"><button type="button" id="reset-chat" aria-label="Start a new chat">↺ New chat</button></div>
-      <div class="prompt-hint">Runs entirely in your browser · No sign-in · Free forever · By Anonymous of Peace</div>
+      <div class="prompt-hint">Backend: this live website + the live network databases — real internet · The hosted Apex brain joins when it connects · No sign-in · Free forever · By Anonymous of Peace</div>
     </div>
 
     <nav class="jahnet" aria-label="JAH Network"><b>THE JAH NETWORK:</b><br>
 <a href="https://justinahiggins614-cmyk.github.io/signature-math/">1 Signature Math</a><a href="https://justinahiggins614-cmyk.github.io/jah-calculator/">2 Calculator</a><a href="https://justinahiggins614-cmyk.github.io/jah-dictionary/">3 Dictionary</a><a href="https://justinahiggins614-cmyk.github.io/jah-wiki/">4 JAH Wiki</a><a href="https://justinahiggins614-cmyk.github.io/jah-n-wiki-leaks/">5 JAH-N Wiki Leaks</a><a href="https://justinahiggins614-cmyk.github.io/signature-llama/">6 Llama</a><a href="https://justinahiggins614-cmyk.github.io/jah-ai-models/">7 Phone Book</a><a href="https://justinahiggins614-cmyk.github.io/cyber-patent-catalog/">8 Patents</a><a href="https://justinahiggins614-cmyk.github.io/signature-one-archive/">9 Specs</a><a href="https://justinahiggins614-cmyk.github.io/jah-computer-systems/">10 PCs</a><a href="https://justinahiggins614-cmyk.github.io/signature-books/">11 Books</a><a href="https://justinahiggins614-cmyk.github.io/signature-comics/">12 Comics</a><a href="https://justinahiggins614-cmyk.github.io/signature-newspapers/">13 News</a><a href="https://justinahiggins614-cmyk.github.io/signature-backend/">14 Mix Lab</a><a href="https://justinahiggins614-cmyk.github.io/signature-boundless-generators/">15 Generators</a><a href="https://justinahiggins614-cmyk.github.io/signature-ai-mixlab/">16 AI Mix</a><a href="https://justinahiggins614-cmyk.github.io/signature-ai-olypics/">17 Olympics</a><a href="https://justinahiggins614-cmyk.github.io/signature-chip-maker/">18 Chips</a><a href="https://justinahiggins614-cmyk.github.io/signature-app-archive/">19 Apps</a><a href="https://justinahiggins614-cmyk.github.io/signature-ai-robot-matcher/">20 Robots</a><a href="https://justinahiggins614-cmyk.github.io/signature-experiment-solver/">21 Lab</a><a href="https://justinahiggins614-cmyk.github.io/signature-ai-image-video-maker/">22 Pixel</a><a href="https://justinahiggins614-cmyk.github.io/signature-ai-song-maker/">23 Music</a><a href="https://justinahiggins614-cmyk.github.io/signature-fixit/">24 Fix-It</a><a href="https://justinahiggins614-cmyk.github.io/signature-university/">25 University</a><a href="https://justinahiggins614-cmyk.github.io/signature-earth/">26 Earth</a><a href="https://justinahiggins614-cmyk.github.io/signature-flight-school/">27 Flight</a><a href="https://justinahiggins614-cmyk.github.io/signature-game-store/">28 Games</a><a href="https://justinahiggins614-cmyk.github.io/signature-website-creator/">29 Sites</a><a href="https://justinahiggins614-cmyk.github.io/signature-antivirus/">30 Antivirus</a><a href="https://justinahiggins614-cmyk.github.io/signature-os-updater/">31 OS Updater</a><a href="https://justinahiggins614-cmyk.github.io/signature-space-mapping/">32 Space</a><a href="https://justinahiggins614-cmyk.github.io/signature-cookbook/">33 Cookbook</a><a href="https://justinahiggins614-cmyk.github.io/signature-spell-check/">34 Spell Check</a><a href="https://justinahiggins614-cmyk.github.io/signature-image-grid-measure/">35 Grid Measure</a><a href="https://justinahiggins614-cmyk.github.io/signature-cyber-mega-mall/">36 Cyber Mall</a><a href="https://justinahiggins614-cmyk.github.io/signature-3d-print/">37 3D Mall</a><a href="https://justinahiggins614-cmyk.github.io/signature-llama-2/">38 Llama 2.0</a><a href="https://justinahiggins614-cmyk.github.io/signature-the-ai/">39 The Signature AI</a><span class="here">◆ The Technological Singularity · YOU ARE HERE</span></nav>
-    <footer class="site">The Technological Singularity · By Anonymous of Peace · Signature-stamped · Part of THE JAH NETWORK · Free forever, no sign-in. Local in-browser AI; the hosted Apex backend is code-ready, waiting on the Cloudflare sign-in.</footer>
+    <footer class="site">The Technological Singularity · By Anonymous of Peace · Signature-stamped · Part of THE JAH NETWORK · Free forever, no sign-in. Backend: the live databases + this live website (real internet); the hosted Apex brain joins when it connects.</footer>
   </div>
 </div>
 <script src="js/guide-conv.js"></script>

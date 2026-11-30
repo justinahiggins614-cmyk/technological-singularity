@@ -14,6 +14,7 @@ demo page) as real downloadable files.
 ## Where to start
 
 - Chat: https://justinahiggins614-cmyk.github.io/technological-singularity/
+- About: https://justinahiggins614-cmyk.github.io/technological-singularity/about.html
 - Definition: https://justinahiggins614-cmyk.github.io/technological-singularity/definition.html
 - How it converts: https://justinahiggins614-cmyk.github.io/technological-singularity/conversion.html
 - Architecture: https://justinahiggins614-cmyk.github.io/technological-singularity/architecture.html

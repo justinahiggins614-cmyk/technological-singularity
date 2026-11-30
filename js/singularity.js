@@ -1016,7 +1016,7 @@
      "How it was made" drop-down. `extra` is more detail (evidence, checks)
      that belongs inside the same drop-down, never on the surface. */
   function stepsHtmlFor(pkg, q, extra) {
-    return downloadsHtmlFor(pkg) + howMadeHtml(stepsInnerHtml(pkg, q) + (extra || ""));
+    return downloadsHtmlFor(pkg) + howMadeHtml(stepsInnerHtml(pkg, q) + (extra || "") + '<p class="small muted">Checks are structural (shape + markers), not sandboxed execution — generated code has not been run in a sandbox.</p>');
   }
   /* Independent Testing Engine (review System 8, in-browser): structural
      checks on generated Python — balanced brackets + required markers. */
@@ -1277,6 +1277,21 @@
       "<p><b>What I am doing:</b> answering your question from those sources, in this page — nothing leaves your browser except the public fetches above" +
       (apexConfigured() ? " and the hosted Apex brain, when an open question needs frontier reasoning." : ". The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), waiting on the Cloudflare sign-in.") + "</p>" +
       "<p><b>My limits, plainly:</b> I run locally, so " + (apexConfigured() ? "open-ended reasoning goes through the hosted Apex brain when it is reachable, and falls back to the local engines when it is not." : "I have no hosted backend connected yet and no frontier-model reasoning — for open-ended reasoning a hosted model would do more. The backend code is ready; what is missing is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center — nothing else.") + " I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" };
+  }
+  /* Fully Singularity-aware: questions about the Singularity itself, this
+     site, the ecosystem, or the backend get the plain self-picture — never
+     a generic web lookup. The backend is named plainly: the live website
+     and the live network databases (real internet); the hosted Apex brain
+     joins when it connects. */
+  function answerAbout(q) {
+    var apex = apexConfigured()
+      ? "The hosted Apex brain is connected, so open questions go to a frontier model first and fall back to the local engines if it is unreachable."
+      : "The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), and the only step left is the owner's Cloudflare sign-in and the Worker URL.";
+    return { html: "<p><b>The Singularity, in one sentence:</b> an advanced, interconnected technological intelligence that can acquire and apply knowledge, conduct research, invent technologies, build working systems, solve problems, and improve its own capabilities — the established concept is a hypothetical runaway; this site is a working Signature design that borrows its shape.</p>" +
+      "<p><b>This site:</b> the Singularity has been captured by Signature — built, owned, and run by Signature, with Signature Math at its core. The whole ecosystem runs under one name: the <b>Singularity Boundless Able Ecosystem</b>.</p>" +
+      "<p><b>My backend, plainly:</b> this live website and the live network databases — real internet, not a hidden service. I read the site's own data, the network's databases, the dictionary, the wiki dossiers, Wikipedia and Wikidata, all live. " + apex + "</p>" +
+      "<p><b>What I can access right now:</b> boundless able databases in the network index, boundless able words in the dictionary, boundless able wiki dossiers, the live web, and boundless able products in the boundless product line.</p>" +
+      "<p><b>My limits, plainly:</b> I run locally in your browser, so open-ended frontier reasoning, server execution, and understanding images need the hosted backend. " + (apexConfigured() ? "It is connected." : "Until it connects, I say so instead of pretending.") + " More on the " + link("about.html", "About page") + " — and the full system on the " + link("control.html", "Control Center") + ".</p>" };
   }
   /* ---------- Awareness: the AI knows itself, its system, and its user ----------
      "Feels aware" is designed behavior, not a sentience claim. Consciousness
@@ -1990,6 +2005,143 @@
     var hasExplain = /explain|how (does|do) (it|this|that) work|describe how|show how/.test(low);
     return hasBuild && hasCalc && hasExplain;
   }
+  /* ---------- Intelligence mode selector (core system setting) ----------
+     Six modes. Singularity AI is the DEFAULT and means ALL ABLE: the
+     overarching coordinator — all capabilities, all modes, automatic
+     selection per task (routeModes). The other five constrain how a task
+     is worked; a forced single mode that does not fit a question says so
+     plainly and offers the switch back, never silently falls back.
+     Honest wiring: Hybrid and Swarm run several engines for real (below);
+     a mode never claims work it did not do. Signature Math is the
+     foundation in every mode (figures recomputed live). */
+  var MODES = {
+    singularity: { name: "Singularity AI", short: "Singularity AI", desc: "All able — all capabilities, all modes coordinated. The default." },
+    deterministic: { name: "Deterministic", short: "Deterministic", desc: "Exact, repeatable operations — maths, rules, conversions, figures." },
+    probabilistic: { name: "Probabilistic", short: "Probabilistic", desc: "Prediction and reasoning under uncertainty — the language engines." },
+    geometric: { name: "Geometric — Signature Math", short: "Geometric", desc: "Signature Math as the foundation — diagrams, figures, spatial reasoning." },
+    hybrid: { name: "Hybrid", short: "Hybrid", desc: "Deterministic + probabilistic + geometric, combined on one question." },
+    swarm: { name: "Swarm Mind", short: "Swarm Mind", desc: "Several minds on one task, coordinated by the Singularity." }
+  };
+  var CHAT_MODE = "singularity";
+  try { if (typeof localStorage !== "undefined") { var _sm = localStorage.getItem("singularity-mode"); if (_sm && MODES[_sm]) CHAT_MODE = _sm; } } catch (e) {}
+  function setMode(m) {
+    if (!MODES[m]) return false;
+    CHAT_MODE = m;
+    try { if (typeof localStorage !== "undefined") localStorage.setItem("singularity-mode", m); } catch (e) {}
+    return true;
+  }
+  function getMode() { return CHAT_MODE; }
+  function modeDesc(m) { return MODES[m] ? MODES[m].desc : ""; }
+  /* Mode transparency: which architecture handled this operation. For a
+     forced mode it is the mode itself; for Singularity (auto) it is the
+     modes routeModes() computed for this question. */
+  function modeLabelFor(q) {
+    if (CHAT_MODE !== "singularity") return MODES[CHAT_MODE].short;
+    try { return "auto: " + routeModes(q).join(" + "); } catch (e) { return "auto"; }
+  }
+  function modeBoundary(modeName, what, fit) {
+    return { html: "<p><b>" + esc(modeName) + " mode does " + esc(what) + ".</b> This question needs " + esc(fit) + " — switch back to <b>Singularity AI (all able)</b> and ask again.</p>" +
+      '<p><button type="button" class="btn ghost small" data-mode-switch="singularity">Switch to Singularity AI (all able)</button></p>' +
+      "<p class=\"small muted\">Modes never pretend: a single mode only does what it does, and says so when a question is outside it.</p>" };
+  }
+  /* Signature figures questions (crossing angle, trace, binary, dot) are
+     geometric content: they are answered from the coordinates, drawn and
+     recomputed — not looked up. */
+  function isFiguresQuestion(q) {
+    return /crossing|trace|binary|bitstring|sha-?256|vertex|108\.68|\bdot\b|4\.93|44\.26|13 ones|corrected figures/.test(String(q || "").toLowerCase());
+  }
+  /* Deterministic attempt shared by Hybrid and Swarm: compute the exact
+     operation if the question has one. Returns {html, note} or null. */
+  function detAttempt(q) {
+    var low = String(q || "").toLowerCase();
+    var uc = parseUnitConversion(q);
+    if (uc) { var u = answerUnitConvert(q); if (u) return { html: u.html, note: "unit conversion, computed" }; }
+    if (isExplicitArithmetic(q) || looksLikeMath(q)) return { html: answerCalc(q), note: "calculated live" };
+    if (isChemistryRequest(q)) { var ch = answerChemistry(q); if (ch) return { html: ch.html, note: "chemistry, computed" }; }
+    if (isFiguresQuestion(q)) return { html: answerFigures(q), note: "figures recomputed live" };
+    return null;
+  }
+  /* Hybrid: deterministic + probabilistic + geometric on one question.
+     Combined tasks already run answerCombined (three modes at once); this
+     runs the same combination on ordinary questions — each mode genuinely
+     attempted, applicability stated, never a label over one engine. */
+  function answerHybrid(q) {
+    if (isCombinedTask(q)) return answerCombined(q);
+    var det = detAttempt(q);
+    var geoHtml = null, geoNote = "not applicable — not a geometric question";
+    if (isGeometricQuestion(q) || isFiguresQuestion(q)) { geoHtml = answerGeometric(q).html; geoNote = "diagram drawn from the corrected figures"; }
+    var prob = isKnowledgeQuestion(q) ? answerKnowledge(q, {}) : answerChat(q);
+    var out = "<p><b>Hybrid — deterministic, probabilistic, and geometric, on one question.</b></p>";
+    if (det) out += "<p><b>Exact — deterministic.</b></p>" + det.html;
+    if (geoHtml) out += "<p><b>Spatial — geometric.</b></p>" + geoHtml;
+    out += "<p><b>Judgment — probabilistic.</b></p>" + (prob.html || "");
+    out += evidenceLine([modeNote("deterministic", det ? det.note : "not applicable — no exact operation in this question"), modeNote("geometric", geoNote), modeNote("probabilistic", "answered in conversation / from live sources")]);
+    var res = { html: out };
+    if (prob && prob.async) res.async = prob.async;
+    return res;
+  }
+  /* Swarm Mind: several minds on one task, coordinated by the Singularity.
+     Multi-part projects run the finisher (the real multi-mind coordination,
+     roles visible); other questions get the minds' takes combined — the
+     curated topics, the conversational chain (JAHtalk → SupremeConv →
+     GuideConv, Apex when connected), and the exact check. Independent
+     parallel agents are a DESIGN, not working code here — the label says so. */
+  function answerSwarm(q) {
+    if (isMultiPartProject(q)) return answerProject(q);
+    if (isCombinedTask(q)) return answerCombined(q);
+    var det = detAttempt(q);
+    var topicAns = null;
+    try { if (typeof answerTopic === "function") topicAns = answerTopic(q); } catch (e) {}
+    var voice = answerChat(q);
+    var minds = ["JAHtalk", "SupremeConv", "GuideConv"];
+    if (apexConfigured()) minds.push("Apex");
+    var main = (topicAns && topicAns.html) ? topicAns.html : (voice.html || "");
+    var out = "<p><b>Swarm Mind — several minds on this one, coordinated by the Singularity.</b></p>" + main;
+    if (det) out += "<p><b>Exact check — deterministic.</b></p>" + det.html;
+    var other = "";
+    if (topicAns && topicAns.html && main !== topicAns.html) other += "<li><b>Knowledge (topics):</b> " + stripHtml(topicAns.html).slice(0, 600) + "</li>";
+    if (voice.html && main !== voice.html) other += "<li><b>Conversation (" + minds.join(" → ") + "):</b> " + stripHtml(voice.html).slice(0, 600) + "</li>";
+    out += howMadeHtml("<p><b>What each mind found.</b></p><ul>" +
+      "<li><b>Minds consulted:</b> " + minds.join(", ") + " — first answer wins in the chain" + (apexConfigured() ? "; Apex connected" : "; Apex not connected") + "</li>" +
+      "<li><b>Knowledge (topics):</b> " + (topicAns ? "answered from the curated topics" : "no topic entry for this question") + "</li>" +
+      "<li><b>Exact (deterministic):</b> " + (det ? det.note : "not applicable — no exact operation in this question") + "</li>" + other + "</ul>" +
+      "<p class=\"small muted\">Honest label: these minds run as one coordinated engine in this browser — independent parallel agents are a design, not working code here. The hosted multi-agent swarm needs the backend.</p>");
+    var res = { html: out };
+    if (voice && voice.async) res.async = voice.async;
+    return res;
+  }
+  /* Mode dispatch: a forced single mode constrains how the task is worked.
+     Self-knowledge, memory, projects, creative work, and builds run their
+     normal pipeline in every mode — a poem is a poem, a package is a
+     package, whatever the mode. Everything else goes through the mode. */
+  function routeMode(q, low) {
+    if (/who are you|what can you access|what do you know|what are you/.test(low)) return null;
+    if (/what('| i)?s (your|the|this) backend|tell me about (yourself|this singularity|the singularity|this site|the ecosystem|the backend)|what (is|are) (this|the) singularity|singularity boundless able ecosystem|about (yourself|the singularity|this site|the ecosystem)/.test(low)) return null;
+    if (/what can'?t you do|things you can'?t do|what are your limits|your limits|what are you (not )?able to do/.test(low)) return null;
+    if (/what'?s happening|what is going on|how is the system|system status|what are you doing right now|what is happening in the system/.test(low)) return null;
+    if (/what did i (just )?ask|what have i asked|what did you say|recall|remember|what did we (just )?(talk|discuss)/.test(low)) return null;
+    if (/show my projects|my projects|list my projects/.test(low)) return null;
+    if (/\b(continue|resume)\b.*\bproject\b|finish (my|the|our|this|that) project|pick up where|what'?s next for/.test(low)) return null;
+    if (isHowToCreativeRequest(q) || isCreativeRequest(q)) return null;
+    if (/^(make|build|design|generate|create|invent|solve|plan|write)/.test(low) || /design (me|a|an)|build (me|a|an)|make (me|a|an)/.test(low)) return null;
+    if (isMultiPartProject(q) || isCombinedTask(q)) return null;
+    if (CHAT_MODE === "deterministic") {
+      var det = detAttempt(q);
+      if (det) return { html: "<p><b>Deterministic — exact, repeatable.</b></p>" + det.html + evidenceLine([modeNote("deterministic", det.note)]) };
+      return modeBoundary("Deterministic", "exact, repeatable operations", "language, judgment, or an exact form I cannot parse");
+    }
+    if (CHAT_MODE === "probabilistic") {
+      if (isKnowledgeQuestion(q)) return answerKnowledge(q, {});
+      return answerChat(q);
+    }
+    if (CHAT_MODE === "geometric") {
+      if (isGeometricQuestion(q) || isFiguresQuestion(q)) return answerGeometric(q);
+      return modeBoundary("Geometric — Signature Math", "Signature geometry — diagrams, figures, spatial relationships", "a geometric question");
+    }
+    if (CHAT_MODE === "hybrid") return answerHybrid(q);
+    if (CHAT_MODE === "swarm") return answerSwarm(q);
+    return null;
+  }
   function routeModes(q) {
     var modes = [];
     var low = String(q || "").toLowerCase();
@@ -2080,11 +2232,14 @@
   }
   /* How it works — the modes, named plainly, ONLY when the user asks. */
   function answerModes(q) {
-    return "<p><b>How I think — three ways, one conversation.</b> You asked, so here is the machinery, plainly. In normal chat I never lead with this — I just answer.</p>" +
-      "<ul><li><b>Exact — deterministic.</b> Maths, rules, and Signature conversions are computed, never guessed: the in-browser calculator, the Signature figures recomputed live from their coordinates, the conversion chain, and the five-step algorithm. When an answer must be right, this is the part that makes it right.</li>" +
-      "<li><b>Judgment — probabilistic.</b> Conversation, open questions, opinions, and ideas run on language engines — JAHtalk, SupremeConv, and GuideConv here in your browser, and the hosted Apex model once the backend is connected (its code is ready — Control Center → Hosted backend). Every judgment carries a scored confidence, and an opinion is always labeled an opinion, never a fact.</li>" +
-      "<li><b>Spatial — geometric.</b> The Signature geometry, diagrams, charts, and spatial relationships are a reasoning mode of their own: a figure is proved from its coordinates, drawn, and converted into an identity record — not just pictured.</li></ul>" +
-      "<p><b>How they combine:</b> a judgment gets an exact check; a maths result gets a geometric proof; a design gets all three. Each part of an answer names which way of thinking produced it, in the small “how I got this” line under the answer — so you can verify it instead of taking my word for it.</p>" +
+    return "<p><b>How I think — six modes, one conversation.</b> You asked, so here is the machinery, plainly. In normal chat I never lead with this — I just answer. The mode picker above the chat box switches modes at any time; <b>Singularity AI (all able)</b> is the default — it coordinates all of them and picks per task.</p>" +
+      "<ul><li><b>Singularity AI — all able (default).</b> The overarching coordinator: every capability, every mode, automatic selection per task. A fresh visitor gets this; switch to a single mode any time, and switch back.</li>" +
+      "<li><b>Deterministic — exact.</b> Maths, rules, and Signature conversions are computed, never guessed: the in-browser calculator, the Signature figures recomputed live from their coordinates, the conversion chain, and the five-step algorithm. When an answer must be right, this is the part that makes it right.</li>" +
+      "<li><b>Probabilistic — prediction.</b> Conversation, open questions, opinions, and ideas run on language engines — JAHtalk, SupremeConv, and GuideConv here in your browser, and the hosted Apex model once the backend is connected (its code is ready — Control Center → Hosted backend). Every judgment carries a scored confidence, and an opinion is always labeled an opinion, never a fact.</li>" +
+      "<li><b>Geometric — Signature Math.</b> The Signature geometry, diagrams, charts, and spatial relationships are a reasoning mode of their own: a figure is proved from its coordinates, drawn, and converted into an identity record — not just pictured.</li>" +
+      "<li><b>Hybrid — combined.</b> Deterministic, probabilistic, and geometric on one question: the exact result, the diagram, and the plain-words explanation together, each labeled.</li>" +
+      "<li><b>Swarm Mind — many minds.</b> Several minds on one task, coordinated by the Singularity: the language engines, the exact engines, and the curated topics, each contributing what it found. Independent parallel agents are a design — these minds run as one coordinated engine in this browser; the hosted multi-agent swarm needs the backend.</li></ul>" +
+      "<p><b>How they combine:</b> a judgment gets an exact check; a maths result gets a geometric proof; a design gets all three. Each part of an answer names which way of thinking produced it, in the small “how I got this” line under the answer — so you can verify it instead of taking my word for it. Every mode is grounded in Signature Math.</p>" +
       "<p class=\"small muted\">Honest label: everything above runs in your browser today. A hosted model, server execution, and the full Apex brain are design claims until the backend is connected — the Apex code is ready, and the only step left is the owner's Cloudflare sign-in and the Worker URL (Control Center → Hosted backend).</p>";
   }
   /* "Are you conscious / real / just a script?" — GuideConv's honest test
@@ -2733,11 +2888,18 @@
     if (isFollowUpQuestion(q)) { var rf = resolveFollowUp(q); if (rf) return route(rf); }
     if (isGreetingOnly(q)) return chatGreeting();
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
-    /* How it works — the three modes, named only when asked. */
-    if (/how do you (think|reason)|your (reasoning )?modes|three modes|how did you (get|figure|work) (that|this|it) out|explain your (thinking|reasoning)/.test(low)) return { html: answerModes(q) };
+    /* How it works — the six modes, named only when asked. */
+    if (/how do you (think|reason)|your (reasoning )?modes|what are the modes|three modes|how did you (get|figure|work) (that|this|it) out|explain your (thinking|reasoning)/.test(low)) return { html: answerModes(q) };
     /* AI upgrades: every AI's own version, both forms — before the chat
        branch can take "are my AIs up to date" as small talk. */
     if (/upgrad|are (my |the )?(ais?|models?) (up to date|current)|check (for )?upgrades|what (ai )?upgrades|is .* up to date/.test(low)) return answerUpgrades(q);
+    /* Intelligence mode selector: a forced single mode constrains how the
+       task is worked. Singularity (default, all able) never constrains the
+       route — it is the coordinator, automatic per task. */
+    if (CHAT_MODE !== "singularity") {
+      var mres = routeMode(q, low);
+      if (mres) return mres;
+    }
     /* Open conversation first: greetings, jokes, opinions, feelings, boredom —
        these are chat, not lookups and not build requests. */
     if (isChatty(q)) return answerChat(q);
@@ -2787,6 +2949,10 @@
     if (/9-stage|nine-stage|orchestrat/.test(low)) return answerOrchestrate(q);
     if (/what did i (just )?ask|what have i asked|what did you say|recall|remember|what did we (just )?(talk|discuss)/.test(low)) return answerRecall(q);
     if (/who are you|what can you access|what do you know|what are you/.test(low)) return { html: answerSelf(q).html };
+    /* Fully Singularity-aware: the Singularity itself, this site, the
+       ecosystem, or the backend — the plain self-picture, never a generic
+       web lookup. */
+    if (/what('| i)?s (your|the|this) backend|tell me about (yourself|this singularity|the singularity|this site|the ecosystem|the backend)|what (is|are) (this|the) singularity|singularity boundless able ecosystem|about (yourself|the singularity|this site|the ecosystem)/.test(low)) return { html: answerAbout(q).html };
     if (/what can'?t you do|things you can'?t do|what are your limits|your limits|what are you (not )?able to do/.test(low)) return answerLimits(q);
     if (/what'?s happening|what is going on|how is the system|system status|what are you doing right now|what is happening in the system/.test(low)) return answerStatus(q);
     if (/\b(continue|resume)\b.*\bproject\b|finish (my|the|our|this|that) project|pick up where|what'?s next for/.test(low)) return answerResume(q);
@@ -2848,6 +3014,7 @@
       var o = { role: m.role, html: m.html };
       if (m.pkg) o.pkg = m.pkg;
       if (m.items) o.items = m.items;
+      if (m.mode) o.mode = m.mode;
       return o;
     }));
   }
@@ -2935,25 +3102,34 @@
       }
     });
   }
-  function renderMsg(role, html, pkg, items) {
+  function renderMsg(role, html, pkg, items, mode) {
     var div = document.createElement("div");
     div.className = "msg " + role;
-    div.innerHTML = (role === "ai" ? '<div class="who"><b>◆ Singularity AI</b> · in your browser · Anonymous of Peace</div>' : '<div class="who">You</div>') + html;
+    div.innerHTML = (role === "ai" ? '<div class="who"><b>◆ Singularity AI</b> · in your browser · Anonymous of Peace' + (mode ? " · " + esc(mode) : "") + '</div>' : '<div class="who">You</div>') + html;
     thread.appendChild(div);
     bindDownloads(div, pkg);
     msgActions(div, role);
     return div;
   }
-  function addMsg(role, html, pkg, items, noScroll) {
+  function addMsg(role, html, pkg, items, noScroll, mode) {
     /* SIMPLE RULE backstop: no answer ever renders the same confidence
        sentence twice — the first stays, later ones go. */
     if (role === "ai") html = dedupeConfidence(html);
-    var div = renderMsg(role, html, pkg, items);
-    threadLog.push({ role: role, html: html, pkg: pkg || null, items: items || null });
+    var div = renderMsg(role, html, pkg, items, mode);
+    threadLog.push({ role: role, html: html, pkg: pkg || null, items: items || null, mode: mode || null });
     if (threadLog.length > MAX_STORED) threadLog = threadLog.slice(-MAX_STORED);
     persistThread();
+    updateWelcome();
     if (!noScroll) div.scrollIntoView({ behavior: "smooth", block: "end" });
     return div;
+  }
+  /* Welcome moves out of the way once a conversation begins (second paste
+     §1): the greeting logo, greeting line, and chips hide once the thread
+     has a user message, and return on a fresh chat. */
+  function updateWelcome() {
+    if (typeof document === "undefined") return;
+    var hasUser = threadLog.some(function (m) { return m.role === "user"; });
+    document.body.classList.toggle("chat-started", hasUser);
   }
   /* Live Presence: the thinking indicator says what the AI is doing, from
      the question itself — "Writing your poem…" — not a bare "Working…". */
@@ -2981,14 +3157,15 @@
     addMsg("user", esc(q));
     input.value = "";
     var th = thinking(q);
+    var mode = modeLabelFor(q);
     setTimeout(function () {
       var res;
       try { res = route(q.trim()); } catch (e) { res = { html: "<p>Something went wrong working on that: " + esc(e.message) + ". The error is mine, not yours — the request itself was fine.</p>" }; }
       th.remove();
-      addMsg("ai", res.html, res.pkg || null, res.items || null);
+      addMsg("ai", res.html, res.pkg || null, res.items || null, undefined, mode);
       if (res.async) res.async(function (r2) {
         var obj = (typeof r2 === "string") ? { html: r2 } : r2;
-        addMsg("ai", obj.html, obj.pkg || null, obj.items || null);
+        addMsg("ai", obj.html, obj.pkg || null, obj.items || null, undefined, mode);
       });
     }, 450);
   }
@@ -3036,17 +3213,42 @@
       thread.innerHTML = "";
       addMsg("ai", answerHelp());
     });
+    /* Attachments and voice input are planned (Phases 2–6), not working —
+       the buttons say so plainly when tapped, never pretend to work. */
+    var ab = $("#attach-btn");
+    if (ab) ab.addEventListener("click", function () {
+      addMsg("ai", "<p>Attachments are planned for a later phase — today this site never takes uploads, by design, so your files stay yours. Type your question instead, or paste the text you want me to work with.</p>");
+      input.focus();
+    });
+    var vb = $("#voice-btn");
+    if (vb) vb.addEventListener("click", function () {
+      addMsg("ai", "<p>Voice input is planned — for now, type your question. Every answer already has a Read aloud button if you want to hear it.</p>");
+      input.focus();
+    });
+    /* Mode-switch buttons inside boundary answers: switch, sync the
+       pickers, and confirm on the button itself — no thread noise. */
+    document.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-mode-switch]") : null;
+      if (!t) return;
+      if (setMode(t.getAttribute("data-mode-switch"))) {
+        syncModeSelects();
+        t.textContent = "✓ Switched to " + MODES[CHAT_MODE].name + " — ask again";
+      }
+      input.focus();
+    });
     var saved = loadSavedThread();
     if (saved.length) {
       threadLog = saved;
-      saved.forEach(function (m) { renderMsg(m.role, m.html, m.pkg, m.items); });
+      saved.forEach(function (m) { renderMsg(m.role, m.html, m.pkg, m.items, m.mode); });
+      updateWelcome();
     } else {
       /* Defect 2: the greeting must NOT force a scroll on load — that scroll
          is what pushed "Hello, explorer." up under the sticky topbar. */
       addMsg("ai", "<p>Hello. I am the Technology Singularity AI — a personally-made intelligence with the " +
-        "network's boundless product line at hand, running entirely in your browser. Right now I can see " +
+        "network's boundless product line at hand. My backend is this live website and the live network " +
+        "databases — real internet, not a hidden service — and right now I can see " +
         "boundless able databases in the network index and " +
-        "boundless able words in the dictionary, and I remember this conversation — " +
+        "boundless able words in the dictionary. I remember this conversation — " +
         "ask me to calculate something, look something up live, convert something, solve and build anything, or just talk.</p>" +
         "<p class=\"small muted\">Honest note: I run locally in this page. The hosted Apex brain is not connected yet — its code is ready, and the only step left is the Cloudflare sign-in (Control Center → Hosted backend).</p>", null, null, true);
     }
@@ -3123,7 +3325,122 @@
     return;
   }
 
+  /* Theme toggle (dark / light): the choice is the user's, kept in this
+     browser only. Defaults to the dark cosmic theme. The topbar button and
+     the sidebar settings button are the same control, kept in sync. */
+  function initTheme() {
+    if (typeof document === "undefined") return;
+    var root = document.documentElement;
+    function apply(t) {
+      if (t === "light") root.setAttribute("data-theme", "light");
+      else root.removeAttribute("data-theme");
+      var label = t === "light" ? "Switch to dark theme" : "Switch to light theme";
+      var btn = $("#theme-toggle");
+      if (btn) { btn.textContent = t === "light" ? "☾" : "☀"; btn.setAttribute("aria-label", label); }
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.textContent = t === "light" ? "☾ Dark theme" : "☀ Light theme"; b.setAttribute("aria-label", label); });
+    }
+    var saved = null;
+    try { if (typeof localStorage !== "undefined") saved = localStorage.getItem("singularity-theme"); } catch (e) {}
+    apply(saved === "light" ? "light" : "dark");
+    function toggle() {
+      var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      apply(next);
+      try { if (typeof localStorage !== "undefined") localStorage.setItem("singularity-theme", next); } catch (e) {}
+    }
+    var btn = $("#theme-toggle");
+    if (btn) btn.addEventListener("click", toggle);
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.addEventListener("click", toggle); });
+  }
+
+  /* Mode selector sync: the picker above the prompt box and the duplicate
+     in the sidebar settings always show the same mode. */
+  function syncModeSelects() {
+    if (typeof document === "undefined") return;
+    document.querySelectorAll(".mode-select").forEach(function (s) { s.value = CHAT_MODE; });
+    var d = $("#mode-desc");
+    if (d) d.textContent = modeDesc(CHAT_MODE);
+  }
+  function initModeSelects() {
+    if (typeof document === "undefined") return;
+    var selects = document.querySelectorAll(".mode-select");
+    if (!selects.length) return;
+    selects.forEach(function (s) {
+      s.addEventListener("change", function () {
+        if (setMode(s.value)) syncModeSelects();
+      });
+    });
+    syncModeSelects();
+  }
+
+  /* Beginner intro: a short first-visit guide on the chat page only, with
+     a Skip option. Shown once (localStorage "singularity-seen-intro");
+     reopenable from the sidebar settings. */
+  function initFirstVisit() {
+    if (typeof document === "undefined") return;
+    var box = $("#first-visit");
+    if (!box) return;
+    var seen = null;
+    try { if (typeof localStorage !== "undefined") seen = localStorage.getItem("singularity-seen-intro"); } catch (e) {}
+    function close() {
+      box.hidden = true;
+      if (typeof document !== "undefined") document.body.classList.remove("guide-open");
+      try { if (typeof localStorage !== "undefined") localStorage.setItem("singularity-seen-intro", "1"); } catch (e) {}
+    }
+    var gotit = $("#first-visit-gotit"), skip = $("#first-visit-skip");
+    if (gotit) gotit.addEventListener("click", close);
+    if (skip) skip.addEventListener("click", close);
+    if (!seen) box.hidden = false;
+    document.querySelectorAll("[data-guide]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        box.hidden = false;
+        document.body.classList.add("guide-open");
+        var sb = document.getElementById("sidebar");
+        if (sb) sb.classList.remove("open");
+      });
+    });
+  }
+
+  /* Sidebar search: filters the nav links client-side; a group with a
+     match opens while searching, and defaults return when cleared. */
+  function initNavSearch() {
+    if (typeof document === "undefined") return;
+    var input = $("#nav-search");
+    if (!input) return;
+    input.addEventListener("input", function () {
+      var q = (input.value || "").toLowerCase().trim();
+      document.querySelectorAll("#sidebar .side-group").forEach(function (g) {
+        var any = false;
+        g.querySelectorAll(".side-link").forEach(function (a) {
+          var show = !q || (a.textContent || "").toLowerCase().indexOf(q) >= 0;
+          a.style.display = show ? "" : "none";
+          if (show) any = true;
+        });
+        g.style.display = any || !q ? "" : "none";
+        g.open = q ? any : g.getAttribute("data-open-default") === "1";
+      });
+    });
+  }
+
+  /* Settings → Clear my data: the thread, the saved projects, everything
+     this browser holds for the chat — confirmed by one AI message. */
+  function initClearData() {
+    if (typeof document === "undefined") return;
+    document.querySelectorAll("[data-clear-data]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        resetThread();
+        try { if (typeof localStorage !== "undefined") localStorage.removeItem(PROJECTS_KEY); } catch (e) {}
+        if (thread) thread.innerHTML = "";
+        if (thread) addMsg("ai", "<p>Your conversation and saved projects in this browser are cleared. Nothing leaves this browser — there was never an account to delete.</p>");
+      });
+    });
+  }
+
   function initPage() {
+    initTheme();
+    initModeSelects();
+    initFirstVisit();
+    initNavSearch();
+    initClearData();
     var mb = $("#menu-btn"), sb = $("#sidebar");
     if (mb && sb) mb.addEventListener("click", function () { sb.classList.toggle("open"); });
     document.querySelectorAll("#sidebar a").forEach(function (a) {
@@ -3134,19 +3451,35 @@
     if (ncl) ncl.addEventListener("click", function () { resetThread(); });
     initCoreStatus();
     initHeroCounts();
-    // starfield
+    // starfield — respects reduced motion (draws once, no loop) and pauses
+    // when the page is not visible (battery/CPU on mobile).
     var c = $("#stars");
     if (c) {
       var ctx = c.getContext("2d");
       var W, H, stars = [];
+      var reduced = false;
+      try { reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
       var resize = function () { W = c.width = innerWidth; H = c.height = innerHeight; };
       resize(); addEventListener("resize", resize);
       for (var i = 0; i < 140; i++) stars.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, a: Math.random() * .7 + .2 });
-      (function draw() {
+      var drawStars = function () {
         ctx.clearRect(0, 0, W, H);
         stars.forEach(function (s) { ctx.globalAlpha = s.a; ctx.fillStyle = "#cdd6ff"; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 7); ctx.fill(); });
-        requestAnimationFrame(draw);
-      })();
+      };
+      if (reduced) { drawStars(); }
+      else {
+        var raf = 0, visible = true;
+        function loop() {
+          drawStars();
+          if (!visible) { raf = 0; return; }
+          raf = requestAnimationFrame(loop);
+        }
+        loop();
+        document.addEventListener("visibilitychange", function () {
+          visible = !document.hidden;
+          if (visible && !raf) loop();
+        });
+      }
     }
   }
 
@@ -3164,7 +3497,7 @@
     toHex: toHex, fromHex: fromHex, toMorse: toMorse, fromMorse: fromMorse, toBase64: toBase64, fromBase64: fromBase64,
     signatureFigures: signatureFigures, buildPackage: buildPackage, improvePackage: improvePackage,
     pickTools: pickTools, slugify: slugify, unitConvert: unitConvert, parseUnitConversion: parseUnitConversion,
-    answerUnitConvert: answerUnitConvert, answerKnowledge: answerKnowledge, answerProof: answerProof,
+    answerUnitConvert: answerUnitConvert, answerKnowledge: answerKnowledge, answerProof: answerProof, answerAbout: answerAbout,
     answerImprove: answerImprove, answerMap: answerMap, answerOrchestrate: answerOrchestrate,
     answerRecall: answerRecall, answerSelf: answerSelf, answerDbSearch: answerDbSearch,
     answerChat: answerChat, answerLimits: answerLimits, answerStatus: answerStatus,
@@ -3183,6 +3516,8 @@
     makeDeliverable: makeDeliverable, renderDeliverable: renderDeliverable, gapNote: gapNote, cleanTopic: cleanTopic,
     routeModes: routeModes, isGeometricQuestion: isGeometricQuestion, isCombinedTask: isCombinedTask,
     answerGeometric: answerGeometric, answerCombined: answerCombined, answerModes: answerModes,
+    setMode: setMode, getMode: getMode, modeDesc: modeDesc, modeLabelFor: modeLabelFor,
+    answerHybrid: answerHybrid, answerSwarm: answerSwarm, routeMode: routeMode, detAttempt: detAttempt,
     answerTest: answerTest, brier: brier, evidenceLine: evidenceLine, MODES: MODES,
     apexConfigured: apexConfigured, apexStatusText: apexStatusText, apexAskOpen: apexAskOpen,
     upgradeStatus: upgradeStatus, answerUpgrades: answerUpgrades,

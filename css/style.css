@@ -64,11 +64,71 @@ th{background:rgba(139,92,246,.16)}
 .side-link .dot.v{background:var(--violet)} .side-link .dot.m{background:var(--magenta)} .side-link .dot.g{background:var(--gold)}
 .side-sec{font-size:.72em;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:14px 12px 4px}
 .side-foot{margin-top:auto;font-size:.8em;color:var(--dim);padding:10px 8px 0;border-top:1px solid var(--line)}
+.sidebar a.logo{text-decoration:none;color:var(--text);display:block}
+.nav-search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  color:var(--text);padding:9px 14px;font-size:.9em;outline:none;margin:2px 0 6px}
+.nav-search::placeholder{color:var(--dim)}
+.side-group{margin:2px 0}
+.side-group summary{list-style:none;cursor:pointer}
+.side-group summary::-webkit-details-marker{display:none}
+.side-group summary::before{content:"▸ ";color:var(--cyan)}
+.side-group[open] summary::before{content:"▾ "}
+.side-label{display:block;font-size:.72em;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:10px 12px 4px}
+.mode-select{width:100%;background:var(--panel-solid);border:1px solid var(--line);border-radius:12px;
+  color:var(--text);padding:9px 10px;font-size:.92em;margin:0 0 6px}
+button.side-link{background:none;border:0;width:100%;text-align:left;cursor:pointer;font:inherit}
+.side-link.planned{opacity:.55;cursor:default}
+.side-link.planned:hover{background:none}
+.tag{font-size:.7em;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--dim);margin-left:auto}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);
   position:sticky;top:0;background:rgba(5,5,16,.85);backdrop-filter:blur(10px);z-index:5}
 .topbar .title{font-weight:700}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);min-width:0}
 .topbar .spacer{flex:1}
+.topbar-link{border:1px solid var(--line);border-radius:999px;padding:5px 14px;text-decoration:none;
+  color:var(--text);font-size:.88em;white-space:nowrap}
+.topbar-link:hover{border-color:var(--violet);background:rgba(139,92,246,.16)}
+.theme-btn{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;
+  width:36px;height:36px;cursor:pointer;font-size:1em;flex:0 0 auto}
+.theme-btn:hover{border-color:var(--violet)}
+/* The Singularity mark: an original inline-SVG symbol (see index.html /
+   about.html) — a four-point spark tilted at the Signature cross-stroke
+   angle (-13.09°), an orbit arc, and the gold dot. Never any other brand's mark. */
+.logo-mark{display:inline-flex;flex:0 0 auto}
+.logo-mark svg{display:block}
+.greeting-logo{margin:1.4em 0 0}
+.greeting-logo svg{display:block;filter:drop-shadow(0 0 18px rgba(139,92,246,.55))}
+.greeting{margin-top:.4em}
+/* First-visit guide: a short intro on the chat page only, with a Skip
+   option. Shown once; reopenable from the sidebar settings. */
+.first-visit{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);
+  padding:20px 22px;margin:20px 0}
+.first-visit h2{margin-top:0}
+.first-visit ul{margin:10px 0}
+/* Welcome moves out of the way once a conversation begins: the greeting
+   logo, greeting, chips, and guide hide once the thread has a user message. */
+body.chat-started .greeting-logo,body.chat-started .greeting,body.chat-started .chips,body.chat-started .first-visit{display:none}
+body.chat-started.guide-open .first-visit{display:block}
+/* Light theme (theme toggle in the top bar): same layout, daylight palette.
+   The choice is the user's, kept in this browser only. */
+[data-theme="light"]{
+  --bg:#f2f3ff; --bg2:#e6e8ff; --panel:rgba(255,255,255,.85); --panel-solid:#ffffff;
+  --line:rgba(90,80,200,.28); --text:#15152e; --muted:#4c4c72; --dim:#6f6f96;
+}
+[data-theme="light"] body::before{background:
+  radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.16),transparent 60%),
+  radial-gradient(800px 500px at -10% 30%,rgba(34,211,238,.14),transparent 60%),
+  radial-gradient(700px 600px at 60% 110%,rgba(232,121,249,.12),transparent 60%),
+  var(--bg)}
+[data-theme="light"] .sidebar{background:rgba(255,255,255,.9)}
+[data-theme="light"] .topbar{background:rgba(242,243,255,.9)}
+[data-theme="light"] .promptbar{background:linear-gradient(transparent,rgba(242,243,255,.96) 30%)}
+[data-theme="light"] .promptbox{background:#fff;box-shadow:0 12px 40px rgba(60,60,160,.18)}
+[data-theme="light"] .msg.user{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.35)}
+[data-theme="light"] .pkg{background:#f0f0ff}
+[data-theme="light"] pre{background:#f0f0ff}
+[data-theme="light"] .greeting-logo svg{filter:drop-shadow(0 0 16px rgba(139,92,246,.35))}
 .live-pill{font-size:.8em;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted)}
 .live-pill b{color:var(--green)}
 .menu-btn{display:none;background:none;border:1px solid var(--line);color:var(--text);
@@ -131,7 +191,15 @@ th{background:rgba(139,92,246,.16)}
 .promptbox button{background:var(--accent);border:0;color:#fff;border-radius:50%;width:44px;height:44px;
   font-size:1.2em;cursor:pointer;flex:0 0 44px}
 .promptbox button:hover{filter:brightness(1.15)}
+.promptbox button.attach-btn{background:none;color:var(--dim);width:40px;height:40px;flex:0 0 40px;font-size:1.15em}
+.promptbox button.attach-btn:hover{color:var(--text);filter:none}
 .prompt-hint{text-align:center;color:var(--dim);font-size:.8em;margin-top:8px}
+/* Intelligence mode selector: a row above the prompt box, and a synced
+   duplicate in the sidebar settings. Singularity AI (all able) is the default. */
+.mode-row{max-width:var(--max);margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mode-label{font-size:.85em;color:var(--muted);white-space:nowrap}
+.mode-row .mode-select{width:auto;flex:1 1 220px;margin:0}
+.mode-desc{font-size:.85em;color:var(--dim);flex:1 1 100%}
 .prompt-actions{max-width:var(--max);margin:8px auto 0;text-align:right}
 #reset-chat{background:none;border:1px solid var(--line);border-radius:999px;color:var(--dim);
   font-size:.85em;padding:0 14px;height:44px;min-width:44px;cursor:pointer}
@@ -170,6 +238,7 @@ footer.site{max-width:var(--max);margin:0 auto;padding:0 22px 34px;color:var(--d
   .promptbar{padding:10px 12px 16px}
   .chip{max-width:100%;flex:1 1 100%}
   .live-pill{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topbar-link.control{display:none}
   table{display:block;overflow-x:auto}
   .pillars{grid-template-columns:1fr}
 }
@@ -177,5 +246,11 @@ footer.site{max-width:var(--max);margin:0 auto;padding:0 22px 34px;color:var(--d
   .topbar{padding:12px 14px}
   .topbar .title{font-size:.92em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .live-pill{flex:0 0 auto}
+  .theme-btn{width:32px;height:32px}
   .greeting{margin-top:.6em}
+}
+/* Reduced motion: no smooth scroll, no animations, no transitions. */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
 }
