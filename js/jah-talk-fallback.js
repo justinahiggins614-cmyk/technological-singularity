@@ -596,8 +596,8 @@
       'On ' + site.name + ', downloading is straightforward. ',
       'Easy — here is how downloading works there. '
     ], 'dl-open') + downloadHint(site) + ' The site is at ' + site.url + '. ' + pickH(t, [
-      'Want the tour of its tabs while you are there?',
-      'Anything else you want to grab from it?'
+      'The tabs are all there when you want the tour.',
+      'Everything on it is yours to grab.'
     ], 'dl-follow');
   }
   function expandDuty(P, label, t) {
@@ -607,9 +607,9 @@
       'Going deeper on that duty. '
     ], 'duty-open') + 'One of my core duties as ' + P.name + ' is ' + a + '. ' +
       'In plain words, that means: ' + a + '. ' + pickH(t, [
-        'Give me a concrete example of what you are trying to do and I will walk you through it step by step.',
-        'Tell me what you are working on and I will put that duty to work for you right now.',
-        'Want to try it? Describe your situation and we will work it through together.'
+        'A concrete example is all it takes — that duty walks through it step by step.',
+        'That duty is ready to work on whatever you are working on.',
+        'Your situation is the starting point — that duty works it through from there.'
       ], 'duty-follow');
   }
   function expandEntity(P, ent, t) {
@@ -617,8 +617,8 @@
     if (ent.kind === 'concept') {
       var c = conceptAnswer('what is ' + ent.label);
       return (c || 'That is a good thread to pull.') + ' ' + pickH(t, [
-        'Want me to go deeper on any part of that?',
-        'I can also tie it to what I do here — just ask.'
+        'The deeper detail is there whenever you want it.',
+        'It also ties into what I do here.'
       ], 'concept-tail');
     }
     if (ent.kind === 'duty') return expandDuty(P, ent.label, t);
@@ -711,19 +711,19 @@
     if (isQuestion(t)) {
       var variants = [
         'Good question' + about + ' — and I would rather be straight with you than make something up. What I can tell you for sure is this: I am ' + P.name + ', and my strong suits are ' + sum + '. ' +
-          'If your question touches any of that, ask it in plain words and I will go as deep as I can. And if it is about another corner of the network, name the topic — I know the boundless able sites and where everything lives.',
+          'Questions touching any of that get the deepest answer I can give, in plain words. Questions about another corner of the network belong to their own site — I know the boundless able sites and where everything lives.',
         'I want to give you a real answer' + about + ', not a guess. Here is what is true: ' + purposeLine(P) + ' ' +
-          'The most useful thing I can do right now is ' + offer + ' — want to try that angle? Or tell me a little more about what you are after and I will meet you there.',
+          'The most useful thing I can do right now is ' + offer + '. That is the angle I can take furthest, right now.',
         'Hmm' + about + ' — that one is outside what I know cold, and I will not pretend otherwise. What I do know cold is ' + sum + '. ' +
-          'Rephrase it toward that and I will take a real swing. Or if you are looking for something in the wider network — a patent, a definition, a dossier, a song — tell me which and I will point you to the exact site.'
+          'A question aimed at what I know cold gets a real swing. Something in the wider network — a patent, a definition, a dossier, a song — has its own exact site, and I can point to it.'
       ];
       return topicTail(pickH(t, variants, 'open-q'), raw, ctx);
     }
     var variants2 = [
       'I am with you' + (topic ? ' on ' + topic : '') + '. Here is what I can genuinely do with that: ' + offer + '. ' +
-        'Give me a bit more detail and I will run with it — the more specific you are, the more useful I get.',
-      'Okay, let us work with that. My wheelhouse is ' + sum + ' — so if ' + (topic ? 'this is about ' + topic + ', tell me what outcome you want and I will map the path.' : 'you tell me the outcome you want, I will map the path.'),
-      'Say more — I am listening. ' + (topic ? 'With ' + topic + ', it helps to know: are you trying to learn it, build with it, or find it somewhere? ' : '') +
+        'A bit more detail runs further — the more specific the question, the more useful the answer.',
+      'Okay, let us work with that. My wheelhouse is ' + sum + ' — so if ' + (topic ? 'this is about ' + topic + ', the outcome you want maps the path.' : 'the outcome you want maps the path.'),
+      'I am listening. ' + (topic ? 'With ' + topic + ', learning it, building with it, or finding it somewhere — each has its own path. ' : '') +
         'Meanwhile, know that I am ' + P.name + ', good for ' + sum + ', and I can tour-guide you through the boundless able network sites if that is what you need.'
     ];
     return topicTail(pickH(t, variants2, 'open-s'), raw, ctx);
@@ -795,8 +795,8 @@
     var concept = conceptAnswer(t);
     if (concept) {
       return concept + ' ' + pickH(t, [
-        'Want me to go deeper on any part of that?',
-        'I can also tie it to what I do here — just ask.'
+        'The deeper detail is there whenever you want it.',
+        'It also ties into what I do here.'
       ], 'concept-tail');
     }
     if (isOpinion(t)) return opinionAnswer(P, raw);

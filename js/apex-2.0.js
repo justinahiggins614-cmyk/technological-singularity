@@ -45,7 +45,7 @@
   var AI_VERSIONS = [
     { id: "apex", name: "Apex 2.0 — hosted brain", cloudflare: "2.0", signature: "2.0", wired: "BLOCKED — needs Cloudflare sign-in", note: "The frontier-model brain (Groq gpt-oss-120b via the Worker)." },
     { id: "jahtalk", name: "JAHtalk v2.1 — conversational core", cloudflare: "2.1", signature: "2.1", wired: "LIVE", note: "The in-browser conversational core." },
-    { id: "supreme", name: "SupremeConv — Llama Standard 1.0", cloudflare: "1.0", signature: "1.0", wired: "LIMITED — loaded, not called", note: "Safe math, live dictionary lookup, #Role locking, multi-turn memory." },
+    { id: "supreme", name: "SupremeConv — Llama Standard 1.0", cloudflare: "1.0", signature: "1.0", wired: "WIRED — called in localChatAnswer after JAHtalk", note: "Safe math, live dictionary lookup, #Role locking, multi-turn memory." },
     { id: "guide", name: "GuideConv — honest identity handler", cloudflare: "1.0", signature: "1.0", wired: "LIVE", note: "Answers 'are you conscious / real / just a script?' honestly." },
     { id: "selfmodel", name: "Self-model 2.0 — awareness machinery", cloudflare: "2.0", signature: "2.0", wired: "LIMITED — partial (Brier confidence only)", note: "State tuple, identity ledger, prediction-before-acting still to build." },
     { id: "phonebook", name: "Phone Book — Model Router knowledge", cloudflare: "2026-11-30", signature: "2026-11-30", wired: "LIMITED — label only, not a lookup", note: "The AI catalog and model databases behind the router." },

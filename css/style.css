@@ -132,6 +132,10 @@ th{background:rgba(139,92,246,.16)}
   font-size:1.2em;cursor:pointer;flex:0 0 44px}
 .promptbox button:hover{filter:brightness(1.15)}
 .prompt-hint{text-align:center;color:var(--dim);font-size:.8em;margin-top:8px}
+.prompt-actions{max-width:var(--max);margin:8px auto 0;text-align:right}
+#reset-chat{background:none;border:1px solid var(--line);border-radius:999px;color:var(--dim);
+  font-size:.85em;padding:0 14px;height:44px;min-width:44px;cursor:pointer}
+#reset-chat:hover{color:var(--text);border-color:var(--accent)}
 /* tabs on content pages */
 .tabnav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
 .tabnav a{border:1px solid var(--line);border-radius:999px;padding:7px 14px;text-decoration:none;

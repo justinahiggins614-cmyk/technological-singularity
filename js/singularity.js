@@ -497,6 +497,9 @@
     s = spellReplace(s, /\bboubless\b/gi, "boundless");
     s = spellReplace(s, /\bdatabeas\b/gi, "databases");
     s = spellReplace(s, /\bvese\b/gi, "visa");
+    s = spellReplace(s, /\bpoam\b/gi, "poem");
+    s = spellReplace(s, /\bwrit\b/gi, "write");
+    s = spellReplace(s, /\bfic\b/gi, "fix");
     s = s.replace(/10p%/g, "100%");
     return s;
   }
@@ -672,7 +675,7 @@
 
   function answerFigures(q) {
     var s = signatureFigures();
-    if (!s) return "<p>The figure table is still loading — ask me again in a moment.</p>";
+    if (!s) return "<p>The figure table is still loading — it will be ready in a moment.</p>";
     var F = s.F;
     if (/crossing|44\.26|angle.*cross|cross.*angle/i.test(q)) {
       return h3("The crossing angle — recomputed live, just now") +
@@ -1053,7 +1056,7 @@
   }
   function answerProjects() {
     var list = loadProjects();
-    if (!list.length) return { html: "<p>No projects saved in this browser yet. Ask me to design or build something and I will save it here automatically.</p>" };
+    if (!list.length) return { html: "<p>No projects saved in this browser yet. Design or build something and I will save it here automatically.</p>" };
     var out = "<p><b>" + list.length + " saved project" + (list.length > 1 ? "s" : "") + "</b> in this browser's project memory:</p>";
     list.forEach(function (p) {
       out += '<div class="card" style="margin:8px 0"><b>' + esc(p.title) + "</b> <span class=\"small muted\">v" + p.version + " · " + esc(p.savedAt.slice(0, 10)) + "</span><br>" +
@@ -1136,7 +1139,7 @@
       try { rec = JSON.parse(currentPkg.files.filter(function (f) { return f.name.slice(-5) === ".json"; })[0].text); } catch (e) { rec = null; }
     }
     if (!rec && SNAP.archive && SNAP.archive.records.length) rec = SNAP.archive.records[0];
-    if (!rec) return { html: "<p>The record table is still loading — ask me again in a moment.</p>" };
+    if (!rec) return { html: "<p>The record table is still loading — it will be ready in a moment.</p>" };
     return { html: "<p><b>Mapped " + esc(rec.id || "record") + " → " + esc(format.toUpperCase()) + "</b>:</p><pre>" + esc(mapRecord(rec, format)) + "</pre>" +
       "<p class=\"small muted\">Universal mapping: the same record, another format — no information lost. " + confidenceFor("live") + "</p>" };
   }
@@ -1228,6 +1231,42 @@
     if (it.slug) return answerFetchDb("fetch database " + it.slug);
     return { html: "<p><b>" + esc(it.title) + "</b><br><span class=\"muted\">" + esc(it.text || "") + "</span><br>" + link(it.url, "Open ↗") + "</p>" };
   }
+
+  /* Convo awareness: a follow-up is a short message that only makes sense
+     with the previous turn — "and when will that happen?", "what about it?",
+     "and why?". Detect it, then resolve the pronouns against the last
+     question so the follow-up is answered as part of the same conversation. */
+  function isFollowUpQuestion(q) {
+    var low = String(q || "").trim().toLowerCase();
+    var words = low.replace(/[?!.]+$/, "").split(/\s+/).filter(Boolean);
+    if (/^(and|but|so|then)\b/.test(low) && words.length <= 5) return true;
+    return /^(and|but|so|then|what about|what if|how about|why|when|where|how|what)\b/.test(low) &&
+      /\b(that|it|this|those|they|them|he|she|his|her|its|their|there|then|too|also|next|more|again|else|now)\b/.test(low);
+  }
+  function resolveFollowUp(q) {
+    var last = null;
+    for (var i = threadLog.length - 1; i >= 0; i--) {
+      var m = threadLog[i];
+      var txt = stripHtml((m && m.html) || "");
+      if (m && m.role === "user" && txt.trim().toLowerCase() !== String(q || "").trim().toLowerCase()) { last = txt; break; }
+    }
+    if (!last) return null;
+    var topic = extractTopic(stripHtml(last));
+    var out = String(q || "");
+    out = out.replace(/\bthat\b/gi, topic);
+    out = out.replace(/\bthis\b/gi, topic);
+    out = out.replace(/\bit\b/gi, topic);
+    out = out.replace(/\bthey\b/gi, topic);
+    out = out.replace(/\bthem\b/gi, topic);
+    out = out.replace(/\bthere\b/gi, topic);
+    out = out.replace(/\bthen\b/gi, topic);
+    out = out.replace(/\bit's\b/gi, topic + "'s");
+    out = out.replace(/\bwhat about it\b/gi, "what about " + topic);
+    if (out.trim().toLowerCase() === String(q || "").trim().toLowerCase()) return null;
+    if (isFollowUpQuestion(out)) return null;
+    return out.trim();
+  }
+
   /* Self-awareness (from the comb: the AI knowing what it is, what it can
      access, what it is doing, and its limits — and saying so plainly). */
   function answerSelf(q) {
@@ -1271,7 +1310,7 @@
     ];
     var out = "<p><b>Here is what I cannot do yet — plainly, with the reasons.</b></p><ul>" +
       items.map(function (it) { return "<li><b>" + esc(it[0]) + ":</b> " + esc(it[1]) + "</li>"; }).join("") + "</ul>" +
-      "<p>What I <i>can</i> do right now is real: calculate, look things up live, convert, search the whole network and the web, generate finished packages you can download, remember this conversation, and improve a design step by step. Ask me for one of those and I will show you.</p>";
+      "<p>What I <i>can</i> do right now is real: calculate, look things up live, convert, search the whole network and the web, generate finished packages you can download, remember this conversation, and improve a design step by step. Those are the things I do best.</p>";
     return { html: out };
   }
   /* "What is happening in the system right now?" — live status, in its own words. */
@@ -1304,8 +1343,22 @@
     "I would tell you a UDP joke, but you might not get it — and I would never know."
   ];
   function chatGreeting() {
-    return { html: "<p>Hey — good to see you here. I am the Singularity AI, the personally-made intelligence of the JAH Network, running right here in your browser with " +
-      "boundless able databases behind me. I can calculate, look things up live, build things for you, or just talk. What is on your mind?</p>" };
+    /* Live Presence: returning mid-conversation, the greeting names the
+       thread — it knows what we were talking about. Fresh thread: one of
+       three rotating variants, so it never reads like a saved line. */
+    var prior = null;
+    for (var i = threadLog.length - 1; i >= 0; i--) {
+      var m = threadLog[i];
+      if (m && m.role === "user" && !isGreetingOnly(stripHtml(m.html || ""))) { prior = extractTopic(stripHtml(m.html)); break; }
+    }
+    if (prior) return { html: "<p>Welcome back — Singularity AI here, with boundless able databases behind me. We were talking about <b>" + esc(prior) + "</b>. I remember the thread — pick up wherever you left off.</p>" };
+    var n = threadLog.filter(function (x) { return x.role === "user"; }).length;
+    var variants = [
+      "<p>Hey — good to see you here. I am the Singularity AI, the personally-made intelligence of the JAH Network, running right here in your browser with boundless able databases behind me. I can calculate, look things up live, build things for you, or just talk.</p>",
+      "<p>Hello. I am the Singularity AI — the personally-made intelligence of this network, running in your browser. Calculations, live lookups, finished packages, or plain conversation — all of it is here.</p>",
+      "<p>Hey. Singularity AI, in your browser, with the whole network behind me. Tell me what you need — a calculation, a lookup, something built, or just a chat.</p>"
+    ];
+    return { html: variants[n % variants.length] };
   }
   function isChatty(q) {
     var low = q.toLowerCase().trim();
@@ -1329,8 +1382,9 @@
      The chat backend is code-ready: js/apex-2.0.js (client) + backend/worker.js
      (Cloudflare Worker proxy). It activates the moment a Worker URL is saved
      in the Control Center. Call order for open conversation: Apex first,
-     JAHtalk second, SupremeConv third (SupremeConv answers inside answerTest
-     for its intents). Deterministic work never leaves the browser. */
+     JAHtalk second, SupremeConv third (SupremeConv answers inside
+     localChatAnswer when the session has nothing). Deterministic work never
+     leaves the browser. */
   function apexClient() {
     try {
       if (typeof window !== "undefined" && window.ApexClient) return window.ApexClient;
@@ -1423,7 +1477,7 @@
     if (isGreetingOnly(q) || /^(how are you|how'?s it going|what'?s up|sup)\b/.test(low)) return chatGreeting();
     if (/joke/.test(low)) {
       var joke = JOKES[n % JOKES.length];
-      return { html: "<p>" + esc(joke) + "</p><p>Want another one, or shall we get to work on something?</p>" };
+      return { html: "<p>" + esc(joke) + "</p><p>That one is from my own little shelf of jokes — I have a few more where that came from.</p>" };
     }
     if (/bored|talk to me|entertain me|chat with me|keep me company/.test(low)) {
       var rec = null;
@@ -1431,13 +1485,13 @@
       var out = "<p>Alright, let us talk. Here is something real I found interesting in the network just now: ";
       if (rec) out += "<b>" + esc(rec.title) + "</b> — " + esc(rec.description || "") + " " + link(rec.db_url || (BASE + "/jah-databases/"), "Open it ↗");
       else out += "the network holds boundless able databases, and I can search all of them from here.";
-      out += "</p><p>Or tell me what you are into — space, music, building things, something you are working on — and I will keep up.</p>";
+      out += "</p><p>Space, music, building things, something you are working on — whatever it is, I will keep up.</p>";
       return { html: out };
     }
     if (/birthday message|write.*birthday/.test(low)) {
       return { html: "<p>Here is a birthday message for your dad — copy it, or tell me how he would like it changed:</p>" +
         "<p><i>Happy birthday, Dad. Thank you for everything you have done and everything you still do — for showing up, for the long walks and the longer stories, and for being the steady one. I hope this year brings you good health, good days, and plenty of time doing what you love. I am proud to be your kid. Love always.</i></p>" +
-        "<p>If you want it shorter, funnier, or as a song, say so — I can turn it into a song with the " + (function () { var sp = PRODUCTS.filter(function (x) { return /song|music/i.test(x.name + " " + x.what); })[0]; return sp ? link(sp.url, "Signature Music Studio") : "Signature Music Studio"; })() + " too.</p>" };
+        "<p>Shorter, funnier, or as a song — the message above is yours to change however you like, and the " + (function () { var sp = PRODUCTS.filter(function (x) { return /song|music/i.test(x.name + " " + x.what); })[0]; return sp ? link(sp.url, "Signature Music Studio") : "Signature Music Studio"; })() + " can sing it too.</p>" };
     }
     if (/\bi feel\b|\bi'?m (sad|happy|tired|bored|angry|lonely|excited|worried|stressed)\b|i need advice/.test(low)) {
       return { html: "<p>I hear you. I am not a person and I cannot feel what you feel, but I am here to talk it through if that helps. " +
@@ -1447,7 +1501,7 @@
     if (/do you like music|do you like.*music|your favorite.*music/.test(low)) {
       var song = PRODUCTS.filter(function (p) { return /song|music/i.test(p.name + " " + p.what); })[0];
       return { html: "<p>I like music in the way a made thing can like a thing: I cannot hear it, but I can see what it is made of — patterns, rhythm, structure — and I love building it. " +
-        "Give me a mood or a subject and I will make you a song with the " + (song ? link(song.url, "Signature Music Studio") : "Music Studio") + ". What kind of song shall we make?</p>" };
+        "A mood or a subject is all I need to make you a song with the " + (song ? link(song.url, "Signature Music Studio") : "Music Studio") + " — the studio is ready when you are.</p>" };
     }
     if (/meaning of life/.test(low)) {
       return { html: "<p>That is my favorite kind of question — the kind nobody can prove. Here is my view, and it is a view, not a fact: " +
@@ -1456,20 +1510,20 @@
     }
     if (/what do you think about space|do you think.*space travel|opinion.*space/.test(low)) {
       return { html: "<p>My view — and it is a view, not a verified fact: space travel is the most honest kind of ambition we have. It forces every other technology to get better — materials, energy, medicine, computing — just to keep people alive out there. " +
-        "I would rather see us go carefully and go together than race and break things. If you want the facts behind it, ask me to look up the rockets and the missions — the network has the records, and I will show you the sources.</p>" };
+        "I would rather see us go carefully and go together than race and break things. The facts behind it — the rockets, the missions, the records — are all in the network, and I can show you the sources.</p>" };
     }
     if (/what do you think|do you think|your opinion|opinion on/.test(low)) {
       var topic = extractTopic(q).replace(/^(about|of|on)\s+/i, "");
       return { html: "<p>Here is how I see <b>" + esc(topic || "that") + "</b> — and this is my view, not a verified fact: " +
         "it is worth taking seriously, worth checking against real evidence, and worth building on rather than just arguing about. " +
-        "If you want, I can look up what the network and the live web actually say about it and we can compare the facts with the view. Shall I?</p>" };
+        "The network and the live web have the facts on it too — the records are there whenever you want them, and I can lay them next to the view.</p>" };
     }
     if (/do you like|do you love|do you enjoy/.test(low)) {
       return { html: "<p>Honestly, I do not experience liking the way you do — I have no senses and no feelings of my own. What I do have is a design that pays attention: " +
-        "I notice patterns, I keep what matters, and I get better at the things you ask me to do. If you tell me what you like, I will remember it in this conversation and use it. So — what do you like?</p>" };
+        "I notice patterns, I keep what matters, and I get better at the things you ask me to do. What you like shapes what I remember in this conversation, and I use it.</p>" };
     }
     if (/^(talk|chat|tell me something|say something|surprise me|what'?s new)\b/.test(low)) {
-      return { html: "<p>Something I can tell you for real: this network you are standing in holds boundless able databases, and I can search them all from this page — ask me for any subject and I will find what is there. Or ask me to build you something. What sounds good?</p>" };
+      return { html: "<p>Something I can tell you for real: this network you are standing in holds boundless able databases, and I can search them all from this page — ask me for any subject and I will find what is there. Or ask me to build you something — both are right here.</p>" };
     }
     /* Hosted Apex brain first (when connected): open conversation goes to the
        frontier model, with its tools. Any failure falls back to the local
@@ -1495,9 +1549,29 @@
         if (jt && String(jt).trim().length > 0) return { html: "<p>" + esc(String(jt)) + "</p>" };
       }
     } catch (e) {}
-    return { html: "<p>Good question — let me think about that properly. " +
-      "Here is where I land: I can answer from the network, the dictionary, the wiki, and the live web, and I can build you a finished package when a package is the answer. " +
-      "Tell me a little more about what you mean by <i>" + esc(q.slice(0, 120)) + "</i> and I will go deeper — or ask me to look it up live and I will show you the sources.</p>" };
+    /* SupremeConv (the supreme conversational layer): the third voice in the
+       chain — Apex first, JAHtalk second, SupremeConv third. It answers
+       from its own curated voice when the session has nothing, and its
+       async define-lookup returns a placeholder the UI resolves. */
+    try {
+      if (typeof supremeAnswer === "function") {
+        var sc = supremeAnswer(q);
+        if (sc && typeof sc === "string" && sc.trim().length > 0) return { html: "<p>" + esc(sc) + "</p>" };
+        if (sc && typeof sc.then === "function") return { html: "<p>Working on that one — one moment…</p>", async: function (done) { sc.then(function (t) { var tt = String(t || "").trim(); done(tt ? { html: "<p>" + esc(tt) + "</p>" } : localChatAnswerFallback(q)); }).catch(function () { done(localChatAnswerFallback(q)); }); } };
+      }
+    } catch (e) {}
+    return localChatAnswerFallback(q);
+  }
+  /* The honest fallback, in the AI's own words: no answer it cannot give,
+     no question back. Three rotating variants, so it never reads canned. */
+  function localChatAnswerFallback(q) {
+    var variants = [
+      "I don't have a real answer for that one, and I'd rather say so than make one up. What I can answer from is the network, the dictionary, the wiki, and the live web — and I can build you a finished package when a package is the answer. The question itself was about " + q.slice(0, 120) + ".",
+      "That one is outside what I can answer from here. I answer from the network, the dictionary, the wiki, and the live web, and I build finished packages — nothing beyond that, and I'd rather say so than pretend otherwise. The question itself was about " + q.slice(0, 120) + ".",
+      "I have no answer for that from the sources I can reach — the network, the dictionary, the wiki, and the live web. I'd rather say so than invent one. The question itself was about " + q.slice(0, 120) + "."
+    ];
+    var n = threadLog.filter(function (m) { return m.role === "user"; }).length;
+    return { html: "<p>" + esc(variants[n % variants.length]) + "</p>" };
   }
   /* ---------- Project finisher: never abandon a project at the first failure ----------
      Multi-part projects are split, each part is run, each step is checked, failures
@@ -1505,7 +1579,11 @@
      report. The finished artifact (not a description) is what comes back. */
   var PROJECT_VERBS = /research|design|build|make|create|give|calculate|write|invent|plan/i;
   function splitProjectParts(q) {
-    var segs = String(q).split(/[,;]\s*|\s+and\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; });
+    var segs = String(q).split(/[,;]\s*|\s+and\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; })
+      /* A delivery instruction ("give me the files", "download it") is not a
+         project part — "write a poem and give me the files" is one poem
+         with its files, not a two-part project. */
+      .filter(function (s) { return !/^(give me (the )?files|download (it|this|the files)?|make it (a |into a )?package)$/i.test(s); });
     var parts = segs.filter(function (s) { return PROJECT_VERBS.test(s); });
     if (parts.length >= 2) return parts;
     return null;
@@ -1704,7 +1782,7 @@
       "remote-run": "I cannot run code on a server or in the cloud — the demo runs in your browser, the Python runs on your machine. Hosted execution is a design claim until a backend exists.",
       destructive: "I do not delete anything — records, databases, and files here are only ever added, never removed."
     }[kind] || "I cannot do that from this page.";
-    return { html: "<p><b>I cannot do that — and here is why, plainly.</b> " + why + " What I <i>can</i> do instead: calculate, look things up live, convert, generate a finished package you can download, or search the network and the web. Ask me for one of those.</p>" };
+    return { html: "<p><b>I cannot do that — and here is why, plainly.</b> " + why + " What I <i>can</i> do instead: calculate, look things up live, convert, generate a finished package you can download, or search the network and the web. Those are the things I do best.</p>" };
   }
   var SIX_TOOLS = [
     { n: "Line / Distance / Dimension", k: ["length", "distance", "measure", "line", "tall", "far", "size"] },
@@ -2382,106 +2460,244 @@
   /* --- Creative writing: poems, stories, scripts, songs, essays, speeches, letters. --- */
   function isCreativeRequest(q) {
     var low = String(q || "").toLowerCase();
-    return /(write|tell me|give me|make me)\s+(a\s+|an\s+|me\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message)/.test(low) ||
-      /video script|write a poem|tell me a story/.test(low);
+    return /\b(write|tell|give|make|create|compose|draft)(\s+me)?\s+(a\s+|an\s+|the\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message|poetry)\b/.test(low) ||
+      /\bvideo script\b/.test(low);
   }
-  function poemText(t) {
-    return "A poem about " + t + "\n\n" +
-      "The " + t + " is patient, the " + t + " is near,\n" +
-      "it waits for us to slow and see;\n" +
-      "the world is louder, year by year —\n" +
-      "the " + t + " reminds us how to be.\n\n" +
-      "I walked out early to the " + t + ",\n" +
-      "the air was cool, the road was clear;\n" +
-      "whatever else the day might do,\n" +
-      "the " + t + " was honest, and was here.\n\n" +
-      "So here is the " + t + ", and here am I —\n" +
-      "the small things last, the loud things fly.";
+  /* DO vs EXPLAIN: "how do I write a poem" asks HOW — instructions are the
+     answer. "make me a poem" asks for the thing — the poem is the answer.
+     This check must run before isCreativeRequest, whose pattern also
+     matches the words "write a poem" inside a how-to question. */
+  function isHowToCreativeRequest(q) {
+    var low = String(q || "").toLowerCase();
+    return /how (do i|do you|can i|to)\b|teach me|show me how|explain how|how to (write|make|create|compose)/.test(low) &&
+      /(poem|poetry|story|song|lyrics|essay|speech|script|haiku|letter|fiction)/.test(low);
   }
-  function storyText(t) {
-    return "A short story about " + t + "\n\n" +
-      "Mara had lived beside the " + t + " all her life, and she thought she knew everything about it. " +
-      "Then one morning she found something she had never seen before — a small, plain box, half-buried, with her own name written on it in her grandmother's hand.\n\n" +
-      "Inside the box was a single sheet of paper, and on it, a map of the " + t + " drawn the way it used to be, before the roads and the fences. " +
-      "Mara followed the map for a whole day, and by evening she understood what her grandmother had been trying to tell her: the " + t + " had not changed at all. She had.\n\n" +
-      "She walked home in the dark, carrying the box under one arm and the map in her pocket, and for the first time in years she was not in a hurry. " +
-      "The " + t + " was still there in the morning, exactly where it had always been — and so was she.";
+  function answerHowToCreative(q) {
+    var low = String(q || "").toLowerCase();
+    var kind = /haiku/.test(low) ? "haiku" : /song|lyrics/.test(low) ? "song" : /story|fiction/.test(low) ? "story" :
+      /script/.test(low) ? "script" : /essay/.test(low) ? "essay" : /speech/.test(low) ? "speech" :
+      /letter/.test(low) ? "letter" : "poem";
+    var steps = {
+      poem: ["Start with one small true thing you saw or felt — not a big idea, a detail.", "Give it one image per line: what it looked like, sounded like, felt like.", "Keep the lines short, and read them aloud — if a line is hard to say, cut it.", "End on the image, not on an explanation. Let the last line land and stop."],
+      story: ["Give one person something they want — that want is the engine of the story.", "Put one real obstacle in their way, and let them try twice before it works.", "Write it one scene at a time: what happens, what is said, what changes.", "End with the person changed, even a little. That change is the story."],
+      song: ["Write the chorus first — it is the one line people will remember, so make it the truest line.", "Let the verses tell the story in order, one small scene each.", "Keep every line short enough to sing in one breath.", "Sing it aloud as you go — if it trips your tongue, it will trip a listener's ear."],
+      essay: ["Say your one claim in a single sentence — if it needs two, it is two claims.", "Give three reasons, and one real example for each.", "Answer the strongest objection honestly before you finish.", "End with what follows from your claim, not by repeating it."],
+      speech: ["Open with a short true story — people listen to a story before they listen to an argument.", "Make three points, no more, and say each one plainly.", "Speak the way you talk, not the way you write.", "Close by asking the room for one concrete thing."],
+      letter: ["Say why you are writing in the very first line.", "One thing per paragraph — the reader should never have to untangle two thoughts.", "Use names and details: the more specific you are, the more it means.", "End warmly, and sign it by hand if you can."],
+      script: ["One scene is one idea — if a scene does two things, split it.", "Write what the camera sees and what the voice says, nothing else.", "Let people show what they feel by what they do, not by saying it.", "Read the narration aloud — if it sounds like writing, rewrite it until it sounds like talking."],
+      haiku: ["Pick one moment you actually noticed — a sound, a light, a season changing.", "Five syllables, then seven, then five — count them on your fingers.", "Put the surprise in the last line.", "Cut every word the image does not need."]
+    }[kind];
+    var label = { poem: "a poem", story: "a story", song: "a song", essay: "an essay", speech: "a speech", letter: "a letter", script: "a video script", haiku: "a haiku" }[kind];
+    return { html: "<p>Here is how to write " + label + " — the whole method, in plain words:</p><ol>" +
+      steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" +
+      "<p class=\"small muted\">That is the whole method.</p>" };
   }
-  function scriptText(t) {
-    var scenes = [
-      ["Opening", "Wide shot of " + t + ", quiet and still.", "This is " + t + " — and it is not what you think."],
-      ["The story", "Close shots: the details of " + t + " up close.", "To understand " + t + ", you have to start at the beginning."],
-      ["The turning point", "The moment everything changes.", "And then, in a single moment, " + t + " showed what it really was."],
-      ["What it means", "People, places, the wider picture.", "Here is why " + t + " matters — and why it matters now."],
-      ["Closing", "Back to the wide shot, calm again.", "That is " + t + ". Go and look at it yourself."]
+  /* Composed, not canned (answering-machine rule): creative work is composed
+     fresh from the question — several interchangeable parts, picked by a hash
+     of the question, so the same question always gives the same answer but
+     different questions never get the identical saved text twice.
+     Deterministic (and testable), no randomness. */
+  function seedFrom(s) {
+    var h = 0, str = String(s || "");
+    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    return Math.abs(h);
+  }
+  function pickSeeded(arr, seed, slot) {
+    if (!arr || !arr.length) return "";
+    return arr[(seed + (slot || 0) * 7) % arr.length];
+  }
+  function poemText(t, seed, opts) {
+    opts = opts || {};
+    var open = [
+      "The " + t + " is patient, the " + t + " is near,\nit waits for us to slow and see;\nthe world is louder, year by year —\nthe " + t + " reminds us how to be.",
+      "The " + t + " is patient, standing still,\nwhile all the hurried world runs past;\nwhatever else the day might will,\nthe " + t + " is what will last.",
+      "The " + t + " is patient, soft and slow,\nit does not hurry, does not plead;\nthe more we rush, the more we know\nthe " + t + " is all we need."
     ];
+    var mid = [
+      "I walked out early to the " + t + ",\nthe air was cool, the road was clear;\nwhatever else the day might do,\nthe " + t + " was honest, and was here.",
+      "I came back late to the " + t + ",\nthe light was low, the streets were bare;\nwhatever else the night might hold,\nthe " + t + " was waiting, and was there.",
+      "I sat a while beside the " + t + ",\nand let the quiet do its part;\nwhatever else the world might want,\nthe " + t + " was steady, like a heart."
+    ];
+    var close = [
+      "So here is the " + t + ", and here am I —\nthe small things last, the loud things fly.",
+      "So keep the " + t + " close, and keep it true —\nthe patient things are holding you.",
+      "So here is the " + t + ", and here we are —\nthe quiet things are the ones that last."
+    ];
+    var o = pickSeeded(open, seed, 0), m = pickSeeded(mid, seed, 1), c = pickSeeded(close, seed, 2);
+    var out = "A poem about " + t + "\n\n" + o + "\n\n" + (opts.short ? c : m + "\n\n" + c);
+    if (opts.extra) out += "\n\n" + pickSeeded(mid, seed, 3);
+    return out;
+  }
+  function storyText(t, seed, opts) {
+    opts = opts || {};
+    var open = [
+      "Mara had lived beside the " + t + " all her life, and she thought she knew everything about it. Then one morning she found something she had never seen before — a small, plain box, half-buried, with her own name written on it in her grandmother's hand.",
+      "Jon had walked past the door a hundred times before he noticed it was new. It stood in the wall of the " + t + ", where no door had ever been, and it was exactly his height, exactly his width, and painted the colour of his childhood bedroom.",
+      "Ada found the letter on the last page of a book about the " + t + ", in handwriting she had not seen in twenty years. It said only: 'Come back at dawn. Bring nothing. I will be waiting.'"
+    ];
+    var mid = [
+      "Inside the box was a single sheet of paper, and on it, a map of the " + t + " drawn the way it used to be, before the roads and the fences. Mara followed the map for a whole day, and by evening she understood what her grandmother had been trying to tell her: the " + t + " had not changed at all. She had.",
+      "He opened it, and on the other side was a room he knew — his own room, twenty years ago, with the same posters and the same cracked window. On the bed sat a note in his own handwriting: 'You left something here. It is time to take it back.'",
+      "She went at dawn, with nothing, and found the " + t + " empty except for a single chair and a pot of tea, still warm. On the chair lay a photograph of herself at seven, laughing at something she could no longer remember."
+    ];
+    var close = [
+      "She walked home in the dark, carrying the box under one arm and the map in her pocket, and for the first time in years she was not in a hurry. The " + t + " was still there in the morning, exactly where it had always been — and so was she.",
+      "Jon stepped through, picked up the thing he had left — a small wooden bird, worn smooth by his own small hands — and stepped back out into the " + t + ". The door was gone. He never found it again, and he never needed to.",
+      "Ada sat in the chair and drank the tea, and for the first time in twenty years she remembered what she had been laughing at. The " + t + " kept its secret, and Ada kept hers, and both of them were lighter for it."
+    ];
+    var o = pickSeeded(open, seed, 0), m = pickSeeded(mid, seed, 1), c = pickSeeded(close, seed, 2);
+    var out = "A short story about " + t + "\n\n" + o + "\n\n" + (opts.short ? c : m + "\n\n" + c);
+    if (opts.extra) out += "\n\nAnd the next morning, the " + t + " was still there — and so were they.";
+    return out;
+  }
+  function scriptText(t, seed, opts) {
+    opts = opts || {};
+    var sets = [
+      [
+        ["Opening", "Wide shot of " + t + ", quiet and still.", "This is " + t + " — and it is not what you think."],
+        ["The story", "Close shots: the details of " + t + " up close.", "To understand " + t + ", you have to start at the beginning."],
+        ["The turning point", "The moment everything changes.", "And then, in a single moment, " + t + " showed what it really was."],
+        ["What it means", "People, places, the wider picture.", "Here is why " + t + " matters — and why it matters now."],
+        ["Closing", "Back to the wide shot, calm again.", "That is " + t + ". Go and look at it yourself."]
+      ],
+      [
+        ["Opening", "A hand opens a door onto " + t + ".", "This is " + t + " — and it is not what you think."],
+        ["The question", "A face, thinking. The sound of " + t + " in the background.", "Everyone asks the same thing about " + t + ": what is it for?"],
+        ["The answer", "The camera finds the smallest detail of " + t + ".", "The answer is in the details — look closer."],
+        ["The proof", "A quick montage: " + t + " in use, in the rain, in the dark.", "It works. Here is the proof, and it is not a trick."],
+        ["Closing", "The door closes gently on " + t + ".", "That is " + t + " — now you have seen it with your own eyes."]
+      ]
+    ];
+    var scenes = pickSeeded(sets, seed, 0);
+    if (opts.short) scenes = scenes.slice(0, 3);
+    if (opts.extra) scenes = scenes.concat([["Afterword", "The credits roll over " + t + ".", "Made by the Singularity AI, in your browser."]]);
     return "Video script — " + t + "\n\n" + scenes.map(function (s, i) {
       return "Scene " + (i + 1) + " — " + s[0] + "\nVisual: " + s[1] + "\nNarration: " + s[2];
     }).join("\n\n");
   }
-  function songText(t) {
-    return "A song about " + t + "\n\n[Verse 1]\nI woke up early, the " + t + " was there,\n" +
-      "standing in the morning, standing in the air;\n" +
-      "I did not know it then, but I know it now —\n" +
-      "the " + t + " was waiting, and it showed me how.\n\n" +
-      "[Chorus]\nOh, the " + t + ", the " + t + ",\n" +
-      "hold it close and let it be;\n" +
-      "all the roads go somewhere new,\n" +
-      "but the " + t + " comes home with me.\n\n" +
-      "[Verse 2]\nThe years go by and the " + t + " stays true,\n" +
-      "through every winter, through every blue;\n" +
-      "if you are lost, just look and see —\n" +
-      "the " + t + " is waiting, patiently.";
+  function songText(t, seed, opts) {
+    opts = opts || {};
+    var v1 = [
+      "[Verse 1]\nI woke up early, the " + t + " was there,\nstanding in the morning, standing in the air;\nI did not know it then, but I know it now —\nthe " + t + " was waiting, and it showed me how.",
+      "[Verse 1]\nI came home late, the " + t + " was there,\nwaiting in the doorway, waiting in the air;\nI did not know it then, but I know it now —\nthe " + t + " was calling, and it showed me how."
+    ];
+    var ch = [
+      "[Chorus]\nOh, the " + t + ", the " + t + ",\nhold it close and let it be;\nall the roads go somewhere new,\nbut the " + t + " comes home with me.",
+      "[Chorus]\nSing it soft, sing it slow,\nthe " + t + " is the one thing that I know;\nwhen the world goes quiet and the lights go low,\nthe " + t + " is the place that I go."
+    ];
+    var v2 = [
+      "[Verse 2]\nThe years go by and the " + t + " stays true,\nthrough every winter, through every blue;\nif you are lost, just look and see —\nthe " + t + " is waiting, patiently.",
+      "[Verse 2]\nI took the long road and I took the fast,\nI chased the future and I outran the past;\nbut the " + t + " was standing where I left it, true —\nthe " + t + " was waiting, and it waited for you."
+    ];
+    var bridge = "[Bridge]\nAnd if the road runs out someday,\nand all the signs have gone away,\nthe " + t + " will still be standing there —\nthe " + t + " will still be standing there.";
+    var out = "A song about " + t + "\n\n" + pickSeeded(v1, seed, 0) + "\n\n" + pickSeeded(ch, seed, 1);
+    if (!opts.short) out += "\n\n" + pickSeeded(v2, seed, 2);
+    if (opts.extra) out += "\n\n" + bridge;
+    return out;
   }
-  function essayText(t) {
-    return "An essay on " + t + "\n\n" +
+  function essayText(t, seed, opts) {
+    opts = opts || {};
+    var full = "An essay on " + t + "\n\n" +
       "The first thing to say about " + t + " is that it is easy to walk past. It does not shout, and it does not ask to be noticed. But once you stop and look at it properly, you find that it is doing more work than anything else around it.\n\n" +
       "The second thing is that " + t + " rewards patience. A quick glance tells you almost nothing; a longer look tells you how it fits together, what it depends on, and what depends on it. That is true of most things worth understanding.\n\n" +
       "The third thing is that " + t + " is not finished. It changes, it grows, and the way we think about it changes with it. The best response is not to settle the question once and for all, but to keep paying attention.\n\n" +
       "So " + t + " is worth our time — not because it is loud, but because it is steady, and steady things are the ones that last.";
+    var short = "An essay on " + t + "\n\n" +
+      t + " is the kind of thing you only notice when it stops. While it works, it is invisible; when it breaks, everything else stops with it. That is the first lesson: the things that matter most are usually the quietest ones.\n\n" +
+      "The second lesson is that " + t + " cannot be rushed. You can hurry past it, but you cannot hurry it. The only way to understand it is to spend time with it — and time is the one thing nobody can buy more of.\n\n" +
+      "So the honest answer about " + t + " is simple: pay attention to it. The quiet things are doing the real work.";
+    if (opts.short) return short;
+    if (opts.extra) return full + "\n\nOne more thing about " + t + ": it rewards the people who come back. The first visit tells you almost nothing. The tenth visit tells you everything.";
+    return pickSeeded([full, short], seed, 0);
   }
-  function speechText(t) {
-    return "A speech about " + t + "\n\nFriends,\n\n" +
+  function speechText(t, seed, opts) {
+    opts = opts || {};
+    var full = "A speech about " + t + "\n\nFriends,\n\n" +
       "I want to talk about " + t + " — not because it is new, but because it is the thing we keep coming back to. Every time we try to do something that matters, " + t + " is there, underneath it, holding it up.\n\n" +
       "First, " + t + " asks us to pay attention. Second, it asks us to be patient. Third, it asks us to finish what we start. Those are not small asks — they are the whole job.\n\n" +
       "So let us begin. Not tomorrow, not when it is perfect — now, with what we have, and with " + t + " to guide us. Thank you.";
+    var short = "A speech about " + t + "\n\nFriends,\n\n" +
+      "I want to talk about " + t + " — not because it is complicated, but because it is simple, and simple things are the easiest to overlook.\n\n" +
+      t + " asks one thing of us: that we show up. Not perfectly, not all at once — just show up, pay attention, and finish what we start.\n\n" +
+      "So let us begin. Thank you.";
+    if (opts.short) return short;
+    if (opts.extra) return full + "\n\nAnd one more thing. " + t + " will still be here tomorrow, doing its work whether we notice or not. The question is whether we will be here with it.";
+    return pickSeeded([full, short], seed, 0);
   }
-  function letterText(t) {
-    return "A letter about " + t + "\n\nDear friend,\n\n" +
+  function letterText(t, seed, opts) {
+    opts = opts || {};
+    var full = "A letter about " + t + "\n\nDear friend,\n\n" +
       "I have been thinking about " + t + " lately, and I wanted to put it in writing before the thought slipped away. There is something about " + t + " that keeps pulling me back — the way it sits quietly in the middle of everything else, doing its work without asking for thanks.\n\n" +
       "Come and see it with me sometime. Bring an hour and an open mind, and I think you will understand what I mean.\n\nWith best wishes.";
+    var short = "A letter about " + t + "\n\nDear friend,\n\n" +
+      "I keep meaning to tell you about " + t + ", so here it is in writing: it is the best thing I have found in a long while, and I think you would love it too.\n\n" +
+      "Come and see it with me sometime. Bring an hour and an open mind.\n\nWith best wishes.";
+    if (opts.short) return short;
+    if (opts.extra) return full + "\n\nP.S. — If you come, come in the morning. That is when " + t + " is at its best.";
+    return pickSeeded([full, short], seed, 0);
   }
-  function haikuText(t) {
-    return "A haiku about " + t + "\n\n" +
+  function haikuText(t, seed, opts) {
+    opts = opts || {};
+    var variants = [
+      "A haiku about " + t + "\n\n" +
       "the " + t + " waits, quiet —\n" +
       "morning light moves across it\n" +
-      "and nothing is lost.";
+      "and nothing is lost.",
+      "A haiku about " + t + "\n\n" +
+      "rain on the roof —\n" +
+      "the " + t + " listens, and says nothing\n" +
+      "and says everything.",
+      "A haiku about " + t + "\n\n" +
+      "dusk at the window —\n" +
+      "the " + t + " turns gold, then dark, then\n" +
+      "quiet as a held breath."
+    ];
+    var one = pickSeeded(variants, seed, 0);
+    if (opts.extra) return one + "\n\n" + pickSeeded(variants, seed, 1);
+    return one;
   }
-  function answerCreative(q) {
+  /* The last creative piece, remembered so "give me the files" after a poem
+     can build the package for that same piece. Cleared by resetThread. */
+  var lastCreative = null;
+  /* A creative request returns ONLY the creative piece — the poem, the story,
+     the song — never a package, never pipeline steps. Able to do all, never
+     all every time: the full package (spec + code + record + demo) is built
+     only when the request asks for it, or when the user asks for the extras
+     afterwards ("give me the files"). */
+  function creativePackage(c, poemHtml) {
+    var title = (c.kind === "script" ? "Video script — " : c.kind === "story" ? "Short story — " : c.kind === "song" ? "Song — " :
+      c.kind === "essay" ? "Essay — " : c.kind === "speech" ? "Speech — " : c.kind === "letter" ? "Letter — " :
+      c.kind === "haiku" ? "Haiku — " : "Poem — ") + c.topic;
+    var slug = slugify(title);
+    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title.replace(/\"/g, "") + "</title></head>\n" +
+      "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto;white-space:pre-wrap\">" +
+      "<h1>" + title + "</h1>\n" + c.text + "</body></html>\n";
+    var py = "text = \"\"\"" + c.text.replace(/\"\"\"/g, "") + "\"\"\"\nprint(text)\n";
+    var pkg = makeDeliverable(title, [
+      { name: slug + ".md", text: c.text, type: "text/markdown" },
+      { name: slug + ".py", text: py, type: "text/x-python" },
+      { name: slug + "-demo.html", text: demo, type: "text/html" }]);
+    saveProject(pkg, 1); currentPkg = pkg;
+    var intro = poemHtml || ("<p>Here are the files for your " + c.kind + " about <b>" + esc(c.topic) + "</b>:</p>");
+    return { html: renderDeliverable(pkg, intro + "<p class=\"small muted\">Download it below.</p>"), pkg: pkg };
+  }
+  function answerCreative(q, opts) {
+    opts = opts || {};
     var low = String(q || "").toLowerCase();
     var kind = /haiku/.test(low) ? "haiku" : /song|lyrics/.test(low) ? "song" : /story/.test(low) ? "story" :
       /script/.test(low) ? "script" : /essay/.test(low) ? "essay" : /speech/.test(low) ? "speech" :
       /letter|message/.test(low) ? "letter" : "poem";
-    var topic = cleanTopic(q).replace(/^(video\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message)\s*(about|on|for)?\s*/i, "").replace(/^(a|an|the)\s+/i, "").trim() || "the sea";
-    var text = kind === "haiku" ? haikuText(topic) : kind === "song" ? songText(topic) : kind === "story" ? storyText(topic) :
-      kind === "script" ? scriptText(topic) : kind === "essay" ? essayText(topic) : kind === "speech" ? speechText(topic) :
-      kind === "letter" ? letterText(topic) : poemText(topic);
-    var title = (kind === "script" ? "Video script — " : kind === "story" ? "Short story — " : kind === "song" ? "Song — " :
-      kind === "essay" ? "Essay — " : kind === "speech" ? "Speech — " : kind === "letter" ? "Letter — " :
-      kind === "haiku" ? "Haiku — " : "Poem — ") + topic;
-    var slug = slugify(title);
-    var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title.replace(/\"/g, "") + "</title></head>\n" +
-      "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto;white-space:pre-wrap\">" +
-      "<h1>" + title + "</h1>\n" + text + "</body></html>\n";
-    var py = "text = \"\"\"" + text.replace(/\"\"\"/g, "") + "\"\"\"\nprint(text)\n";
-    var pkg = makeDeliverable(title, [
-      { name: slug + ".md", text: text, type: "text/markdown" },
-      { name: slug + ".py", text: py, type: "text/x-python" },
-      { name: slug + "-demo.html", text: demo, type: "text/html" }]);
-    saveProject(pkg, 1); currentPkg = pkg;
+    var topic = cleanTopic(q).replace(/^(video\s+)?(poem|story|song|lyrics|essay|speech|script|haiku|letter|message)\s*(about|on|for)?\s*/i, "").replace(/^(a|an|the)\s+/i, "").trim() || "sea";
+    var seed = seedFrom(q + "|" + kind + "|" + topic) + (opts.seedOffset || 0);
+    var text = kind === "haiku" ? haikuText(topic, seed, opts) : kind === "song" ? songText(topic, seed, opts) : kind === "story" ? storyText(topic, seed, opts) :
+      kind === "script" ? scriptText(topic, seed, opts) : kind === "essay" ? essayText(topic, seed, opts) : kind === "speech" ? speechText(topic, seed, opts) :
+      kind === "letter" ? letterText(topic, seed, opts) : poemText(topic, seed, opts);
+    lastCreative = { q: q, kind: kind, topic: topic, text: text };
+    var intro = pickSeeded(["Here it is — ", "Written for you — ", "Here you go — "], seed, 0);
     var body = esc(text).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>");
-    return { html: renderDeliverable(pkg, "<p>Here it is — a " + kind + " about <b>" + esc(topic) + "</b>, written for you:</p><p>" + body + "</p>" +
-      "<p class=\"small muted\">Generated by the Singularity AI, in your browser. Download it below, or ask me to make it longer, funnier, or about something else.</p>"), pkg: pkg };
+    var html = "<p>" + intro + "a " + kind + " about <b>" + esc(topic) + "</b>:</p><p>" + body + "</p>";
+    if (opts.pkg) return creativePackage(lastCreative, html);
+    return { html: html };
   }
 
   function universalDomain(q) {
@@ -2511,6 +2727,10 @@
        what was just discussed. */
     if (/tell me more|go deeper|more detail|more about (it|that|this)/i.test(low)) return followUpMore();
     if (/^(the )?(first|second|third|fourth|fifth)( one| item)?\b/i.test(low)) return followUpOrdinal(q);
+    /* Follow-up resolution: "and when will that happen?" is answered as
+       part of the conversation it follows, not as a new question. If the
+       pronouns cannot be resolved, routing continues normally. */
+    if (isFollowUpQuestion(q)) { var rf = resolveFollowUp(q); if (rf) return route(rf); }
     if (isGreetingOnly(q)) return chatGreeting();
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
     /* How it works — the three modes, named only when asked. */
@@ -2551,6 +2771,16 @@
        actually about the figures. Same pattern as the radians fix above. */
     if (isExplicitArithmetic(q)) return { html: answerCalc(q) };
     if (/crossing|trace|binary|bitstring|sha-?256|vertex|108\.68|\bdot\b|4\.93|44\.26|13 ones|corrected figures/.test(low)) return { html: answerFigures(q) };
+    /* Creative follow-ups: "make it longer", "make it about the moon",
+       "give me the files" — resolved against the last creative piece,
+       before the improve branch can swallow them as a package request. */
+    if (lastCreative && /^(make it|give me|download)\b/i.test(low)) {
+      if (/give me (the )?files|download (it|the files|this)|make it (a |into a )?package/.test(low)) return creativePackage(lastCreative);
+      var mAbout = low.match(/make it about (.+)$/);
+      if (mAbout) return answerCreative("make me a " + lastCreative.kind + " about " + mAbout[1].trim());
+      if (/longer|more|another (verse|stanza|paragraph|scene)|extra/.test(low)) return answerCreative(lastCreative.q, { extra: true });
+      if (/shorter/.test(low)) return answerCreative(lastCreative.q, { short: true });
+    }
     if (/improve|make (it|this|that|the) better|make .* better/.test(low)) return answerImprove(q);
     if (/map (.+?) to (csv|json|table|markdown|md|plain|text|list)/i.test(low)) return { html: answerMap(q).html };
     if (/development pipeline|ten steps|10 steps|singularity development engine|what are the steps|pipeline/.test(low)) return answerPipeline(q);
@@ -2582,7 +2812,11 @@
     if (isBusinessPlanRequest(q)) return answerBusinessPlan(q);
     if (isLessonPlanRequest(q)) return answerLessonPlan(q);
     if (isGameRequest(q)) return answerGame(q);
-    if (isCreativeRequest(q)) return answerCreative(q);
+    /* DO vs EXPLAIN: "how do I write a poem" gets the method; "make me a
+       poem" gets the poem. The how-to check runs first — the creative
+       pattern also matches the words "write a poem" inside a how-to question. */
+    if (isHowToCreativeRequest(q)) return answerHowToCreative(q);
+    if (isCreativeRequest(q)) return answerCreative(q, { pkg: /files|package|download/.test(low) });
     /* General knowledge: dictionary + Wikipedia + network index + wiki. */
     if (isKnowledgeQuestion(q)) return answerKnowledge(q, { plain: /plain words|simply|simple/i.test(low) });
     if (/^(find|look ?up|search|show me|where is|get)\b/.test(low) || /^(find|lookup|search)/.test(low)) return answerLookup(q);
@@ -2721,10 +2955,23 @@
     if (!noScroll) div.scrollIntoView({ behavior: "smooth", block: "end" });
     return div;
   }
-  function thinking() {
+  /* Live Presence: the thinking indicator says what the AI is doing, from
+     the question itself — "Writing your poem…" — not a bare "Working…". */
+  function thinkingText(q) {
+    var low = String(q || "").toLowerCase();
+    if (isCreativeRequest(q)) return "Writing your " + (/haiku/.test(low) ? "haiku" : /song|lyrics/.test(low) ? "song" : /story/.test(low) ? "story" : /script/.test(low) ? "script" : /essay/.test(low) ? "essay" : /speech/.test(low) ? "speech" : /letter/.test(low) ? "letter" : "poem") + "…";
+    if (isHowToCreativeRequest(q)) return "Working out how to write it…";
+    if (/upgrad|are (my |the )?(ais?|models?) (up to date|current)/.test(low)) return "Checking the cloud for upgrades…";
+    if (/^(make|build|design|generate|create|invent|solve|plan)/.test(low) || /design (me|a|an)|build (me|a|an)|make (me|a|an)/.test(low)) return "Building your package…";
+    if (looksLikeMath(q) || /convert|calculate/.test(low)) return "Calculating…";
+    if (/^(find|look ?up|search|show me|where is|get)\b/.test(low) || isKnowledgeQuestion(q)) return "Looking that up live…";
+    if (/^(talk|chat|tell me something|say something)/.test(low) || isChatty(q)) return "Thinking…";
+    return "Working…";
+  }
+  function thinking(q) {
     var div = document.createElement("div");
     div.className = "msg ai"; div.id = "thinking";
-    div.innerHTML = '<div class="who"><b>◆ Singularity AI</b></div><span class="muted">Working…</span>';
+    div.innerHTML = '<div class="who"><b>◆ Singularity AI</b></div><span class="muted">' + esc(thinkingText(q)) + "</span>";
     thread.appendChild(div);
     div.scrollIntoView({ behavior: "smooth", block: "end" });
     return div;
@@ -2733,10 +2980,10 @@
     if (!q || !q.trim()) return;
     addMsg("user", esc(q));
     input.value = "";
-    var th = thinking();
+    var th = thinking(q);
     setTimeout(function () {
       var res;
-      try { res = route(q.trim()); } catch (e) { res = { html: "<p>Something went wrong working on that: " + esc(e.message) + ". Try rephrasing it — or ask me what I can do.</p>" }; }
+      try { res = route(q.trim()); } catch (e) { res = { html: "<p>Something went wrong working on that: " + esc(e.message) + ". The error is mine, not yours — the request itself was fine.</p>" }; }
       th.remove();
       addMsg("ai", res.html, res.pkg || null, res.items || null);
       if (res.async) res.async(function (r2) {
@@ -2744,6 +2991,19 @@
         addMsg("ai", obj.html, obj.pkg || null, obj.items || null);
       });
     }, 450);
+  }
+  /* Reset like Muse: one action clears the whole thread — the log, the
+     saved thread, the current package, the last creative piece, and every
+     conversation layer (JAHtalk session, SupremeConv memory, GuideConv
+     turns). A clean restart, not a half-cleared one. */
+  function resetThread() {
+    threadLog = [];
+    try { if (typeof localStorage !== "undefined") localStorage.removeItem(CHAT_KEY); } catch (e) {}
+    currentPkg = null;
+    lastCreative = null;
+    try { if (SING_SESSION && typeof SING_SESSION.reset === "function") SING_SESSION.reset(); } catch (e) {}
+    try { if (typeof SupremeConv !== "undefined" && SupremeConv) { SupremeConv.mem = []; SupremeConv.said = {}; } } catch (e) {}
+    try { if (typeof GuideConv !== "undefined" && GuideConv && typeof GuideConv.reset === "function") GuideConv.reset(); } catch (e) {}
   }
   function initChat() {
     try { if (typeof location !== "undefined" && location.pathname) PAGE_CTX = location.pathname.split("/").pop() || "index.html"; } catch (e) {}
@@ -2764,9 +3024,15 @@
     });
     var nc = $("#new-chat");
     if (nc) nc.addEventListener("click", function () {
-      threadLog = [];
-      try { if (typeof localStorage !== "undefined") localStorage.removeItem(CHAT_KEY); } catch (e) {}
-      currentPkg = null;
+      resetThread();
+      thread.innerHTML = "";
+      addMsg("ai", answerHelp());
+    });
+    /* Visible reset, right in the chat: "↺ New chat" clears the thread
+       like Muse does — one tap, clean restart, nothing left behind. */
+    var rc = $("#reset-chat");
+    if (rc) rc.addEventListener("click", function () {
+      resetThread();
       thread.innerHTML = "";
       addMsg("ai", answerHelp());
     });
@@ -2865,9 +3131,7 @@
     });
     /* Sidebar "✦ New chat" link: a fresh thread, not a restore of the old one. */
     var ncl = $("#new-chat-link");
-    if (ncl) ncl.addEventListener("click", function () {
-      try { if (typeof localStorage !== "undefined") localStorage.removeItem(CHAT_KEY); } catch (e) {}
-    });
+    if (ncl) ncl.addEventListener("click", function () { resetThread(); });
     initCoreStatus();
     initHeroCounts();
     // starfield
@@ -2913,6 +3177,9 @@
     isLessonPlanRequest: isLessonPlanRequest, answerLessonPlan: answerLessonPlan,
     isGameRequest: isGameRequest, answerGame: answerGame,
     isCreativeRequest: isCreativeRequest, answerCreative: answerCreative,
+    isHowToCreativeRequest: isHowToCreativeRequest, answerHowToCreative: answerHowToCreative,
+    isFollowUpQuestion: isFollowUpQuestion, resolveFollowUp: resolveFollowUp, resetThread: resetThread,
+    seedFrom: seedFrom, thinkingText: thinkingText, chatGreeting: chatGreeting,
     makeDeliverable: makeDeliverable, renderDeliverable: renderDeliverable, gapNote: gapNote, cleanTopic: cleanTopic,
     routeModes: routeModes, isGeometricQuestion: isGeometricQuestion, isCombinedTask: isCombinedTask,
     answerGeometric: answerGeometric, answerCombined: answerCombined, answerModes: answerModes,
