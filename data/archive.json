@@ -1,0 +1,437 @@
+{
+ "count": 48,
+ "records": [
+  {
+   "id": "JAH-NTSI-000001",
+   "title": "JAH-N Technological Singularity: Overview and the Three Foundations",
+   "description": "The JAH-N Technological Singularity is a Signature-based boundless technology ecosystem defined to generate, organize, connect, evaluate, expand, and operate technology, intelligence, software, databases, and other systems through a common mathematical and architectural foundation. It is organized around three connected foundations: Signature Math, the deterministic mathematical and geometric foundation; the Boundless Ecosystem, the generation, connection, expansion, and organization architecture; and the Technological Singularity, the integrated system produced when intelligence, knowledge, technology, and recursive development operate as one connected ecosystem. The objective is not simply one AI application but an expandable technology-generation architecture in which systems can create additional systems, databases can generate additional databases, and tools can produce additional tools.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000002",
+   "title": "Source Architecture and Authority: Signature Math as the Starting Point",
+   "description": "The Signature Math website is the mathematical source foundation for the whole ecosystem. Its published canonical records, geometry, binary representation, measurement tools, conversion records, and algorithms are the starting point for implementation. The implementation must preserve the source's terminology and canonical record identities, and any proposed engineering addition must be identified as an implementation component rather than represented as an already-published mathematical record. The source architecture follows the sequence Signature, then Math, then Canonical Geometric Record, then Binary-1 Identity, then Applications.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000003",
+   "title": "Canonical Record JAH-MATH-000001: Official Signature Source Math Grid (Preserved Reference)",
+   "description": "JAH-MATH-000001 is the Official Signature Source Math Grid, the first of the four canonical mathematical records. This record preserves and references it: it retains its identifier, its source definition, and its relationship to the other canonical records, and it does not rewrite, reword, or silently overwrite the original. The full record lives on the Signature Math site, which is the authoritative source; this database record is a pointer and a faithful summary, not a replacement copy.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000004",
+   "title": "Canonical Record JAH-MATH-000002: Signature-Geometry-One (Preserved Reference)",
+   "description": "JAH-MATH-000002 is Signature-Geometry-One, the second of the four canonical mathematical records. This record preserves and references it: it retains its identifier, its source definition, and its relationship to the other canonical records, and it does not rewrite, reword, or silently overwrite the original. The full record lives on the Signature Math site, which is the authoritative source; this database record is a pointer and a faithful summary, not a replacement copy. The geometry it defines is detailed in the source-geometry record of this database.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000005",
+   "title": "Canonical Record JAH-MATH-000003: Signature Math-Grid-One (Preserved Reference)",
+   "description": "JAH-MATH-000003 is Signature Math-Grid-One, the third of the four canonical mathematical records. This record preserves and references it: it retains its identifier, its source definition, and its relationship to the other canonical records, and it does not rewrite, reword, or silently overwrite the original. The full record lives on the Signature Math site, which is the authoritative source; this database record is a pointer and a faithful summary, not a replacement copy. The grid it defines is the 12 by 12 grid detailed in the source-geometry and binary-representation records of this database.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000006",
+   "title": "Canonical Record JAH-MATH-000004 and the Reversed Universal Allowance Algorithm",
+   "description": "JAH-MATH-000004 is the Reversed Universal Allowance Algorithm, the fourth of the four canonical mathematical records, and it is also the algorithm itself. This record preserves and references it, and records its five-step process: first initialize the Universal-Bit Starter, establishing the starting binary or mathematical reference; second reverse-target the requested outcome, beginning with the requested result and working backward to identify the conditions required to produce it; third reverse-execute the combinatorial mix, using combinations of the six Signature measurement tools to identify possible construction paths; fourth account for variance, accounting for human variance, tolerance, apparent lack, constraints, and differences between intended and available conditions; fifth output multiple solution paths, producing possible methods of reaching the requested outcome with their assumptions and requirements.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000007",
+   "title": "Signature Source Geometry: The 12 by 12 Grid and the Published Coordinates",
+   "description": "The source geometry uses a 12 by 12 inch grid, with one-inch blocks and a top-left origin at (0,0). The published rendering uses 56 pixels per inch, producing a 672 by 672 pixel grid containing 144 cells. The Signature's official source coordinates and geometry must be retained as published: the first Signature segment, its apex and endpoint, the associated dot, the second line segment, the cross/crossroads segment, and the two additional dots. The implementation must preserve the original coordinate convention, geometry, proportions, and reconstruction order, and must not substitute a different grid, a simplified mark, an alternate dot count, or invented geometry.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000008",
+   "title": "Signature Binary Representation: 144 Cells and the Verified Count",
+   "description": "The Signature grid is represented through binary presence and absence: each cell has a defined binary state and position, and the complete 12 by 12 representation contains 144 binary positions. The published repository includes a binary string and a stated count of ones and zeros. The implementation must calculate the actual count directly from the canonical binary string and report any mismatch between the string and the published count; it must not silently modify the source data or hardcode an unverified count. The binary representation is used as a machine-readable identity and mapping reference for record identification, geometric reconstruction, data conversion, comparison, and downstream system integration.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000009",
+   "title": "The Six Signature Measurement Tools",
+   "description": "The system uses six measurement and interpretation tool families that provide a shared measurement vocabulary for interpreting and generating geometric, mathematical, physical, and technological structures. Line, Distance, Dimension measures length, distance, position, direction, and dimensional relationships. Triangle, Level, Pyramid represents angular relationships, alignment, elevation, stability, and triangular structures. Square, Corner, Box represents boundaries, corners, area, containment, and rectangular structures. Plus, Cross, Crossroads represents intersections, connections, crossing paths, and multi-directional relationships. Circle, Dot, Ball represents points, circular geometry, radial relationships, and spherical forms. Curvature, Perspective, Fluidity represents curves, changing direction, perspective, continuous transitions, and fluid geometry.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000010",
+   "title": "The Data Systems Conversion Archive: 32 Records Toward 1,000,000",
+   "description": "The Data Systems Conversion archive provides a common framework for representing and converting information between different data systems. The source archive includes 32 conversion records and establishes a target of 1,000,000 records. Conversion categories include ASCII, UTF-8, Morse, binary, decimal, hexadecimal, octal, ternary, DNA-style quaternary, Base64, BCD, Gray code, IEEE 754, IP representations, geometric coordinates, barcode representations, color hexadecimal, pixel raster, QR-style matrices, SHA-256, PCM, MIDI, run-length encoding, and mixed conversion chains. Each conversion record must specify its source format, destination format, input, output, conversion method, validation method, and limitations.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000011",
+   "title": "The Universal Mapping Engine",
+   "description": "The Universal Mapping Engine connects the Signature foundation to different systems, formats, structures, and applications. Its responsibilities include mapping mathematical and geometric representations; mapping binary identities to structured records; connecting source and destination data formats; mapping technologies, components, and relationships; identifying similarities and differences between systems; creating cross-references between databases and applications; and maintaining traceability between an output and its source records. Every mapping must have a defined input, output, transformation rule, and validation status.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000012",
+   "title": "The Universal Technology Generation Engine",
+   "description": "The Universal Technology Generation Engine converts requirements and mapped knowledge into proposed technology designs and implementation artifacts. Its responsibilities include interpreting a requested technology or outcome; identifying required knowledge, components, and dependencies; generating system specifications; generating software architecture and code; generating database structures and records; generating interfaces and tools; connecting generated components; testing and evaluating generated outputs; and recording versions and development history. The engine must distinguish a concept, a specification, a generated artifact, an executable implementation, a tested system, and a deployed system.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000013",
+   "title": "The Boundless Ecosystem Generator",
+   "description": "The Boundless Ecosystem Generator is the central expansion mechanism of the ecosystem. It is designed to create and connect additional systems, databases, tools, applications, services, and knowledge structures. Its generation capabilities include creating new database specifications and structures; creating additional database records; creating software applications and tools; creating technology specifications; creating dictionaries, encyclopedias, and reference systems; creating specialized AI agents and workflows; creating new generators; connecting new outputs to existing ecosystem services; creating additional categories and branches; and recording dependencies and relationships. The generator must support continued expansion without requiring every possible future item to be manually predefined, while maintaining defined resource limits, permissions, validation, and operational controls.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000014",
+   "title": "Recursive Development and Expansion: The Nine-Stage Cycle",
+   "description": "The ecosystem supports recursive development: an existing system can generate another system, and a generated system can become a component in later generation. The intended cycle is Request, then Analysis, then Mapping, then Design, then Generation, then Testing, then Registration, then Integration, then Further Generation. Every generation cycle must create a traceable record of what was requested, what was produced, which source materials were used, what dependencies were required, and whether the result passed its tests. Recursive generation must not be treated as proof that every generated system is correct; each generation requires evaluation before being promoted to an operational component.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000015",
+   "title": "Artificial Intelligence Orchestration",
+   "description": "The AI orchestration layer coordinates language models, specialist agents, generators, databases, and system tools. Its responsibilities include understanding user requests; identifying relevant knowledge and records; selecting suitable generation tools; dividing complex work into tasks; coordinating specialized agents; passing information between components; evaluating generated outputs; requesting corrections where validation fails; recording completed work; and maintaining links between source knowledge and results. The architecture may support local, API-based, and hybrid AI models, and may support online, offline, and hybrid operation where the required infrastructure is available. The orchestration layer must not claim that a model, agent, or system has capabilities that have not been implemented and tested.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000016",
+   "title": "JAH Network Integration: Command Center, Signature Math, Hub, Directory",
+   "description": "The JAH Network is the connected knowledge and technology environment into which the Signature-based ecosystem integrates. Core reference locations include the JAH Network Command Center, Signature Math, the JAH Network hub, and the All Websites directory. Integration must support discovery, indexing, cross-linking, database lookup, service registration, and communication with available network resources. A listed website or service must not be assumed to provide a working API or automated integration unless that capability has been verified.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000017",
+   "title": "Knowledge and Database Architecture",
+   "description": "The database architecture is designed as a hierarchical, interconnected ecosystem. Each database may contain a defined purpose and scope, a database specification, structured records, search and lookup capabilities, an associated dictionary or knowledge reference, an AI-assisted question-and-answer interface, a database and ecosystem lookup function, a customized database generation function, a record-generation mechanism, a version and change history, and links to related databases and services. The broader architecture supports vast files, networked AI, and generators for online and offline duties. A database generator must be capable of producing additional records and database structures while respecting configured resource limits and access permissions.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000018",
+   "title": "The Technology Registry and Discovery",
+   "description": "The system must maintain a registry of generated and integrated technologies. Each registry entry should identify a unique technology identifier, name and description, category and function, source and creator, version, specification, dependencies, required runtime and hardware, related databases and records, current development status, test and verification results, deployment information, and integration endpoints where available. The discovery system must search and retrieve technologies by name, function, category, capability, dependency, and relationship.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000019",
+   "title": "The Eighteen Proposed Software Modules",
+   "description": "The proposed implementation is organized into 18 software modules: 1. Signature Identity and Geometry Module. 2. Binary Mapping Module. 3. Mathematical Measurement Module. 4. Data Conversion Module. 5. Reversed Universal Allowance Algorithm Module. 6. Universal Mapping Engine. 7. Universal Technology Generation Engine. 8. Boundless Ecosystem Generator. 9. Recursive Development Engine. 10. AI Orchestration Engine. 11. Knowledge and Database Management Module. 12. Database Generation Engine. 13. Technology Registry. 14. Search and Discovery Engine. 15. Integration and API Gateway. 16. Testing and Verification Engine. 17. Security, Identity, and Permission Manager. 18. Master Control Center and Monitoring Interface. These are proposed engineering modules for implementing the architecture. Their inclusion in the specification does not mean they are already deployed.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000020",
+   "title": "Data Structures and Record Management",
+   "description": "All system components must use consistent record structures. A standard record should support a record ID, record name, record type, description, source, data content, input format, output format where applicable, mathematical or transformation method, relationships and dependencies, creation date, update date, version, validation status, and operational status. Records must be searchable, addressable, versioned, and linked to their source. Canonical Signature Math records must retain their official identifiers and source integrity.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000021",
+   "title": "The Generation Workflow: Thirteen Steps",
+   "description": "The standard generation workflow is: 1. Receive the requested outcome. 2. Interpret the request and identify constraints. 3. Search relevant Signature Math records and ecosystem knowledge. 4. Map the requested outcome to applicable mathematical, geometric, data, and technology structures. 5. Identify dependencies and required resources. 6. Generate the technical specification. 7. Generate the implementation artifacts. 8. Execute available tests. 9. Evaluate the results against requirements. 10. Correct identified failures. 11. Register the completed output. 12. Integrate it into the ecosystem. 13. Make the output available for further use and generation. The system must preserve the distinction between generated content and functioning software.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000022",
+   "title": "Testing and Verification, and the Definition of Completion",
+   "description": "The verification system must test each component at the appropriate level. Required test categories include mathematical consistency, geometry and coordinate reconstruction, binary string integrity, data conversion accuracy, algorithm execution, record integrity, database creation and retrieval, generator output validity, software execution, integration behavior, permission enforcement, performance and resource consumption, and recursive generation traceability. Every test must record its inputs, expected result, actual result, pass or fail status, and relevant error information. A system must not be labeled verified merely because its specification exists or its code has been generated. The system is considered implemented only when its specified components exist as functioning software, can be executed, produce inspectable outputs, pass their relevant tests, and integrate through documented interfaces.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000023",
+   "title": "Security and Permission Architecture, and Resource Management",
+   "description": "The system must protect its records, generators, models, databases, and connected services. Required controls include identity and access management, user and administrator roles, permission checks, protected canonical records, controlled system modifications, API access controls, input validation, output validation, audit logs, version history, backup and recovery procedures, and resource and execution limits. Autonomous generation must operate within authorized permissions, and new systems must not automatically inherit unrestricted access to all connected resources. The architecture is intended to scale across increasing numbers of records, databases, tools, agents, and technologies, and the implementation must support configurable storage, database indexing, search optimization, task scheduling, queue management, model and compute selection, local and remote execution, workload distribution, resource monitoring, failure recovery, and configurable generation limits. Boundless describes the intended expandable architecture and generation capability, not an assertion that physical storage, processing power, network capacity, or time are literally unlimited.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSI-000024",
+   "title": "The Master Control Center, the Eight Phases, and the Five Capabilities",
+   "description": "The Master Control Center provides system-wide visibility and control, with access to Signature Math records, binary and geometry tools, the conversion archive, the Universal Mapping Engine, the Technology Generation Engine, the Boundless Ecosystem Generator, AI orchestration, the database and knowledge network, the technology registry, generated applications and tools, testing and verification results, security and permission controls, system status and resource usage, and generation history and expansion metrics, and it must allow authorized users to inspect, manage, and direct the ecosystem. Development runs in eight phases: Phase 1 Source Foundation, preserving the Signature Math source, canonical records, geometry, binary representation, measurement tools, and conversion archive; Phase 2 Core Engines, implementing the Universal Mapping Engine, conversion functions, and Reversed Universal Allowance Algorithm; Phase 3 Generation, implementing the Universal Technology Generation Engine and Boundless Ecosystem Generator; Phase 4 Knowledge Network, connecting databases, records, search, dictionaries, encyclopedias, and technology registry services; Phase 5 AI Orchestration, connecting AI models, specialist agents, generation tools, and task workflows; Phase 6 Recursive Development, enabling generated systems to become registered components capable of participating in further generation; Phase 7 Verification and Security, implementing testing, validation, access control, audit records, and operational monitoring; Phase 8 Ecosystem Expansion, connecting additional JAH Network services, databases, applications, tools, and technology systems. The completed architecture is intended to provide five central capabilities: Universal Mapping, Universal Generation, Boundless Expansion, Recursive Development, and Connected Intelligence.",
+   "edition": "public",
+   "src": "public-harvest",
+   "db": "jahn-technological-singularity",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+  },
+  {
+   "id": "JAH-NTSIS-000001",
+   "title": "Signature Overview Design: A Three-Foundation Desk",
+   "description": "This design-study record designs a Signature edition of the overview: a single desk that shows the three foundations side by side, Signature Math on the left, the Boundless Ecosystem in the middle, and the Technological Singularity on the right, with each foundation's records one click away and the Definition of Completion printed at the top so no visitor mistakes a design for a deployed system. It is a design, not a deployed desk: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000002",
+   "title": "Signature Source Authority Design: A Single-Source Shelf",
+   "description": "This design-study record designs a Signature edition of the source authority: a shelf that holds one authoritative copy of the Signature Math source, with every downstream copy traceable to it, a version stamp on each copy, and a rule that any proposed addition is labeled as an implementation component before it is shelved. It is a design, not a deployed shelf: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000003",
+   "title": "Signature Grid Reference Design: A Read-Only Pointer Card",
+   "description": "This design-study record designs a Signature edition of the JAH-MATH-000001 reference: a read-only pointer card that carries the canonical identifier exactly as published, links to the live Signature Math site, and refuses any edit that would rewrite the original grid. It is a design, not a deployed card: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000004",
+   "title": "Signature Geometry Reference Design: A Verified-Measure Overlay",
+   "description": "This design-study record designs a Signature edition of the JAH-MATH-000002 reference: a pointer card with a verified-measure overlay that shows the published coordinates beside the independently verified corrections, the 44.26 degree angle, the (7.09, 5.74) intersection, and the 4.93 inch trace [PROVISIONAL], with the published values preserved and the corrections labeled as verified. It is a design, not a deployed overlay: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000005",
+   "title": "Signature Math-Grid Reference Design: A 144-Cell Pointer Grid",
+   "description": "This design-study record designs a Signature edition of the JAH-MATH-000003 reference: a pointer grid of 144 cells that links to the live Signature Math site, shows the verified count of 13 ones and 131 zeros, and defines the 0.30 inch cell-occupation rule in its own text so the rule is never left implicit. It is a design, not a deployed grid: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000006",
+   "title": "Signature Reverse Algorithm Design: A Five-Step Workbench",
+   "description": "This design-study record designs a Signature edition of the JAH-MATH-000004 algorithm: a five-step workbench that walks a requested outcome backward through reverse-targeting, a combinatorial mix of the six tools, and a variance accounting, and outputs multiple solution paths each carrying its assumptions and requirements. It is a design, not a deployed workbench: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000007",
+   "title": "Signature Geometry Design: A Grid Bench with Verified Measures",
+   "description": "This design-study record designs a Signature edition of the source geometry: a grid bench that renders the 12 by 12 grid at 56 pixels per inch, plots the eight published coordinates, and recomputes lengths and angles from the coordinates on demand, showing the verified 44.26 degrees, (7.09, 5.74), and 4.93 inches [PROVISIONAL] beside the published values. It is a design, not a deployed bench: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000008",
+   "title": "Signature Binary Design: A Count-It-Yourself Identity Card",
+   "description": "This design-study record designs a Signature edition of the binary representation: an identity card that carries the 144-character canonical string, counts it character by character in front of the reader to show 13 ones and 131 zeros, and verifies identity by comparing geometric pattern plus coordinates plus encoded representation, never by the constant 1 alone. It is a design, not a deployed card: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000009",
+   "title": "Signature Measurement Design: A Six-Tool Belt",
+   "description": "This design-study record designs a Signature edition of the six measurement tools: a tool belt that holds one tool per family, line, triangle, square, cross, circle, and curvature, each naming what it measures, and a combination rack where the Reversed Universal Allowance Algorithm mixes them to find construction paths. It is a design, not a deployed belt: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000010",
+   "title": "Signature Conversion Design: A Seven-Field Conversion Ledger",
+   "description": "This design-study record designs a Signature edition of the conversion archive: a ledger where every conversion record carries its seven required fields, source format, destination format, input, output, method, validation, and limitations, and where barcode-style and QR-style entries carry a plain honesty stamp stating they are representations, not registered barcodes or scannable QR codes. It is a design, not a deployed ledger: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000011",
+   "title": "Signature Mapping Design: A Four-Part Mapping Loom",
+   "description": "This design-study record designs a Signature edition of the mapping engine: a loom where every mapping is woven from four threads, a defined input, a defined output, a transformation rule, and a validation status, and where each finished mapping carries a trace back to its source records. It is a design, not a deployed loom: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000012",
+   "title": "Signature Generation Design: A Six-Stage Maturity Ladder",
+   "description": "This design-study record designs a Signature edition of the generation engine: a ladder with six rungs, concept, specification, generated artifact, executable implementation, tested system, and deployed system, where every generated output sits on the rung its evidence supports and cannot be moved up without the tests that rung requires. It is a design, not a deployed ladder: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000013",
+   "title": "Signature Boundless Design: A Governed Expansion Garden",
+   "description": "This design-study record designs a Signature edition of the boundless generator: a garden where new databases, tools, agents, and generators grow from specifications, each connected to existing services and each carrying a record of its dependencies, and where the gardener's limits, permissions, and validation checks are posted at the gate so expansion stays governed. It is a design, not a deployed garden: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000014",
+   "title": "Signature Recursive Design: A Nine-Stage Cycle Wheel",
+   "description": "This design-study record designs a Signature edition of the recursive cycle: a wheel with nine stages that turns a request through analysis, mapping, design, generation, testing, registration, integration, and further generation, stamping each turn with a five-part trace record and stopping at the testing gate when a generation fails. It is a design, not a deployed wheel: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000015",
+   "title": "Signature Orchestration Design: A Ten-Duty Conductor's Stand",
+   "description": "This design-study record designs a Signature edition of the orchestration layer: a conductor's stand from which models, specialist agents, generators, databases, and tools are coordinated, with ten duties listed on the stand, from understanding the request to recording the completed work with its source links, and a rule that no capability is claimed before it is implemented and tested. It is a design, not a deployed stand: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000016",
+   "title": "Signature Network Design: A Four-Door Integration Hall",
+   "description": "This design-study record designs a Signature edition of the JAH Network integration: a hall with four doors, the Command Center, Signature Math, the hub, and the All Websites directory, where each door is a real link and a sign beside each door states plainly whether a working API behind it has been verified, so no visitor assumes an integration that does not exist. It is a design, not a deployed hall: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000017",
+   "title": "Signature Knowledge Design: An Eleven-Part Database Shelf",
+   "description": "This design-study record designs a Signature edition of the knowledge and database architecture: a shelf where each database sits as an eleven-part set, purpose, specification, records, search, dictionary, AI, lookup, generation, history, and links, with a generator that produces new records only within configured limits and permissions. It is a design, not a deployed shelf: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000018",
+   "title": "Signature Registry Design: A Thirteen-Field Catalog",
+   "description": "This design-study record designs a Signature edition of the technology registry: a catalog where every technology sits on a thirteen-field card, from its unique identifier and version through its dependencies, test results, and deployment information, and where discovery searches the catalog by six keys, name, function, category, capability, dependency, and relationship. It is a design, not a deployed catalog: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000019",
+   "title": "Signature Modules Design: An Eighteen-Room Proposed Floor",
+   "description": "This design-study record designs a Signature edition of the eighteen modules: a floor plan with eighteen rooms, one per proposed module, each door carrying a PROPOSED sign that is removed only when the module inside exists as functioning software that executes, produces inspectable outputs, passes its tests, and integrates through documented interfaces. It is a design, not a deployed floor: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000020",
+   "title": "Signature Record Design: A Fifteen-Field Record Press",
+   "description": "This design-study record designs a Signature edition of the record shape: a press that stamps every record into the same fifteen-field shape, searchable, addressable, versioned, and linked to its source, with a separate locked drawer for the canonical JAH-MATH identifiers that no press run may alter. It is a design, not a deployed press: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000021",
+   "title": "Signature Workflow Design: A Thirteen-Step Assembly Line",
+   "description": "This design-study record designs a Signature edition of the generation workflow: an assembly line with thirteen stations in order from request to availability, where the testing, evaluation, correction, registration, and integration stations cannot be skipped, and where every item leaving the line carries a label stating whether it is generated content or functioning software. It is a design, not a deployed line: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000022",
+   "title": "Signature Testing Design: A Thirteen-Gate Proving Ground",
+   "description": "This design-study record designs a Signature edition of the verification system: a proving ground with thirteen gates, one per test category, where every test writes a five-part record of inputs, expected result, actual result, pass or fail status, and errors, and where the Definition of Completion hangs over the exit as the rule for what counts as implemented. It is a design, not a deployed ground: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000023",
+   "title": "Signature Security Design: A Twelve-Lock Gatehouse with Eleven Roads",
+   "description": "This design-study record designs a Signature edition of the security and resource architecture: a gatehouse with twelve locks, identity, roles, permission checks, protected canonical records, controlled modifications, API controls, input and output validation, audit logs, version history, backup and recovery, and resource limits, guarding eleven roads for scaling, and a rule that no new system inherits unrestricted access. It is a design, not a deployed gatehouse: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  },
+  {
+   "id": "JAH-NTSIS-000024",
+   "title": "Signature Control Design: A Fourteen-Panel Command Desk",
+   "description": "This design-study record designs a Signature edition of the Master Control Center: a command desk with fourteen panels, one per area of visibility and control, a wall chart of the eight phases in order, and five capability lights that switch on only when the corresponding capability works as functioning software, not when its specification exists. It is a design, not a deployed desk: every value in it is an illustrative design value, and the record is labeled design-study throughout so no reader mistakes it for a built system or a real measurement.",
+   "edition": "signature",
+   "src": "signature-generated",
+   "db": "jahn-technological-singularity-signature",
+   "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+  }
+ ]
+}

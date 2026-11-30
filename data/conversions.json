@@ -1,0 +1,293 @@
+{
+ "count": 32,
+ "records": [
+  {
+   "id": "JAH-MATHDATA-000001",
+   "name": "ASCII Text",
+   "cat": "Text encodings",
+   "system": "ASCII is the 7-bit American Standard Code for Information Interchange: 128 code points (0-127); printable characters start at 32. One byte per character.",
+   "mapping": "Take the Signature bitstring in 7-bit groups; each group is one ASCII code point. The Signature's text labels (e.g. 'SIGNATURE-ONE') also encode directly to their ASCII bytes, so the mark travels as plain text.",
+   "ex_in": "Character 'J'",
+   "ex_out": "Decimal 74 -> binary 01001010"
+  },
+  {
+   "id": "JAH-MATHDATA-000002",
+   "name": "Audio Waveform (PCM)",
+   "cat": "Audio",
+   "system": "PCM (pulse-code modulation) stores sound as a sequence of amplitude samples. Standard CD audio uses 44,100 samples per second at 16-bit depth.",
+   "mapping": "Sonify the Signature: read the 144-bit grid string as 144 audio samples (1 = positive amplitude, 0 = negative amplitude). This is the SG1 'ping' \u2014 the echolocation mapping made audible. A pure reference tone is computed the same way any synth does: sample = round(32767 * sin(2*pi*f*t)).",
+   "ex_in": "440 Hz sine, 4 samples @ 8000 Hz",
+   "ex_out": "samples = [0, 11099, 20886, 28204]"
+  },
+  {
+   "id": "JAH-MATHDATA-000003",
+   "name": "Barcode (Linear)",
+   "cat": "Visual codes",
+   "system": "A linear barcode encodes data as bars and spaces of varying widths scanned left to right. This record uses a demonstration mapping (wide/narrow bars), not a registered symbology.",
+   "mapping": "Map each Signature bit to one bar: 1 = wide bar, 0 = narrow bar. One 12-bit grid row becomes a 12-bar strip. This is a visual demonstration of bit-to-bar mapping, honestly labeled \u2014 not a scannable retail barcode.",
+   "ex_in": "bits 101100",
+   "ex_out": "bars: \u25ae\u25af\u25ae\u25ae\u25af\u25af (wide,narrow pattern)"
+  },
+  {
+   "id": "JAH-MATHDATA-000004",
+   "name": "Base64",
+   "cat": "Base systems",
+   "system": "Base64 encodes arbitrary binary data as 64 printable ASCII characters (A-Z, a-z, 0-9, +, /), 3 bytes -> 4 characters. Used anywhere binary must travel as text.",
+   "mapping": "Pack the 144 Signature bits into 18 bytes, then Base64-encode them. The result is a 24-character text token that carries the entire Signature grid losslessly.",
+   "ex_in": "bytes of 'SIG'",
+   "ex_out": "Base64 = U0lH"
+  },
+  {
+   "id": "JAH-MATHDATA-000005",
+   "name": "BCD (Binary-Coded Decimal)",
+   "cat": "Base systems",
+   "system": "In BCD each decimal digit 0-9 is stored as its own 4-bit nibble (e.g. 9 = 1001). Used in calculators and seven-segment displays.",
+   "mapping": "Encode each decimal digit of the Signature's canonical measurements separately: apex (4.12, 4.92) becomes digits 4,1,2,4,9,2 -> six nibbles. Digit-exact, no binary rounding.",
+   "ex_in": "decimal 42",
+   "ex_out": "BCD = 0100 0010"
+  },
+  {
+   "id": "JAH-MATHDATA-000006",
+   "name": "Binary (Base-2)",
+   "cat": "Base systems",
+   "system": "Base-2 uses digits 0 and 1 only. Every digital system on Earth ultimately reduces to binary.",
+   "mapping": "This is the Signature's native reduction (Signature-Math-Grid-One): presence of any canonical geometric element = Signature-One = 1; absence/null space = Signature-Zero = 0. Lay the 12x12 grid, test each cell, read the 144-bit string row-major from the top-left origin.",
+   "ex_in": "4x4 sample grid rows 1010/0101/1100/0011",
+   "ex_out": "16-bit string: 1010010111000011"
+  },
+  {
+   "id": "JAH-MATHDATA-000007",
+   "name": "Color Hex (#RRGGBB)",
+   "cat": "Visual codes",
+   "system": "Web/digital color as six hex digits: two each for red, green, blue intensity (00-FF). #FF0000 is pure red.",
+   "mapping": "Map the Signature's pressure-backed rainbow color coding to hex swatches: sample each stroke's color (red base, orange apex, yellow tail, blue-violet diagonal, pink tip) and record its #RRGGBB value beside the geometry it colors.",
+   "ex_in": "example stroke palette (red, orange, yellow, blue-violet, pink)",
+   "ex_out": "#FF0000, #FF8000, #FFFF00, #5B2FD6, #FF7BAC"
+  },
+  {
+   "id": "JAH-MATHDATA-000008",
+   "name": "DNA-Style Quaternary",
+   "cat": "Base systems",
+   "system": "DNA uses a 4-letter alphabet (A, C, G, T); each base carries exactly 2 bits of information. Quaternary = base-4.",
+   "mapping": "Map Signature bit pairs to bases: 00->A, 01->C, 10->G, 11->T. The 144-bit Signature becomes a 72-base DNA-style sequence \u2014 a bio-inspired archive form of the mark.",
+   "ex_in": "bits 011011",
+   "ex_out": "pairs 01|10|11 -> CGT"
+  },
+  {
+   "id": "JAH-MATHDATA-000009",
+   "name": "Decimal (Base-10)",
+   "cat": "Base systems",
+   "system": "Base-10, digits 0-9: the everyday human number system. The Signature's canonical coordinates are already decimal inches.",
+   "mapping": "Signature coordinates are natively decimal (e.g. apex (4.12, 4.92), dot (4.54, 4.96)). Any Signature bitstring also converts to decimal for human readout: value = sum of bit*2^position. (Corrected 2026-11-26: published dot (3.73, 5.10) superseded \u2014 that point lies on the arc's belly; the only isolated dot in the source images is at (4.54, 4.96).)",
+   "ex_in": "binary 1010",
+   "ex_out": "decimal = 1*8 + 0*4 + 1*2 + 0 = 10"
+  },
+  {
+   "id": "JAH-MATHDATA-000010",
+   "name": "Floating-Point (IEEE 754)",
+   "cat": "Numeric formats",
+   "system": "IEEE-754 single precision stores a real number in 32 bits: 1 sign bit, 8 exponent bits, 23 mantissa bits. The standard for scientific computing.",
+   "mapping": "Encode Signature measurements (lengths, angles, coordinates) as 32-bit floats for numeric interchange: e.g. the Segment 1 line length 1.37 in becomes its exact 32-bit pattern, reproducible on any machine.",
+   "ex_in": "1.37 as IEEE-754 single",
+   "ex_out": "bits 00111111101011110101110000101001 (0x3FAF5C29)"
+  },
+  {
+   "id": "JAH-MATHDATA-000011",
+   "name": "Geometric Coordinate Sets",
+   "cat": "Geometry",
+   "system": "An ordered list of (x, y) coordinate pairs (often as JSON) describing geometry exactly. This is the Signature's native data form.",
+   "mapping": "This is the source form from Document 1: segment starts, apexes, ends, dot centers, all in inches on the 12x12 grid with origin top-left. Every other conversion on this page derives from these coordinates. (Corrected 2026-11-26: published arc start (1.35, 7.73) superseded \u2014 no ink at that point in the source images; faintest connected ink reaches (1.78, 7.48).)",
+   "ex_in": "Segment 1 arc",
+   "ex_out": "{\"start\": [1.78, 7.48], \"apex\": [4.12, 4.92]}"
+  },
+  {
+   "id": "JAH-MATHDATA-000012",
+   "name": "Gray Code",
+   "cat": "Base systems",
+   "system": "Binary reflected Gray code orders values so successive numbers differ in exactly one bit. Used in rotary encoders and error-resistant sensing.",
+   "mapping": "Convert the Signature bitstring with g = b XOR (b shifted right 1). Adjacent grid positions then differ by one bit \u2014 the grid becomes a Gray-coded position sensor layout.",
+   "ex_in": "binary 1011 (decimal 11)",
+   "ex_out": "Gray = 1110 (decimal 14)"
+  },
+  {
+   "id": "JAH-MATHDATA-000013",
+   "name": "Hash Digest (SHA-256)",
+   "cat": "Cryptography",
+   "system": "SHA-256 maps any input to a fixed 256-bit (64-hex-character) fingerprint. Changing even one bit of input changes the digest completely.",
+   "mapping": "Hash the canonical Signature record \u2014 coordinates in the Document 1 reconstruction order, UTF-8 encoded \u2014 to fingerprint the geometry. Publish the digest beside the record: anyone can re-hash and verify the mark is unaltered.",
+   "ex_in": "SHA-256(\"SIGNATURE-ONE\")",
+   "ex_out": "9c08d5a1e39aaf5f9747c32a6d4335c3552265c814563d20b84a9bdc4981deb4 (example: SHA-256 of the literal string \"SIGNATURE-ONE\"; the digest over the corrected coordinate serialisation is 89ef179b704e5f3f9705c97855355bad659da8d245c35015732ac0c26a381a6d)"
+  },
+  {
+   "id": "JAH-MATHDATA-000014",
+   "name": "Hexadecimal (Base-16)",
+   "cat": "Base systems",
+   "system": "Base-16 uses digits 0-9 and A-F; each hex digit is exactly 4 bits (one nibble). The compact text form of binary data.",
+   "mapping": "Group the 144-bit Signature string into 4-bit nibbles and write each as one hex digit: 144 bits -> 36 hex characters. This is the canonical compact text form of the Signature bitstring.",
+   "ex_in": "binary 111100001010",
+   "ex_out": "hex = F0A"
+  },
+  {
+   "id": "JAH-MATHDATA-000015",
+   "name": "IPv4 Address Form",
+   "cat": "Numeric formats",
+   "system": "An IPv4 address is 32 bits written as four decimal octets (e.g. 192.168.1.1). Here it is used purely as an address-FORM demonstration for 32 Signature bits.",
+   "mapping": "Pack the first 32 bits of the Signature string into four 8-bit octets and write them dotted-decimal. This demonstrates the address form; it does not claim the Signature is a routable network address.",
+   "ex_in": "octets of 192.168.1.1",
+   "ex_out": "binary: 11000000.10101000.00000001.00000001"
+  },
+  {
+   "id": "JAH-MATHDATA-000016",
+   "name": "IPv6 Address Form",
+   "cat": "Numeric formats",
+   "system": "IPv6 uses 128 bits written as eight groups of four hex digits (e.g. 2001:0db8::1). Demonstration form for longer Signature bit runs.",
+   "mapping": "Extend the Signature bitstring to 128 bits (documented: first 128 bits, no padding games) and write eight hex groups. Demonstration of the 128-bit address form only.",
+   "ex_in": "::1 expanded",
+   "ex_out": "0000:0000:0000:0000:0000:0000:0000:0001"
+  },
+  {
+   "id": "JAH-MATHDATA-000017",
+   "name": "MIDI Note Map",
+   "cat": "Audio",
+   "system": "MIDI represents musical notes as numbers 0-127; middle C = 60, each +1 is one semitone. A Note-On message is three bytes: status, note, velocity.",
+   "mapping": "Map the Signature's three dot y-coordinates to MIDI pitches: the grid's y-range [4.00, 9.80] maps linearly to MIDI notes 48-72 (two octaves). The dots become a three-note motif; arcs become pitch bends.",
+   "ex_in": "dots at y = 4.96, 4.49, 4.33",
+   "ex_out": "MIDI notes = 68, 70, 71 (G#4, A#4, B4)"
+  },
+  {
+   "id": "JAH-MATHDATA-000018",
+   "name": "Morse Code",
+   "cat": "Text encodings",
+   "system": "Morse encodes letters as dots (.) and dashes (-). 'JAH' in International Morse is .--- .- ....",
+   "mapping": "Two honest mappings: (a) encode the Signature's text labels to Morse; (b) read Signature bits directly as Morse symbols, 1 = dah (-), 0 = dit (.).",
+   "ex_in": "'JAH'",
+   "ex_out": "Morse: .--- .- ...."
+  },
+  {
+   "id": "JAH-MATHDATA-000019",
+   "name": "Octal (Base-8)",
+   "cat": "Base systems",
+   "system": "Base-8 uses digits 0-7; each octal digit is exactly 3 bits. A compact human-readable packing of binary.",
+   "mapping": "Group the 144-bit Signature string into 3-bit groups; each group becomes one octal digit: 144 bits -> 48 octal digits. Compact readout, historically used for machine word display.",
+   "ex_in": "binary 101010",
+   "ex_out": "octal = 52 (decimal 42)"
+  },
+  {
+   "id": "JAH-MATHDATA-000020",
+   "name": "Pixel Grid (Raster)",
+   "cat": "Visual codes",
+   "system": "A raster image is a rectangular grid of pixels, each pixel one color value. A 1-bit monochrome image is one bit per pixel.",
+   "mapping": "The 12x12 Signature math grid IS a 144-pixel monochrome image: 1 = inked pixel, 0 = blank. Scale each cell to N\u00d7N screen pixels for any display size; the bitstring is the image data.",
+   "ex_in": "5x5 sample rows 00100/01110/11111/01110/00100",
+   "ex_out": "25-bit image data: 0010001110111110111000100"
+  },
+  {
+   "id": "JAH-MATHDATA-000021",
+   "name": "QR-Style Matrix Pattern",
+   "cat": "Visual codes",
+   "system": "QR codes are 2D matrices of dark/light modules with finder patterns in three corners. This record demonstrates the matrix-pattern idea; it does not generate scannable QR codes.",
+   "mapping": "Lay the 144 Signature bits into a 12x12 module matrix (the math grid itself, at module scale). Reserve the three corner 3x3 zones as finder-style anchors. An honest pattern demonstration of 2D bit layout \u2014 labeled as such.",
+   "ex_in": "12x12 Signature bit matrix",
+   "ex_out": "144 modules + 3 finder-style corner anchors"
+  },
+  {
+   "id": "JAH-MATHDATA-000022",
+   "name": "Run-Length Encoding (RLE)",
+   "cat": "Compression",
+   "system": "RLE compresses data by replacing runs of identical values with (count, value) pairs: 'AAABBC' -> '3A','2B','1C'.",
+   "mapping": "Compress the Signature bitstring's runs. The grid is mostly null space, so long zero-runs collapse dramatically \u2014 this is the honest reason the Signature archives so small.",
+   "ex_in": "bits 'AAABBC'",
+   "ex_out": "RLE = 3A2B1C"
+  },
+  {
+   "id": "JAH-MATHDATA-000023",
+   "name": "Ternary (Base-3)",
+   "cat": "Base systems",
+   "system": "Base-3 uses digits 0, 1, 2. Each trit carries log2(3) ~ 1.585 bits of information.",
+   "mapping": "Classify each grid cell three ways: 1 = stroke present, 0 = null space, 2 = crossing point (where two elements intersect, e.g. cross-stroke over the diagonal). Read the 144 trits row-major \u2014 the Signature's three-state reduction.",
+   "ex_in": "trits '102' as a number",
+   "ex_out": "1*9 + 0*3 + 2 = 11"
+  },
+  {
+   "id": "JAH-MATHDATA-000024",
+   "name": "Unicode (UTF-8)",
+   "cat": "Text encodings",
+   "system": "Unicode assigns every character a code point (U+0000 and up); UTF-8 encodes code points as 1-4 bytes. The universal text standard.",
+   "mapping": "Encode the Signature's labels, metadata, and annotations as UTF-8 so the math records travel in any script: Greek letters for angles (e.g. \u03a3), inch marks, and the full record text.",
+   "ex_in": "character '\u03a3' (U+03A3)",
+   "ex_out": "UTF-8 bytes = CEA3"
+  },
+  {
+   "id": "JAH-MATHDATA-000025",
+   "name": "ASCII-Morse-Binary Chain",
+   "cat": "Mixes",
+   "system": "A three-stage pipeline: text -> Morse -> raw bits. Each stage is independently reversible.",
+   "mapping": "Chain three records: ASCII text to Morse symbols (record: Morse Code), then Morse to bits with 1=dah, 0=dit (record: Binary). The Signature's name travels as text, as rhythm, and as bits.",
+   "ex_in": "'JAH' -> Morse -> bits",
+   "ex_out": ".--- .- .... -> 0111 01 0000 (documented mapping)"
+  },
+  {
+   "id": "JAH-MATHDATA-000026",
+   "name": "Binary-Hex Bridge",
+   "cat": "Mixes",
+   "system": "The standard bridge between machine bits and human-readable hex: 4 bits <-> 1 hex digit, lossless both ways.",
+   "mapping": "Take the Signature bitstring (record: Binary), group into nibbles, and write hex (record: Hexadecimal). This bridge is how the 144-bit grid becomes the 36-character compact token.",
+   "ex_in": "16-bit sample 1010010111000011",
+   "ex_out": "hex = A5C3 (grouped in nibbles)"
+  },
+  {
+   "id": "JAH-MATHDATA-000027",
+   "name": "Coordinate-to-Pixel Raster",
+   "cat": "Mixes",
+   "system": "Vector-to-raster conversion: exact coordinates become discrete pixels. The bridge from the Signature's native form to image data.",
+   "mapping": "Take the canonical coordinate set (record: Geometric Coordinate Sets) and rasterize each stroke onto the 12x12 pixel grid (record: Pixel Grid). Vector in, pixels out \u2014 the same pipeline every renderer uses.",
+   "ex_in": "Segment 1 arc start (1.78, 7.48)",
+   "ex_out": "lights the pixel cell covering x[1,2), y[7,8) (Corrected 2026-11-26: published start (1.35, 7.73) superseded; the cell is unchanged \u2014 (1.78, 7.48) falls in the same cell, and bitstring row 7, column 1 is still '1'.)"
+  },
+  {
+   "id": "JAH-MATHDATA-000028",
+   "name": "DNA-to-Base64 Capsule",
+   "cat": "Mixes",
+   "system": "Two text-safe encodings chained: quaternary sequence wrapped in Base64 for transport through text-only channels.",
+   "mapping": "Convert the Signature bitstring to its DNA-style sequence (record: DNA-Style Quaternary), take the ASCII bytes of that sequence, and Base64-encode them (record: Base64). A bio-flavored capsule carrying the exact bits.",
+   "ex_in": "bits 101001 -> GGC",
+   "ex_out": "Base64('GGC') = R0dD"
+  },
+  {
+   "id": "JAH-MATHDATA-000029",
+   "name": "Gray-to-Binary Round-Trip",
+   "cat": "Mixes",
+   "system": "Gray code and back: the self-checking pair. Encoding then decoding must return the exact original \u2014 a built-in integrity test.",
+   "mapping": "Apply Gray encoding (record: Gray Code) to the Signature bitstring, then immediately decode back to binary (record: Binary). If the round trip is not bit-identical, the implementation has a bug.",
+   "ex_in": "binary 1011 -> Gray 1110 -> binary",
+   "ex_out": "round trip = 1011 (verified identical)"
+  },
+  {
+   "id": "JAH-MATHDATA-000030",
+   "name": "Morse-to-Barcode Chain",
+   "cat": "Mixes",
+   "system": "Text as rhythm as bars: Morse symbols become physical bar widths. A message you can hear becomes a strip you can see.",
+   "mapping": "Convert a label to Morse (record: Morse Code), then map each symbol to bars: dah = wide bar, dit = narrow bar, letter gap = space (record: Barcode). The Signature's name becomes a visible bar strip.",
+   "ex_in": "'JAH' -> .--- .- ....",
+   "ex_out": "wide/narrow bar strip per symbol"
+  },
+  {
+   "id": "JAH-MATHDATA-000031",
+   "name": "Pixel-to-Color-Hex Mosaic",
+   "cat": "Mixes",
+   "system": "Structure plus color: the pixel grid says WHERE, the color hex says WHAT COLOR. Together they repaint the Signature exactly.",
+   "mapping": "Take the pixel grid (record: Pixel Grid) for geometry and the stroke color table (record: Color Hex), then paint each lit pixel with its stroke's hex color. A full-color mosaic reconstruction.",
+   "ex_in": "lit pixel on Segment 1 arc",
+   "ex_out": "filled #FF0000 (red base, example palette)"
+  },
+  {
+   "id": "JAH-MATHDATA-000032",
+   "name": "Ternary-to-Octal Packing",
+   "cat": "Mixes",
+   "system": "Base-3 trits packed into base-8 digits: a compactness bridge between the three-state and eight-state reductions.",
+   "mapping": "Take the ternary cell classification (record: Ternary), group trits, convert through decimal to octal digits (record: Octal). Demonstrates base conversion between non-binary systems.",
+   "ex_in": "trits '102' = decimal 11",
+   "ex_out": "octal = 13 (1*8 + 3)"
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "crossing_acute_deg": 44.26,
+ "crossing_obtuse_deg": 135.74,
+ "cross_meeting_point": [
+  7.0936,
+  5.7375
+ ],
+ "cross_stroke_start": [
+  7.09,
+  5.74
+ ],
+ "cross_stroke_end": [
+  10.61,
+  4.92
+ ],
+ "cross_stroke_length_in": 3.61,
+ "cross_stroke_angle_deg": -13.09,
+ "trace_in": 4.93,
+ "trace_provisional": true,
+ "trace_range_in": [
+  4.74,
+  5.03
+ ],
+ "dot_centre": [
+  4.54,
+  4.96
+ ],
+ "dot_diameter_in": 0.18,
+ "dot_height_in": 0.13,
+ "arc_start": [
+  1.78,
+  7.48
+ ],
+ "fitted_R_in": 4.45,
+ "fitted_R_provisional": true,
+ "fitted_R_range_in": [
+  3.36,
+  18
+ ],
+ "central_angle_deg": 45.88,
+ "arc_length_in": 3.56,
+ "sagitta_in": 0.35,
+ "sagitta_provisional": true,
+ "inscribed_angle_deg": 157.06,
+ "inscribed_provisional": true,
+ "inscribed_span_deg": [
+  148.9,
+  174.47
+ ],
+ "vertex_deg": 108.68,
+ "leg_A_length_in": 3.47,
+ "leg_A_angle_deg": 47.57,
+ "net_displacement_in": 4.11,
+ "net_angle_deg": 29.24,
+ "bounds_in": [
+  8.83,
+  3.52
+ ],
+ "ink_extent_in": [
+  8.96,
+  3.56
+ ],
+ "rendered_scale_svg_units_per_in": 40,
+ "original_source_grid_px_per_in": 56,
+ "binary_ones": 13,
+ "binary_zeros": 131,
+ "binary_cells": 144,
+ "sha256": "89ef179b704e5f3f9705c97855355bad659da8d245c35015732ac0c26a381a6d",
+ "bitstring": "000000000000000000000000000000000000000000000000000000011100001111011000001000100000010001000000000000000000000000000000000000000000000000000000",
+ "grid_in": 12
+}

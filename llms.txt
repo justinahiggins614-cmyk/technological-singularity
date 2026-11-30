@@ -1,0 +1,51 @@
+# The Technological Singularity
+
+> A working personally-made Technology Singularity AI with access to the boundless product line.
+> By Anonymous of Peace. Part of THE JAH NETWORK. Free forever, no sign-in.
+
+## What it is
+
+The Technological Singularity is a chat-first AI website. The AI runs entirely in your browser:
+it calculates for real, looks things up live across the network's databases, converts between
+data systems, and solves anything by working the five-step Reversed Universal Allowance
+Algorithm out loud — then hands you a finished package (spec, runnable code, database record,
+demo page) as real downloadable files.
+
+## Where to start
+
+- Chat: https://justinahiggins614-cmyk.github.io/technological-singularity/
+- Definition: https://justinahiggins614-cmyk.github.io/technological-singularity/definition.html
+- How it converts: https://justinahiggins614-cmyk.github.io/technological-singularity/conversion.html
+- Architecture: https://justinahiggins614-cmyk.github.io/technological-singularity/architecture.html
+- Product line: https://justinahiggins614-cmyk.github.io/technological-singularity/products.html
+- Control Center: https://justinahiggins614-cmyk.github.io/technological-singularity/control.html
+- Archive: https://justinahiggins614-cmyk.github.io/technological-singularity/archive.html
+- Accessible (no JavaScript): https://justinahiggins614-cmyk.github.io/technological-singularity/accessible.html
+- Machine-readable index: https://justinahiggins614-cmyk.github.io/technological-singularity/api.json
+
+## The science-level definition (short form)
+
+The technological singularity is the hypothetical point where technological growth becomes
+uncontrollable and irreversible — driven by recursive self-improvement (an intelligence
+explosion). This site embodies that shape as a working Signature design: recursion, generation,
+and connection, done openly, with every limit labeled. The design claim is labeled as design,
+never as established science.
+
+## How Signature data converts
+
+SIGNATURE → MATH → CANONICAL GEOMETRIC RECORD → BINARY-1 IDENTITY → APPLICATIONS.
+Canonical records JAH-MATH-000001–000004 are preserved and referenced, never rewritten.
+Binary identity: 13 ones / 131 zeros over 144 cells. Conversion archive: 32 records
+(JAH-MATHDATA-000001–000032). Corrected figures: crossing 44.26°, trace 4.93" (provisional),
+dot (4.54, 4.96), arc start (1.78, 7.48), SHA-256 89ef179b704e5f3f9705c97855355bad659da8d245c35015732ac0c26a381a6d.
+
+## Honest label
+
+Local in-browser generation is real. Hosted execution and live deployment are design claims
+until a backend exists.
+
+## Source foundation
+
+Signature Math: https://justinahiggins614-cmyk.github.io/signature-math/
+Database pair: https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/
+and https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/
