@@ -62,7 +62,7 @@
       "define_word (the network's live Signature Dictionary — every word lookup goes here), " +
       "calculate (ALL math — never do arithmetic yourself), " +
       "wikipedia (live web knowledge: people, places, history, science), " +
-      "route_site (pointing the user at the 39-site JAH Network). " +
+      "route_site (pointing the user at the boundless able JAH Network). " +
       "You may chain tool calls to fully answer. After tool results arrive, synthesize a clean final answer — quote the facts you found, keep it tight. " +
       "If tools fail, say so plainly and answer from what you know, labeled as such. " +
       "Never invent a fact, a source, or a citation. Opinions are labeled as opinions. " +

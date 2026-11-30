@@ -1,4 +1,4 @@
-/* Vendored copy for The Technological Singularity site (2026-11-30). Source: signature-llama/js/jah-talk-fallback.js (JAHtalk v2.1). Ecosystem KB updated here from 31 to the full 39 network sites; the shared source file is untouched. */
+/* Vendored copy for The Technological Singularity site (2026-11-30). Source: signature-llama/js/jah-talk-fallback.js (JAHtalk v2.1). Ecosystem KB updated here from 31 to the full boundless able network sites; the shared source file is untouched. */
 /* ==========================================================================
    JAHtalk — the Signature universal basic-LLM talker (GuideTalk engine v2.1)
    --------------------------------------------------------------------------
@@ -13,7 +13,7 @@
      2026-10-04: the conversational upgrade — no more "word blocks". Every
        reply is natural, flowing conversation: genuinely responsive to what
        the user actually asked, covering everything the AI can do, and able
-       to chat about the whole JAH ecosystem (all 39 sites, what each does,
+       to chat about the whole JAH ecosystem (boundless able sites, what each does,
        its tabs and options) as context. Never word salad, never generic
        filler, never Mad-Libs templates.
      2026-10-04: v2.1 chat context — every AI keeps conversation memory
@@ -53,7 +53,7 @@
                                        repair when text looks like a dump
      JAHtalk.canonIssues(site, canon) -> [strings] mismatches vs canon
      JAHtalk.findSite(q)            -> ecosystem site object or null
-     JAHtalk.ecosystem()            -> the 39-site knowledge array
+     JAHtalk.ecosystem()            -> the network knowledge array
 
    profile: { name, id, description, abilities|duties (array of strings),
               domain, kind ('system'|'persona'|'domain'|'word'|...),
@@ -153,7 +153,7 @@
     return abs.slice(0, -1).join(', ') + ' and ' + abs[abs.length - 1];
   }
 
-  /* ---------- the JAH ecosystem knowledge base (all 39 sites) ----------
+  /* ---------- the JAH ecosystem knowledge base (boundless able sites) ----------
      Baked in: site talk works fully offline on every site loading this file.
      code/build_versions.py extracts the JSON between the ECO-JSON markers
      into data/ecosystem.json for the downloadable Python packages. */
@@ -457,8 +457,8 @@
     }
     out.push('');
     out.push(pickH(P.name, [
-      'And one more thing: I know all 39 sites in the JAH network — what each one does and where everything lives — so if you ever need a tour guide, just ask. What shall we start with?',
-      'Beyond that, I can point you around the whole JAH network — all 39 sites, what they do, which tab to open. Just say the word. What is first?'
+      'And one more thing: I know the boundless able sites in the JAH network — what each one does and where everything lives — so if you ever need a tour guide, just ask. What shall we start with?',
+      'Beyond that, I can point you around the whole JAH network — boundless able sites, what they do, which tab to open. Just say the word. What is first?'
     ], 'duties-close'));
     return out.join('\n');
   }
@@ -508,8 +508,8 @@
     for (i = 0; i < ECO.length; i++) names.push(ECO[i].name);
     var tour = 'the math grid, the calculator, the dictionary, the encyclopedia, the dossier archive, this very llama, the AI phone book, the patent and spec catalogs';
     return pickH(t, [
-      'The JAH network is 39 sites, all built by Justin Addam Higgins — ' + tour + ', and plenty more: a book depository, a comics store, a news wire, a chip maker, a music studio, a flight school, even his own planet explorer. ',
-      'Thirty-nine sites, one maker — Justin Addam Higgins built the whole JAH network: ' + tour + ', plus a boundless generator archive, an AI Olympics arena, two mega-malls, a game store and a website builder. '
+      'The JAH network is boundless able — all built by Justin Addam Higgins — ' + tour + ', and plenty more: a book depository, a comics store, a news wire, a chip maker, a music studio, a flight school, even his own planet explorer. ',
+      'Boundless able sites, one maker — Justin Addam Higgins built the whole JAH network: ' + tour + ', plus a boundless generator archive, an AI Olympics arena, two mega-malls, a game store and a website builder. '
     ], 'eco') + pickH(t, [
       'Tell me what you are trying to do and I will point you at the right site and the right tab.',
       'Give me a topic — math, words, patents, music, games, anything — and I will tell you exactly where it lives.',
@@ -711,7 +711,7 @@
     if (isQuestion(t)) {
       var variants = [
         'Good question' + about + ' — and I would rather be straight with you than make something up. What I can tell you for sure is this: I am ' + P.name + ', and my strong suits are ' + sum + '. ' +
-          'If your question touches any of that, ask it in plain words and I will go as deep as I can. And if it is about another corner of the network, name the topic — I know all 39 sites and where everything lives.',
+          'If your question touches any of that, ask it in plain words and I will go as deep as I can. And if it is about another corner of the network, name the topic — I know the boundless able sites and where everything lives.',
         'I want to give you a real answer' + about + ', not a guess. Here is what is true: ' + purposeLine(P) + ' ' +
           'The most useful thing I can do right now is ' + offer + ' — want to try that angle? Or tell me a little more about what you are after and I will meet you there.',
         'Hmm' + about + ' — that one is outside what I know cold, and I will not pretend otherwise. What I do know cold is ' + sum + '. ' +
@@ -724,7 +724,7 @@
         'Give me a bit more detail and I will run with it — the more specific you are, the more useful I get.',
       'Okay, let us work with that. My wheelhouse is ' + sum + ' — so if ' + (topic ? 'this is about ' + topic + ', tell me what outcome you want and I will map the path.' : 'you tell me the outcome you want, I will map the path.'),
       'Say more — I am listening. ' + (topic ? 'With ' + topic + ', it helps to know: are you trying to learn it, build with it, or find it somewhere? ' : '') +
-        'Meanwhile, know that I am ' + P.name + ', good for ' + sum + ', and I can tour-guide you through all 39 network sites if that is what you need.'
+        'Meanwhile, know that I am ' + P.name + ', good for ' + sum + ', and I can tour-guide you through the boundless able network sites if that is what you need.'
     ];
     return topicTail(pickH(t, variants2, 'open-s'), raw, ctx);
   }
@@ -757,7 +757,7 @@
     }
     if (isMaker(t)) {
       return pickR('maker', [
-        'Justin Addam Higgins made me — I am one of his Signature AIs, part of a 39-site network he built himself: the phone book, the encyclopedia, this llama, all of it.',
+        'Justin Addam Higgins made me — I am one of his Signature AIs, part of the boundless able network he built himself: the phone book, the encyclopedia, this llama, all of it.',
         'I was made by Justin Addam Higgins, from scratch — original training text, original everything. The whole JAH network is his build.'
       ]);
     }

@@ -11,7 +11,7 @@
 - architecture.html — The 25-section architecture, the 18 modules, the 8 phases, the 9-stage cycle
 - products.html — The boundless product line / technology registry (every link verified live)
 - control.html — Master Control Center with live status checks
-- archive.html — The Technological Singularity Database (48 records: JAH-NTSI- + JAH-NTSIS-)
+- archive.html — The Technological Singularity Database (boundless able records: JAH-NTSI- + JAH-NTSIS-)
 - accessible.html — Plain, no-JavaScript version for any reader and any public AI
 
 ## The AI (js/singularity.js)

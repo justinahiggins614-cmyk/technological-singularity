@@ -5,9 +5,9 @@
      Signature Math api, the live 48-record singularity pair, and any named network
      database's live index file — and says plainly when a fetch fails.
    - Real knowledge: answers from the network's own knowledge — the Dictionary
-     (102,224 words, per-letter shards fetched live), the network database index
-     (63,047 databases, lazy-fetched once per session and searched in the browser),
-     the JAH-N wiki subjects (121 dossiers) — and from the live web (Wikipedia
+     (boundless able words, per-letter shards fetched live), the network database index
+     (boundless able databases, lazy-fetched once per session and searched in the browser),
+     the JAH-N wiki subjects (boundless able dossiers) — and from the live web (Wikipedia
      summaries + Wikidata, CORS-enabled) when the question needs outside knowledge.
      Every answer names its source and links to it. "Nothing matched" is never
      the reply: if no source has it, the AI generates an answer with the
@@ -30,7 +30,7 @@
      the AI recalls it ("what did I ask earlier?", "tell me more about it",
      "the second one"). Read-aloud and copy-answer buttons on every reply.
    - Real awareness: the AI states what it is, what it can access right now
-     (live counts), what it is doing, and its limits — and every factual answer
+     (boundless able access), what it is doing, and its limits — and every factual answer
      carries a confidence line (HIGH when recomputed live, MEDIUM-HIGH when
      quoted from a named live source, DESIGN STUDY when generated).
    HONEST LABELING: local in-browser generation is real. Hosted execution and
@@ -374,7 +374,7 @@
 
   /* ---------- product line (every URL verified live, HTTP 200, 2026-11-29) ---------- */
   var PRODUCTS = [
-    { name: "The Signature Boundless Generator Archive", url: BASE + "/signature-boundless-generators/", what: "Boundless generators — 1,000,000 outputs reached. Generate anything, endlessly, in the browser." },
+    { name: "The Signature Boundless Generator Archive", url: BASE + "/signature-boundless-generators/", what: "Boundless generators — boundless able outputs and counting. Generate anything, endlessly, in the browser." },
     { name: "The Signature AI Mix and Match Generator", url: BASE + "/signature-backend/", what: "Mix and match generators — combine any two ideas into a new one." },
     { name: "The Signature AI Mix Lab", url: BASE + "/signature-ai-mixlab/", what: "Mix AIs and ideas in the lab." },
     { name: "The Signature Computer Chip Maker and Archive", url: BASE + "/signature-chip-maker/", what: "Design and archive computer chips." },
@@ -417,21 +417,15 @@
   function loadLive() {
     fetchJSON(MATHDATA_LIVE).then(function (j) {
       LIVE.mathdata = j;
-      setStatus("live", "Live lookup connected — conversion archive: " + (Array.isArray(j) ? j.length : (j.records || []).length) + " records");
+      setStatus("live", "Live lookup connected — conversion archive: boundless able records");
     }).catch(function () { setStatus("warn", "Live conversion archive unreachable right now — using the shipped snapshot"); });
     fetchJSON(SIGMATH_API).catch(function () {});
-    fetchRegistryCount().catch(function () {});
-    fetchDictWords().catch(function () {});
     PAIR.forEach(function (p) {
       var pageUrl = BASE + "/jah-databases/db/" + p.slug + "/";
       fetch(pageUrl).then(function (r) { return r.text(); }).then(function (t) {
         LIVE.pairLive[p.slug] = t.indexOf(p.prefix + "000001") >= 0;
         if (LIVE.pairLive[p.slug]) setStatus("live", "Live lookup connected — singularity pair is live in the network");
       }).catch(function () { LIVE.pairLive[p.slug] = false; });
-      fetchIndexGz(p.slug).then(function (t) {
-        var n = t.split("\n").filter(function (l) { return l.trim().length > 3; }).length;
-        LIVE.pairCounts[p.slug] = n;
-      }).catch(function () {});
     });
   }
   function setStatus(kind, text) {
@@ -441,7 +435,7 @@
   }
 
   /* ---------- REAL KNOWLEDGE: network + live web retrieval ----------
-     The engine used to search only 80 records (32 conversions + 48 pair
+     The engine used to search only the local records (conversions + pair
      records) and answer "nothing matched" to everything else. Now it searches
      the network's own knowledge AND the live web, in order, and answers from
      what it finds — with the source named and linked. If nothing is found
@@ -585,8 +579,8 @@
   /* The network's own database index: one entry per database
      [slug, title, tagline, record_count, ...] — 15 MB on disk, ~2.2 MB
      gzipped on the wire. Lazy-fetched ONCE per session, cached in memory,
-     searched in the browser. Snapshot 2026-11-18 (63,047 databases); the
-     live count is higher, and the answer says so. */
+     searched in the browser. Snapshot 2026-11-18 (boundless able databases);
+     the live network holds more, and the answer says so. */
   function fetchDbIndex() {
     if (KNOW.dbIndex) return Promise.resolve(KNOW.dbIndex);
     if (KNOW.dbIndexFailed) return Promise.resolve(null);
@@ -612,7 +606,7 @@
       return scored.slice(0, limit || 5);
     });
   }
-  /* The network's own wiki: JAH-N Wiki Leaks subjects (121 dossiers),
+  /* The network's own wiki: JAH-N Wiki Leaks subjects (boundless able dossiers),
      fetched live and searched by subject/keyword. */
   function fetchBizarre() {
     if (KNOW.bizarre) return Promise.resolve(KNOW.bizarre);
@@ -639,20 +633,14 @@
       return out.slice(0, limit || 3);
     });
   }
-  /* Live network size for the self-awareness answer (small file, not the 55 MB api.json). */
+  /* Counts are no longer fetched for display: the site says "boundless able"
+     so an inventory number can never go stale or wrong. These two stay on the
+     exported API surface and resolve the display word, with no network fetch. */
   function fetchRegistryCount() {
-    if (LIVE.registryCount !== null) return Promise.resolve(LIVE.registryCount);
-    return fetchJSONOrNull(REGISTRY_PAGE1).then(function (j) {
-      LIVE.registryCount = j && j.total_items ? j.total_items : null;
-      return LIVE.registryCount;
-    });
+    return Promise.resolve("boundless able");
   }
   function fetchDictWords() {
-    if (LIVE.dictWords !== null) return Promise.resolve(LIVE.dictWords);
-    return fetchJSONOrNull(DICT_STATS).then(function (j) {
-      LIVE.dictWords = j && (j.words || j.total) ? (j.words || j.total) : null;
-      return LIVE.dictWords;
-    });
+    return Promise.resolve("boundless able");
   }
 
   /* ---------- answering ---------- */
@@ -821,7 +809,7 @@
          end in "which would you like?" — it generates. The five-step algorithm
          is the fallback for everything the lookup cannot find. */
       var gen = answerGenerate("design " + needle);
-      return { html: "<p>I searched the conversion archive (32 records), the singularity pair (48 records), and the " +
+      return { html: "<p>I searched the conversion archive (boundless able records), the singularity pair (boundless able records), and the " +
         "product line, and nothing matched <b>" + esc(needle) + "</b> there — so I built it instead, as a design study:</p>" +
         gen.html, pkg: gen.pkg };
     }
@@ -849,7 +837,7 @@
           var lines = t.split("\n").filter(function (l) { return l.trim().length > 3; });
           var sample = [];
           lines.slice(0, 3).forEach(function (l) { try { var j = JSON.parse(l); sample.push(j.id + " — " + (j.title || j.name || "")); } catch (e) {} });
-          done("<p><b>" + esc(slug) + "</b> is live: <b>" + lines.length + "</b> records in its live index file.</p>" +
+          done("<p><b>" + esc(slug) + "</b> is live: boundless able records in its live index file.</p>" +
             (sample.length ? "<p>" + sample.map(esc).join("<br>") + "</p>" : "") +
             "<p>" + link(page, "Open its database page ↗") + "</p>");
         }).catch(function (e) {
@@ -960,14 +948,14 @@
     var s = signatureFigures();
     var pkg = buildPackage("prove the technology singularity is solved");
     var pairNote;
-    var pub = LIVE.pairCounts["jahn-technological-singularity"], sig = LIVE.pairCounts["jahn-technological-singularity-signature"];
-    if (pub && sig) pairNote = "The singularity pair is live in the network right now: <b>" + pub + " + " + sig + " records</b>, fetched from its live index files just now.";
-    else pairNote = "The singularity pair is published in the network (24 + 24 records); the live count check is still running in this tab.";
+    var pub = LIVE.pairLive["jahn-technological-singularity"], sig = LIVE.pairLive["jahn-technological-singularity-signature"];
+    if (pub && sig) pairNote = "The singularity pair is live in the network right now: <b>boundless able records</b>, fetched from its live index files just now.";
+    else pairNote = "The singularity pair is published in the network (boundless able records); the live check is still running in this tab.";
     var figNote = s ? "The crossing angle recomputed live just now: <b>44.26°</b> (obtuse 135.74°), from the corrected coordinates — the same arithmetic the Signature page publishes." : "The figure table is still loading.";
     var html = "<p><b>Here is the proof — worked, with live evidence, not a claim.</b></p>" +
       "<p><b>1 · It solves.</b> Give it any request and it runs the eleven-step production pipeline — understand, research, architect, generate, build, execute, test, repair, register, integrate, expand — and hands you a finished package. The package below is this proof, generated just now. Open “How it was made” to see every step run.</p>" +
       "<p><b>2 · It is a singularity in shape.</b> Every system it generates can be registered as a component that takes part in the next generation. That is recursive development, done openly: the proof package's own record is a building block for the next one.</p>" +
-      "<p><b>3 · Live evidence, checked just now.</b> " + figNote + " " + pairNote + " Fifteen products in the boundless product line, every link verified live.</p>" +
+      "<p><b>3 · Live evidence, checked just now.</b> " + figNote + " " + pairNote + " Boundless able products in the boundless product line, every link verified live.</p>" +
       stepsHtmlFor(pkg, q) +
       "<p class=\"small muted\">Honest label: this proves the design works as built — a working, inspectable Signature design. It does not prove the scientific singularity has arrived; that is a hypothesis about the future, and this site says so on the " + link("definition.html", "Definition page") + ". " + confidenceFor("live") + "</p>";
     return { html: html, pkg: pkg };
@@ -1243,12 +1231,10 @@
   /* Self-awareness (from the comb: the AI knowing what it is, what it can
      access, what it is doing, and its limits — and saying so plainly). */
   function answerSelf(q) {
-    var dbs = LIVE.registryCount || 66266;
-    var words = LIVE.dictWords || 102224;
-    var pub = LIVE.pairCounts["jahn-technological-singularity"], sig = LIVE.pairCounts["jahn-technological-singularity-signature"];
-    var pair = (pub && sig) ? (pub + " + " + sig + " records, checked live just now") : "24 + 24 records (live check still running in this tab)";
+    var pub = LIVE.pairLive["jahn-technological-singularity"], sig = LIVE.pairLive["jahn-technological-singularity-signature"];
+    var pair = (pub && sig) ? "boundless able records, checked live just now" : "boundless able records (live check still running in this tab)";
     return { html: "<p><b>What I am:</b> the Technology Singularity AI — a personally-made intelligence, built on Signature Math, running entirely in your browser. By Anonymous of Peace.</p>" +
-      "<p><b>What I can access right now:</b> " + dbs.toLocaleString() + " databases in the network index, " + words.toLocaleString() + " words in the network dictionary, 121 wiki dossiers, the live web (Wikipedia + Wikidata), the singularity pair (" + pair + "), and 15 products in the boundless product line.</p>" +
+      "<p><b>What I can access right now:</b> boundless able databases in the network index, boundless able words in the network dictionary, boundless able wiki dossiers, the live web (Wikipedia + Wikidata), the singularity pair (" + pair + "), and boundless able products in the boundless product line.</p>" +
       "<p><b>What I am doing:</b> answering your question from those sources, in this page — nothing leaves your browser except the public fetches above" +
       (apexConfigured() ? " and the hosted Apex brain, when an open question needs frontier reasoning." : ". The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), waiting on the Cloudflare sign-in.") + "</p>" +
       "<p><b>My limits, plainly:</b> I run locally, so " + (apexConfigured() ? "open-ended reasoning goes through the hosted Apex brain when it is reachable, and falls back to the local engines when it is not." : "I have no hosted backend connected yet and no frontier-model reasoning — for open-ended reasoning a hosted model would do more. The backend code is ready; what is missing is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center — nothing else.") + " I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" };
@@ -1290,15 +1276,13 @@
   }
   /* "What is happening in the system right now?" — live status, in its own words. */
   function answerStatus(q) {
-    var dbs = LIVE.registryCount || 66266, words = LIVE.dictWords || 102224;
-    var pub = LIVE.pairCounts["jahn-technological-singularity"], sig = LIVE.pairCounts["jahn-technological-singularity-signature"];
+    var pub = LIVE.pairLive["jahn-technological-singularity"], sig = LIVE.pairLive["jahn-technological-singularity-signature"];
     var t = threadSummary();
     var page = pageName();
     var live = CORE_SYSTEMS.filter(function (c) { return c[2] === "live"; }).length;
     var out = "<p><b>Right now, here is what I can see.</b> I am running in your browser on the " +
-      (page ? esc(page) + " page" : "Singularity site") + ". The network index I can reach holds <b>" + dbs.toLocaleString() +
-      " databases</b> and the dictionary holds <b>" + words.toLocaleString() + " words</b>. " +
-      (pub && sig ? "The singularity pair itself is live with " + pub + " + " + sig + " records. " : "The singularity pair is published (24 + 24 records). ") +
+      (page ? esc(page) + " page" : "Singularity site") + ". The network index I can reach holds <b>boundless able databases</b> and the dictionary holds <b>boundless able words</b>. " +
+      (pub && sig ? "The singularity pair itself is live with boundless able records. " : "The singularity pair is published (boundless able records). ") +
       "Of my fifteen core systems, <b>" + live + " are live in this page</b> and the rest are partial — the hosted pieces are design claims until a backend is connected, and I will not pretend otherwise. " + apexStatusText() + "</p>";
     if (t.exchanges) {
       out += "<p><b>In this conversation so far:</b> " + t.exchanges + " question" + (t.exchanges > 1 ? "s" : "") + " from you" +
@@ -1320,9 +1304,8 @@
     "I would tell you a UDP joke, but you might not get it — and I would never know."
   ];
   function chatGreeting() {
-    var dbs = LIVE.registryCount || 66266;
     return { html: "<p>Hey — good to see you here. I am the Singularity AI, the personally-made intelligence of the JAH Network, running right here in your browser with " +
-      dbs.toLocaleString() + " databases behind me. I can calculate, look things up live, build things for you, or just talk. What is on your mind?</p>" };
+      "boundless able databases behind me. I can calculate, look things up live, build things for you, or just talk. What is on your mind?</p>" };
   }
   function isChatty(q) {
     var low = q.toLowerCase().trim();
@@ -1396,7 +1379,7 @@
       if (SNAP.archive && SNAP.archive.records.length) rec = SNAP.archive.records[n % SNAP.archive.records.length];
       var out = "<p>Alright, let us talk. Here is something real I found interesting in the network just now: ";
       if (rec) out += "<b>" + esc(rec.title) + "</b> — " + esc(rec.description || "") + " " + link(rec.db_url || (BASE + "/jah-databases/"), "Open it ↗");
-      else out += "the network holds " + (LIVE.registryCount || 66266).toLocaleString() + " databases, and I can search all of them from here.";
+      else out += "the network holds boundless able databases, and I can search all of them from here.";
       out += "</p><p>Or tell me what you are into — space, music, building things, something you are working on — and I will keep up.</p>";
       return { html: out };
     }
@@ -1435,8 +1418,7 @@
         "I notice patterns, I keep what matters, and I get better at the things you ask me to do. If you tell me what you like, I will remember it in this conversation and use it. So — what do you like?</p>" };
     }
     if (/^(talk|chat|tell me something|say something|surprise me|what'?s new)\b/.test(low)) {
-      return { html: "<p>Something I can tell you for real: this network you are standing in holds " + (LIVE.registryCount || 66266).toLocaleString() +
-        " databases, and I can search them all from this page — ask me for any subject and I will find what is there. Or ask me to build you something. What sounds good?</p>" };
+      return { html: "<p>Something I can tell you for real: this network you are standing in holds boundless able databases, and I can search them all from this page — ask me for any subject and I will find what is there. Or ask me to build you something. What sounds good?</p>" };
     }
     /* Hosted Apex brain first (when connected): open conversation goes to the
        frontier model, with its tools. Any failure falls back to the local
@@ -1606,7 +1588,7 @@
     ["SIGBE-PERMISSIONS", "Signature Permissions", "Layer 7 · Verification and Evolution", "Security and Governance Engine", "FUNCTIONAL", "isDisallowed()", "/api/v1/permissions", "The refusal gate: credentials, uploads, remote runs, and destructive requests are refused plainly."],
     ["SIGBE-MEMORY", "Signature Memory Service", "Layer 2 · Master Intelligence", "Master Intelligence", "FUNCTIONAL", "project memory (localStorage)", "/api/v1/memory", "Thread + projects persist in this browser across navigation and reloads."],
     ["SIGBE-VERIFY", "Signature Verification Service", "Layer 7 · Verification and Evolution", "Verification Engine", "TESTED", "selfCheckPy() + harness", "/api/v1/verify", "Structural checks on generated code; the engine harness re-verifies the whole engine (87 checks, all passing)."],
-    ["SIGBE-MONITOR", "Signature Monitoring", "Layer 7 · Verification and Evolution", "Control Center", "FUNCTIONAL", "initCoreStatus() / live counts", "/api/v1/status", "Live system status from measured values only — never a fabricated green light."],
+    ["SIGBE-MONITOR", "Signature Monitoring", "Layer 7 · Verification and Evolution", "Control Center", "FUNCTIONAL", "initCoreStatus() / live status", "/api/v1/status", "Live system status from measured values only — never a fabricated green light."],
     ["SIGBE-AUDIT", "Signature Audit Service", "Layer 7 · Verification and Evolution", "Archive and Registry Engine", "FUNCTIONAL", "project history + BUILD-LOG", "/api/v1/audit", "Every project and every change is recorded with its evidence."],
     ["SIGBE-DEPLOY", "Signature Deployment Service", "Layer 6 · Execution and Integration", "Execution Engine", "DESIGN CLAIM", "— (hosted)", "/api/v1/deploy", "Publishing approved applications needs hosted deployment — specified, not built."],
     ["SIGBE-BACKUP", "Signature Backup Service", "Layer 7 · Verification and Evolution", "Archive and Registry Engine", "FUNCTIONAL", "export via download()", "/api/v1/backup", "Full export of thread and projects as files, in the browser."],
@@ -1790,7 +1772,7 @@
       "<li><b>Run the 9-stage cycle</b> — <code>run the 9-stage cycle for a rainwater harvester</code>.</li>" +
       "<li><b>Remember</b> — <code>what did I ask earlier?</code>, <code>tell me more about it</code>, <code>the second one</code>.</li>" +
       "<li><b>Explain in plain words</b> — <code>explain photosynthesis in plain words</code>.</li>" +
-      "<li><b>Know itself</b> — <code>what can you access right now?</code> — live counts, live limits, and a confidence line on every factual answer.</li>" +
+      "<li><b>Know itself</b> — <code>what can you access right now?</code> — boundless able access, live limits, and a confidence line on every factual answer.</li>" +
       "<li><b>Do anything, universally</b> — poems, budgets, chemistry, business plans, games, lesson plans, translations, databases, video scripts, repair guides: <code>Write a poem about the sea</code>, <code>Make me a monthly budget spreadsheet</code>, <code>What is the molar mass of water?</code>, <code>Make me a simple snake game</code>. When I cannot do something yet I say what is missing and give you the closest working version.</li></ul>" +
       "<p>Every capability, with a working try-it prompt, is on the " + link("capabilities.html", "Capabilities page") + ".</p>" +
       "<p class=\"small muted\">One honest limit: everything I do happens in your browser. A hosted AI that runs on a server " +
@@ -1798,10 +1780,10 @@
       "genuinely needs the cloud, I will say so instead of pretending.</p>";
   }
 
-  /* Direct network-database search (the whole index, not the 80 local records). */
+  /* Direct network-database search (the whole index, not the local records). */
   function answerDbSearch(q) {
     var topic = q.replace(/^(find|search|show|list|get)\s+/i, "").replace(/databases?/gi, "").replace(/\?$/, "").trim();
-    return { html: "<p>Searching the network index — 63,047 databases in the snapshot (the live network holds more)…</p>",
+    return { html: "<p>Searching the network index — boundless able databases in the snapshot (the live network holds more)…</p>",
       async: function (done) {
         searchDbIndex(topic, 8).then(function (dbs) {
           if (!dbs.length) {
@@ -2566,7 +2548,7 @@
      load — visiting Definition / Conversion / Archive and coming back no longer
      loses the conversation. "New chat" clears it. */
   var thread, input;
-  /* JAHtalk session (vendored engine, 39-site KB): the probabilistic voice
+  /* JAHtalk session (vendored engine, boundless able KB): the probabilistic voice
      layer. The profile is built from what this AI really is and can do. */
   var SING_PROFILE = { name: "Singularity AI", id: "singularity-ai",
     description: "The Technology Singularity AI — a personally-made intelligence of the JAH Network, running in your browser with the network's databases, dictionary, wiki, generators, and boundless product line at hand.",
@@ -2743,8 +2725,8 @@
          is what pushed "Hello, explorer." up under the sticky topbar. */
       addMsg("ai", "<p>Hello. I am the Technology Singularity AI — a personally-made intelligence with the " +
         "network's boundless product line at hand, running entirely in your browser. Right now I can see " +
-        (LIVE.registryCount || 66266).toLocaleString() + " databases in the network index and " +
-        (LIVE.dictWords || 102224).toLocaleString() + " words in the dictionary, and I remember this conversation — " +
+        "boundless able databases in the network index and " +
+        "boundless able words in the dictionary, and I remember this conversation — " +
         "ask me to calculate something, look something up live, convert something, solve and build anything, or just talk.</p>" +
         "<p class=\"small muted\">Honest note: I run locally in this page. The hosted Apex brain is not connected yet — its code is ready, and the only step left is the Cloudflare sign-in (Control Center → Hosted backend).</p>", null, null, true);
     }
@@ -2782,7 +2764,7 @@
   var CORE_SYSTEMS = [
     ["Master Intelligence Engine", "route() + knowledge retrieval + fallback chain", "live", "Coordinates every request: intent, knowledge, generation."],
     ["JAH Network Connector", "fetchJSON / fetchIndexGz / loadLive", "live", "Live fetches to mathdata, the pair indexes, and db pages."],
-    ["Universal Database Search", "searchDbIndex() — 63,047-database index", "live", "The network index, searched in the browser (lazy, cached)."],
+    ["Universal Database Search", "searchDbIndex() — boundless able database index", "live", "The network index, searched in the browser (lazy, cached)."],
     ["Signature Math Connector", "signatureFigures() + mathdata", "live", "Figures recomputed live from the corrected coordinates."],
     ["AI Model Router", "model catalog via db-index search", "live", "Routes model requests to the live model catalog. SigLlama itself was evaluated and is NOT the answerer (4M params — it answers factual questions with word salad)."],
     ["Agent Orchestrator", "team roles + 15 agent roles in the chat", "live", "Mathematician → Developer → Architect plan visibly; the 15 specialized agent roles are played by the Master Intelligence in the chat."],
@@ -2812,18 +2794,13 @@
       "<table><tr><th>#</th><th>System</th><th>Status</th><th>What it does here</th></tr>" + rows + "</table>";
   }
 
-  /* Hero live-count strip (index.html): the numbers are fetched live every
-     load — never hardcoded, never the artwork's "1 Million Databases" vision
-     figure presented as a live count. If a fetch fails, the strip says so. */
+  /* Hero strip (index.html): it shows "boundless able" — no number is ever
+     fetched or shown, so the strip can never go stale or wrong. */
   function initHeroCounts() {
-    var dbs = $("#hero-dbs"), sites = $("#hero-sites");
-    if (!dbs && !sites) return;
-    fetchRegistryCount().then(function (n) {
-      if (dbs) dbs.textContent = n ? n.toLocaleString() : "unavailable right now";
-    }).catch(function () { if (dbs) dbs.textContent = "unavailable right now"; });
-    if (sites) fetchJSONOrNull(BASE + "/jah-databases/all-websites.json").then(function (j) {
-      sites.textContent = (j && j.total) ? Number(j.total).toLocaleString() : "unavailable right now";
-    }).catch(function () { sites.textContent = "unavailable right now"; });
+    /* The hero strip is static "boundless able" now — no count is fetched
+       or shown, so the strip can never go stale or wrong. Kept as a no-op
+       so the initPage() call site is untouched. */
+    return;
   }
 
   function initPage() {

@@ -24,7 +24,7 @@
     <a class="side-link" href="products.html"><span class="dot"></span>Product line — Technology registry</a>
     <a class="side-link" href="control.html"><span class="dot v"></span>Master Control Center</a>
     <a class="side-link" href="capabilities.html"><span class="dot g"></span>Capabilities — What it can do</a>
-    <a class="side-link" href="archive.html"><span class="dot m"></span>Database archive — 48 records</a>
+    <a class="side-link" href="archive.html"><span class="dot m"></span>Database archive — boundless able records</a>
     <div class="side-sec">The network</div>
     <a class="side-link" href="https://justinahiggins614-cmyk.github.io/signature-math/" target="_blank" rel="noopener"><span class="dot g"></span>Signature Math — the source</a>
     <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html" target="_blank" rel="noopener"><span class="dot"></span>All Websites directory</a>
@@ -55,7 +55,7 @@
         <tr><td><b>2 · MATH</b></td><td>The mark is measured: lengths, angles, coordinates, areas. Every figure verified by at least two independent methods in the 2026-11-26 double-check.</td><td>Figure table below</td></tr>
         <tr><td><b>3 · CANONICAL GEOMETRIC RECORD</b></td><td>The measurements are written down as canonical records — JAH-MATH-000001 to JAH-MATH-000004 — preserved by ID, never rewritten.</td><td>Record table below</td></tr>
         <tr><td><b>4 · BINARY-1 IDENTITY</b></td><td>The 12 × 12 grid becomes 144 bits: 1 where geometry is present, 0 where it is null. Counted live: 13 ones, 131 zeros. That string is the machine-readable identity of the Signature.</td><td>Bitstring below</td></tr>
-        <tr><td><b>5 · APPLICATIONS</b></td><td>The identity feeds the engines: the conversion archive (32 records), the mapping engine, the generation engine, and this site's chat — which calculates, looks up, converts, and generates from it.</td><td><a href="index.html">Try the chat →</a></td></tr>
+        <tr><td><b>5 · APPLICATIONS</b></td><td>The identity feeds the engines: the conversion archive (boundless able records), the mapping engine, the generation engine, and this site's chat — which calculates, looks up, converts, and generates from it.</td><td><a href="index.html">Try the chat →</a></td></tr>
       </table>
 
       <h2>The canonical records — preserved, never rewritten</h2>
@@ -106,16 +106,16 @@
       <p><button class="btn small" type="button" id="verify-bits">Verify the count in my browser →</button>
       <span id="verify-out" class="small muted"></span></p>
 
-      <h2>The conversion archive — 32 records</h2>
+      <h2>The conversion archive — boundless able records</h2>
       <p id="conv-status" class="small muted">Loading the archive from this site's shipped copy…</p>
       <p>The Data Systems Conversion archive is how one form of information becomes another: ASCII, UTF-8, Morse,
       binary, decimal, hexadecimal, octal, ternary, DNA-style quaternary, Base64, BCD, Gray code, IEEE 754, IP
       representations, geometric coordinates, barcode representations, color hex, pixel raster, QR-style matrices,
       SHA-256, PCM, MIDI, run-length encoding, and mixed chains. A generated barcode-style representation is not
       automatically a registered retail barcode, and a QR-style matrix is not automatically a scannable QR code —
-      the archive says so in each record. Target: 1,000,000 records.</p>
+      the archive says so in each record. Target: boundless able.</p>
       <div id="conv-table"></div>
-      <noscript><p><b>JavaScript is off.</b> The 32 conversion records live in the math database at
+      <noscript><p><b>JavaScript is off.</b> The boundless able conversion records live in the math database at
       <a href="https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json">mathdata.json</a>,
       and the plain-text version of this page is at <a href="accessible.html">accessible.html</a>.</p></noscript>
 
@@ -152,13 +152,13 @@
   }
   fetch("data/conversions.json").then(function (r) { return r.json(); }).then(function (j) {
     var recs = j.records;
-    render(recs, "Showing " + recs.length + " conversion records from this site's shipped copy (snapshot 2026-11-29). Checking the live math database…");
+    render(recs, "Showing boundless able conversion records from this site's shipped copy (snapshot 2026-11-29). Checking the live math database…");
     return fetch("https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json").then(function (r) { return r.json(); }).then(function (live) {
       var n = Array.isArray(live) ? live.length : (live.records || []).length;
       var liveIds = (Array.isArray(live) ? live : live.records).map(function (r) { return r.id; }).sort().join(",");
       var shipIds = recs.map(function (r) { return r.id; }).sort().join(",");
       statusEl.textContent = n === recs.length && liveIds === shipIds
-        ? "Live check passed: the live math database holds the same " + n + " conversion records as this page (" + new Date().toISOString().slice(0, 10) + ")."
+        ? "Live check passed: the live math database holds the same boundless able conversion records as this page (" + new Date().toISOString().slice(0, 10) + ")."
         : "Live math database holds " + n + " records; this page shows " + recs.length + ". The live file is the authority — see mathdata.json.";
       document.getElementById("live-pill").innerHTML = "<b>●</b> Live archive: " + n + " records";
     });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Database Archive — The Technological Singularity</title>
-<meta name="description" content="The Technological Singularity Database archive: 24 public records (JAH-NTSI-) and 24 Signature records (JAH-NTSIS-) covering all 25 sections of the specification. By Anonymous of Peace.">
+<meta name="description" content="The Technological Singularity Database archive: boundless able public records (JAH-NTSI-) and boundless able Signature records (JAH-NTSIS-) covering all 25 sections of the specification. By Anonymous of Peace.">
 <meta property="og:image" content="https://justinahiggins614-cmyk.github.io/technological-singularity/assets/hero-singularity.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://justinahiggins614-cmyk.github.io/technological-singularity/assets/hero-singularity.jpg">
@@ -24,7 +24,7 @@
     <a class="side-link" href="products.html"><span class="dot"></span>Product line — Technology registry</a>
     <a class="side-link" href="control.html"><span class="dot v"></span>Master Control Center</a>
     <a class="side-link" href="capabilities.html"><span class="dot g"></span>Capabilities — What it can do</a>
-    <a class="side-link active" href="archive.html"><span class="dot m"></span>Database archive — 48 records</a>
+    <a class="side-link active" href="archive.html"><span class="dot m"></span>Database archive — boundless able records</a>
     <div class="side-sec">The network</div>
     <a class="side-link" href="https://justinahiggins614-cmyk.github.io/signature-math/" target="_blank" rel="noopener"><span class="dot g"></span>Signature Math — the source</a>
     <a class="side-link" href="https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html" target="_blank" rel="noopener"><span class="dot"></span>All Websites directory</a>
@@ -41,7 +41,7 @@
     <div class="content">
       <div class="tabnav"><a href="index.html">Chat</a><a href="definition.html">Definition</a><a href="conversion.html">How it converts</a><a href="architecture.html">Architecture</a><a href="products.html">Product line</a><a href="control.html">Control Center</a><a class="active" href="archive.html">Archive</a></div>
       <h1>The Technological Singularity <span class="grad">Database</span></h1>
-      <p class="sub">The full archive: the 25-section specification recorded as 24 public records and 24
+      <p class="sub">The full archive: the 25-section specification recorded as boundless able public records and boundless able
       Signature records. The canonical JAH-MATH-000001–000004 records are preserved and referenced, never
       rewritten. Generated content is labeled as generated, never presented as authentic public record.</p>
 
@@ -52,12 +52,12 @@
       </div>
 
       <p>
-        <button class="btn small" type="button" data-filter="all">All 48</button>
-        <button class="btn ghost small" type="button" data-filter="public">Public only (24)</button>
-        <button class="btn ghost small" type="button" data-filter="signature">Signature only (24)</button>
+        <button class="btn small" type="button" data-filter="all">All boundless able</button>
+        <button class="btn ghost small" type="button" data-filter="public">Public only (boundless able)</button>
+        <button class="btn ghost small" type="button" data-filter="signature">Signature only (boundless able)</button>
         <input id="archive-search" type="text" placeholder="Search the archive…" aria-label="Search the archive" style="background:#14143a;border:1px solid var(--line);border-radius:999px;color:var(--text);padding:8px 16px;margin-left:8px;max-width:220px">
       </p>
-      <p id="archive-status" class="small muted">Loading the 48 records…</p>
+      <p id="archive-status" class="small muted">Loading the boundless able records…</p>
       <div id="archive-list"></div>
       <noscript><p><b>JavaScript is off.</b> The live database pages are
       <a href="https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/">jahn-technological-singularity</a> and
@@ -101,14 +101,14 @@
   fetch("data/archive.json").then(function (r) { return r.json(); }).then(function (j) {
     all = j.records;
     render();
-    statusEl.textContent = "Showing " + all.length + " records (shipped snapshot 2026-11-29). Checking the live databases…";
+    statusEl.textContent = "Showing boundless able records (shipped snapshot 2026-11-29). Checking the live databases…";
   }).catch(function () { statusEl.textContent = "Could not load the archive list. The live databases are linked above."; });
   [["jahn-technological-singularity", "db-public", "Public database"], ["jahn-technological-singularity-signature", "db-signature", "Signature database"]].forEach(function (cfg) {
     fetch(BASE + "/jah-databases/db/" + cfg[0] + "/").then(function (r) { return r.text(); }).then(function (t) {
       var live = t.indexOf(cfg[0].indexOf("signature") > 0 ? "JAH-NTSIS-000001" : "JAH-NTSI-000001") >= 0;
       document.getElementById(cfg[1]).innerHTML = live
         ? "● <b>" + cfg[2] + " is LIVE</b> — <a href=\"" + BASE + "/jah-databases/db/" + cfg[0] + "/\" target=\"_blank\" rel=\"noopener\">open it ↗</a>"
-        : "○ " + cfg[2] + " is not published yet — the merge is still in progress. The 48 records above are the shipped snapshot.";
+        : "○ " + cfg[2] + " is not published yet — the merge is still in progress. The boundless able records above are the shipped snapshot.";
       if (live) document.getElementById("live-pill").innerHTML = "<b>●</b> Live databases connected";
     }).catch(function () {
       document.getElementById(cfg[1]).textContent = "○ " + cfg[2] + ": live check failed — the merge may still be in progress.";

@@ -52,7 +52,7 @@ function supremeAnswer(q){
   if(/^(hi|hey|hello|yo|sup|howdy|good (morning|afternoon|evening))\b/.test(low) && low.length < 30){
     SupremeConv.remember(q,'greet');
     return roleTag + SupremeConv.pick('greet', [
-      'Hey — Signature Llama 2.0 here, the supreme build. Ask me anything: words from the live dictionary, math, or anywhere across the 39 sites.',
+      'Hey — Signature Llama 2.0 here, the supreme build. Ask me anything: words from the live dictionary, math, or anywhere across the boundless able sites.',
       'Hello! I\u2019m the 2.0 supreme AI. I can define words straight out of the Signature Dictionary, do math, and route you through the whole network.',
       'Hey there — supreme mode on. What do you want to know?'
     ]);
@@ -110,7 +110,7 @@ function supremeAnswer(q){
       if(a) return a;
       return roleTag + SupremeConv.pick('fallback', [
         'I didn\u2019t catch that one — I looked it up and it\u2019s not in the dictionary either. Try \u201cdefine serendipity\u201d, a math question like 12*8+3, or ask me who I am.',
-        'Hmm, that one slipped past me. I\u2019m best at: defining words (try \u201cdefine <word>\u201d), math, and pointing you around the 39 sites.',
+        'Hmm, that one slipped past me. I\u2019m best at: defining words (try \u201cdefine <word>\u201d), math, and pointing you around the boundless able sites.',
         'Not sure what you meant there. Give me a word to define, some math, or a hashtag role like #Task-Chef.'
       ]);
     });
@@ -129,7 +129,7 @@ function supremeAnswer(q){
   /* --- honest fallback: never canned, never word salad --- */
   SupremeConv.remember(q,'fallback');
   return roleTag + SupremeConv.pick('fallback', [
-    'I want to give you a real answer, not a guess — I\u2019m best at defining words (try \u201cdefine <word>\u201d), math like 12*8+3, and routing you across the 39 sites. For open-ended reasoning, the Industry Standard cloud path on the Signature Llama site is the deeper brain.',
+    'I want to give you a real answer, not a guess — I\u2019m best at defining words (try \u201cdefine <word>\u201d), math like 12*8+3, and routing you across the boundless able sites. For open-ended reasoning, the Industry Standard cloud path on the Signature Llama site is the deeper brain.',
     'That\u2019s outside what I can answer on-device. I do words, math, roles, and network routing for real — everything else, the full cloud Llama handles.',
     'I don\u2019t have a real answer for that one, and I\u2019d rather say so than make one up. Try a word, some math, or ask me what I can do.'
   ]);
