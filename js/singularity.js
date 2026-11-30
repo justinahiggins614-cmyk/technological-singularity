@@ -33,10 +33,13 @@
      (live counts), what it is doing, and its limits — and every factual answer
      carries a confidence line (HIGH when recomputed live, MEDIUM-HIGH when
      quoted from a named live source, DESIGN STUDY when generated).
-   HONEST LABELING: local in-browser generation is real. Hosted execution, live
-   deployment, and any cloud AI are DESIGN CLAIMS until a backend exists — the
-   Cloudflare sign-in and $5/month are the owner's decision, still pending. When
-   something genuinely needs the cloud path, this AI says so plainly.
+   HONEST LABELING: local in-browser generation is real. Hosted execution and
+   live deployment are design claims until the backend is CONNECTED — and the
+   backend is code-ready: the Apex Worker proxy (backend/worker.js) and this
+   site's Apex client (js/apex-2.0.js) are written and tested. It activates
+   the moment the owner signs in to Cloudflare (free tier covers the chat
+   backend — $0, no card) and pastes the Worker URL in the Control Center.
+   Until then the chat runs entirely in the browser, and says so plainly.
    EVALUATED, NOT WIRED: the network's own SigLlama engine (4.1 MB, 4.06M
    parameters, 2,879-word vocab) was tested 2026-11-30: it answers "What is
    photosynthesis?" with "from?" and "Hello, who are you?" with word salad.
@@ -439,7 +442,68 @@
        the answer was actually produced. */
     if (kind === "live") return "Confidence: HIGH — recomputed live just now, from the corrected figures.";
     if (kind === "retrieved") return "Confidence: MEDIUM-HIGH — quoted from the named live source below; the source was checked live.";
+    if (kind === "apex") return "Confidence: MEDIUM-HIGH — answered by the hosted Apex brain (Groq gpt-oss-120b via Cloudflare); a frontier model, not a local recomputation — verify important facts.";
     return "Confidence: DESIGN STUDY — generated locally in your browser, not a verified fact. Verify before relying on it.";
+  }
+  /* ---------- SIMPLE RULE (Manon's order 2026-11-30) ----------
+     The user sees the RESULT first, in plain words, with its downloads —
+     nothing else on the surface. No pipeline narration on the page by
+     default. One short confidence line, once, only where it matters.
+     Everything else — pipeline steps, evidence, confidence detail — hides
+     behind ONE collapsed drop-down ("How it was made"). */
+  function howMadeHtml(inner) {
+    return '<details class="how-made"><summary>How it was made <span class="how-made-hint">— tap to open</span></summary><div class="how-made-body">' + inner + "</div></details>";
+  }
+  /* Backstop: no answer may ever carry the same confidence sentence twice.
+     The first occurrence stays; later ones (whole paragraphs or inline) go. */
+  function dedupeConfidence(html) {
+    var seen = false;
+    return String(html || "").replace(/(?:<p class="small muted">\s*)?Confidence: (?:HIGH|MEDIUM-HIGH|DESIGN STUDY)[^<]*(?:<\/p>)?/g, function (m) {
+      if (seen) return "";
+      seen = true; return m;
+    });
+  }
+  /* ---------- Spelling normalization (Manon's order 2026-11-30) ----------
+     The AI understands the request with correct spelling and shows the
+     understood request spelled right — it never echoes the user's typos
+     back at him. Display/understanding only: the user's own message
+     bubble keeps exactly what he typed, and meaning is never changed.
+     "Yellow" as an opening greeting is "Hello"; "yellow" as a colour
+     anywhere else is left alone. */
+  function spellReplace(s, re, word) {
+    return s.replace(re, function (m) {
+      var c = m.charAt(0);
+      if (c >= "A" && c <= "Z") return word.charAt(0).toUpperCase() + word.slice(1);
+      return word;
+    });
+  }
+  function normalizeSpelling(text) {
+    var s = String(text || "");
+    s = s.replace(/^\s*yellow(?=[\s,]|$)/i, "Hello");
+    s = spellReplace(s, /\bhellow\b/gi, "hello");
+    s = spellReplace(s, /\bspecks\b/gi, "specs");
+    s = spellReplace(s, /\bspeck\b/gi, "spec");
+    s = spellReplace(s, /\bsorking\b/gi, "working");
+    s = spellReplace(s, /\bconver3d\b/gi, "converted");
+    s = spellReplace(s, /\b3xplain\b/gi, "explain");
+    s = spellReplace(s, /\bsignsture\b/gi, "signature");
+    s = spellReplace(s, /\bsignata\b/gi, "signature");
+    s = spellReplace(s, /\bboubless\b/gi, "boundless");
+    s = spellReplace(s, /\bdatabeas\b/gi, "databases");
+    s = spellReplace(s, /\bvese\b/gi, "visa");
+    s = s.replace(/10p%/g, "100%");
+    return s;
+  }
+  /* A greeting counts only when the message IS a greeting (plus optional
+     small talk). "Hello, make me a cup spec" is a build request, not a
+     greeting — it must reach the builder, never the greeting branch. */
+  function isGreetingOnly(q) {
+    var t = String(q || "").trim().replace(/[?!.]+$/, "");
+    if (/^(hi|hello|hey|good (morning|afternoon|evening))$/i.test(t)) return true;
+    if (/^(hi|hello|hey)\s+(there|everyone|all|folks)$/i.test(t)) return true;
+    if (/^(hi|hello|hey),?\s+(how are you|how'?s it going|what'?s up|sup)$/i.test(t)) return true;
+    if (/^how are you$/i.test(t)) return true;
+    return false;
   }
   function fetchJSONOrNull(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -747,7 +811,7 @@
       var gen = answerGenerate("design " + needle);
       return { html: "<p>I searched the conversion archive (32 records), the singularity pair (48 records), and the " +
         "product line, and nothing matched <b>" + esc(needle) + "</b> there — so I built it instead, as a design study:</p>" +
-        gen.html + "<p class=\"small muted\">" + confidenceFor("generated") + "</p>", pkg: gen.pkg };
+        gen.html, pkg: gen.pkg };
     }
     out = "<p>Found <b>" + found.length + "</b> match" + (found.length > 1 ? "es" : "") + " for <b>" + esc(needle) + "</b>:</p>";
     var items = [];
@@ -813,8 +877,7 @@
           var gen = answerGenerate("design an explainer for " + topic);
           finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, " +
             "the network index, the wiki dossiers, and Wikipedia all came back empty. So I built the answer instead, " +
-            "as a design study:</p>" + gen.html +
-            "<p class=\"small muted\">" + confidenceFor("generated") + "</p>", gen.pkg, null);
+            "as a design study:</p>" + gen.html, gen.pkg, null);
         }
         if (cap) {
           var country = cap[1].trim().replace(/\s+.*$/, "").replace(/^(the)\s+/i, "");
@@ -889,8 +952,8 @@
     if (pub && sig) pairNote = "The singularity pair is live in the network right now: <b>" + pub + " + " + sig + " records</b>, fetched from its live index files just now.";
     else pairNote = "The singularity pair is published in the network (24 + 24 records); the live count check is still running in this tab.";
     var figNote = s ? "The crossing angle recomputed live just now: <b>44.26°</b> (obtuse 135.74°), from the corrected coordinates — the same arithmetic the Signature page publishes." : "The figure table is still loading.";
-    var html = "<p><b>Here is the proof — worked out loud, with live evidence, not a claim.</b></p>" +
-      "<p><b>1 · It solves.</b> Give it any request and it runs the eleven-step production pipeline below — understand, research, architect, generate, build, execute, test, repair, register, integrate, expand — and hands you a finished package. The package below is this proof, generated just now.</p>" +
+    var html = "<p><b>Here is the proof — worked, with live evidence, not a claim.</b></p>" +
+      "<p><b>1 · It solves.</b> Give it any request and it runs the eleven-step production pipeline — understand, research, architect, generate, build, execute, test, repair, register, integrate, expand — and hands you a finished package. The package below is this proof, generated just now. Open “How it was made” to see every step run.</p>" +
       "<p><b>2 · It is a singularity in shape.</b> Every system it generates can be registered as a component that takes part in the next generation. That is recursive development, done openly: the proof package's own record is a building block for the next one.</p>" +
       "<p><b>3 · Live evidence, checked just now.</b> " + figNote + " " + pairNote + " Fifteen products in the boundless product line, every link verified live.</p>" +
       stepsHtmlFor(pkg, q) +
@@ -901,7 +964,10 @@
      The pipeline the chat visibly runs for build requests. Step 4 (Generate) runs
      the five-step Reversed Universal Allowance Algorithm inside it. Each step
      carries real content or a real check — never a placeholder. */
-  function stepsHtmlFor(pkg, q) {
+  /* The steps, as inner HTML only — no downloads, no drop-down. Callers that
+     need the single "How it was made" drop-down combine this with their own
+     detail and wrap it once. */
+  function stepsInnerHtml(pkg, q) {
     var tools = pkg.tools;
     var kw = String(q || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3 && ["design", "build", "make", "generate", "create", "solve", "prove", "show", "with", "that", "this", "technology", "singularity"].indexOf(w) < 0; });
     var related = [];
@@ -933,13 +999,21 @@
       ["10 · Integrate", "Linked into the network: the record joins the singularity pair's registry pattern, and the package links to the " + link(BASE + "/jah-databases/generator-registry.html", "Generator Registry") + " and the boundless product line."],
       ["11 · Expand", "The tools and the record are now building blocks for the next generation. Ask <b>improve this</b> to make a v2, or <b>generate a variant</b> to continue the cycle."]
     ];
-    var out = '<div class="steps">' + steps.map(function (s) {
+    return '<div class="steps">' + steps.map(function (s) {
       return '<div class="step"><b>' + s[0] + ".</b> " + s[1] + "</div>";
     }).join("") + "</div>";
-    out += '<div class="dl-row">' + pkg.files.map(function (f, i) {
+  }
+  /* The finished files — the result. These stay ON the surface. */
+  function downloadsHtmlFor(pkg) {
+    return '<div class="dl-row">' + pkg.files.map(function (f, i) {
       return '<button class="btn ghost small" data-dl="' + i + '">' + esc(f.name) + " ↓</button>";
     }).join("") + '<button class="btn small" data-open-demo="1">Open demo now ↗</button></div>';
-    return out;
+  }
+  /* SIMPLE RULE: downloads on the surface, steps behind ONE collapsed
+     "How it was made" drop-down. `extra` is more detail (evidence, checks)
+     that belongs inside the same drop-down, never on the surface. */
+  function stepsHtmlFor(pkg, q, extra) {
+    return downloadsHtmlFor(pkg) + howMadeHtml(stepsInnerHtml(pkg, q) + (extra || ""));
   }
   /* Independent Testing Engine (review System 8, in-browser): structural
      checks on generated Python — balanced brackets + required markers. */
@@ -1086,10 +1160,11 @@
       ["Integration", "Linked to the " + link(BASE + "/jah-databases/generator-registry.html", "Generator Registry") + " and the boundless product line."],
       ["Further generation", "Ready: ask <b>improve this</b> for v2, or <b>generate a variant</b> to continue the cycle."]
     ];
-    var out = "<p><b>The 9-stage cycle, run visibly for “" + esc(topic) + "”.</b> Every stage below is a real step this page just did:</p>" +
-      '<div class="steps">' + stages.map(function (s, i) {
+    var out = "<p><b>The 9-stage cycle, run for “" + esc(topic) + "”.</b> Your finished package is below — every stage is inside “How it was made”.</p>" +
+      downloadsHtmlFor(pkg) +
+      howMadeHtml('<div class="steps">' + stages.map(function (s, i) {
         return '<div class="step"><b>Stage ' + (i + 1) + " — " + s[0] + ".</b> " + s[1] + "</div>";
-      }).join("") + "</div>" + stepsHtmlFor(pkg, q);
+      }).join("") + "</div>" + stepsInnerHtml(pkg, q));
     return { html: out, pkg: pkg };
   }
   /* Conversation memory (JAHtalk v2.1 standard, from the comb): the AI keeps
@@ -1124,7 +1199,7 @@
     for (var i = 0; i < threadLog.length - 1; i++) {
       if (threadLog[i].role !== "user") continue;
       var txt = threadLog[i].html;
-      if (!needle || txt.toLowerCase().indexOf(needle) >= 0) {
+      if (!needle || normalizeSpelling(txt).toLowerCase().indexOf(needle) >= 0) {
         var reply = (threadLog[i + 1] && threadLog[i + 1].role === "ai") ? threadLog[i + 1].html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220) : "";
         hits.push({ q: txt, a: reply });
       }
@@ -1142,7 +1217,7 @@
     if (!last) return { html: "<p>There is nothing earlier to go deeper on yet — ask me something first and I will work it.</p>" };
     if (isKnowledgeQuestion(last)) return answerKnowledge(last, { detail: true });
     var gen = answerGenerate(last);
-    return { html: "<p>Going deeper on <b>" + esc(last) + "</b> — the full eleven-step run, with more detail at every stage:</p>" + gen.html, pkg: gen.pkg };
+    return { html: "<p>Going deeper on <b>" + esc(normalizeSpelling(last)) + "</b>:</p>" + gen.html, pkg: gen.pkg };
   }
   function followUpOrdinal(q) {
     var m = q.match(/(first|second|third|fourth|fifth)/i);
@@ -1162,8 +1237,9 @@
     var pair = (pub && sig) ? (pub + " + " + sig + " records, checked live just now") : "24 + 24 records (live check still running in this tab)";
     return { html: "<p><b>What I am:</b> the Technology Singularity AI — a personally-made intelligence, built on Signature Math, running entirely in your browser. By Anonymous of Peace.</p>" +
       "<p><b>What I can access right now:</b> " + dbs.toLocaleString() + " databases in the network index, " + words.toLocaleString() + " words in the network dictionary, 121 wiki dossiers, the live web (Wikipedia + Wikidata), the singularity pair (" + pair + "), and 15 products in the boundless product line.</p>" +
-      "<p><b>What I am doing:</b> answering your question from those sources, in this page — nothing leaves your browser except the public fetches above.</p>" +
-      "<p><b>My limits, plainly:</b> I run locally, so I have no hosted backend and no frontier-model reasoning — for open-ended reasoning a hosted model would do more, and that step needs the owner's Cloudflare decision, still pending. I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" };
+      "<p><b>What I am doing:</b> answering your question from those sources, in this page — nothing leaves your browser except the public fetches above" +
+      (apexConfigured() ? " and the hosted Apex brain, when an open question needs frontier reasoning." : ". The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), waiting on the Cloudflare sign-in.") + "</p>" +
+      "<p><b>My limits, plainly:</b> I run locally, so " + (apexConfigured() ? "open-ended reasoning goes through the hosted Apex brain when it is reachable, and falls back to the local engines when it is not." : "I have no hosted backend connected yet and no frontier-model reasoning — for open-ended reasoning a hosted model would do more. The backend code is ready; what is missing is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center — nothing else.") + " I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" };
   }
   /* ---------- Awareness: the AI knows itself, its system, and its user ----------
      "Feels aware" is designed behavior, not a sentience claim. Consciousness
@@ -1186,7 +1262,9 @@
   /* "What can't you do yet?" — an honest list with reasons, never a dodge. */
   function answerLimits(q) {
     var items = [
-      ["Open-ended frontier reasoning", "I run in your browser with no hosted model — for deep, open-ended reasoning a hosted model would do more. That step needs the owner's Cloudflare decision, still pending."],
+      ["Open-ended frontier reasoning", apexConfigured()
+        ? "The hosted Apex brain is connected, so open questions go to a frontier model first and fall back to the local engines if it is unreachable."
+        : "I run in your browser with no hosted model connected — for deep, open-ended reasoning a hosted model would do more. The backend code is ready (Control Center → Hosted backend); what is missing is the owner's Cloudflare sign-in and the Worker URL, and nothing else."],
       ["Running code on a server", "The demo runs in your browser and the Python runs on your machine. Server/Docker execution is a design claim until a backend exists."],
       ["Understanding images, audio, or video", "I read text only. Interpreting a photo or a recording needs a hosted multimodal model."],
       ["Accounts, uploads, and payments", "This site has no accounts and never takes uploads, keys, or card details — by design. Payments happen only between a site owner and their own provider."],
@@ -1209,7 +1287,7 @@
       (page ? esc(page) + " page" : "Singularity site") + ". The network index I can reach holds <b>" + dbs.toLocaleString() +
       " databases</b> and the dictionary holds <b>" + words.toLocaleString() + " words</b>. " +
       (pub && sig ? "The singularity pair itself is live with " + pub + " + " + sig + " records. " : "The singularity pair is published (24 + 24 records). ") +
-      "Of my fifteen core systems, <b>" + live + " are live in this page</b> and the rest are partial — the hosted pieces are design claims until a backend exists, and I will not pretend otherwise.</p>";
+      "Of my fifteen core systems, <b>" + live + " are live in this page</b> and the rest are partial — the hosted pieces are design claims until a backend is connected, and I will not pretend otherwise. " + apexStatusText() + "</p>";
     if (t.exchanges) {
       out += "<p><b>In this conversation so far:</b> " + t.exchanges + " question" + (t.exchanges > 1 ? "s" : "") + " from you" +
         (t.lastQ ? " — most recently, <i>" + esc(t.lastQ) + "</i>" : "") + ". " +
@@ -1236,7 +1314,7 @@
   }
   function isChatty(q) {
     var low = q.toLowerCase().trim();
-    if (/^(hi|hello|hey|good (morning|afternoon|evening)|how are you|how'?s it going|what'?s up|sup)\b/.test(low)) return true;
+    if (isGreetingOnly(q) || /^(how are you|how'?s it going|what'?s up|sup)\b/.test(low)) return true;
     if (/joke/.test(low) || /bored|talk to me|entertain me|chat with me|keep me company/.test(low)) return true;
     if (/what do you think|do you think|your opinion|opinion on|meaning of life/.test(low)) return true;
     if (/do you like|do you love|do you enjoy|your favorite|favourite/.test(low)) return true;
@@ -1252,10 +1330,51 @@
     if (low.split(/\s+/).length <= 3 && !/^(make|build|design|generate|create|calculate|convert|fetch|find|search|map|improve|run|show|prove|list)\b/.test(low)) return true;
     return false;
   }
+  /* ---------- Hosted Apex brain (backend wiring) ----------
+     The chat backend is code-ready: js/apex-2.0.js (client) + backend/worker.js
+     (Cloudflare Worker proxy). It activates the moment a Worker URL is saved
+     in the Control Center. Call order for open conversation: Apex first,
+     JAHtalk second, SupremeConv third (SupremeConv answers inside answerTest
+     for its intents). Deterministic work never leaves the browser. */
+  function apexClient() {
+    try {
+      if (typeof window !== "undefined" && window.ApexClient) return window.ApexClient;
+      if (typeof globalThis !== "undefined" && globalThis.ApexClient) return globalThis.ApexClient;
+    } catch (e) {}
+    return null;
+  }
+  function apexConfigured() {
+    var c = apexClient();
+    try { return !!(c && c.useBackend && c.useBackend()); } catch (e) { return false; }
+  }
+  function apexStatusText() {
+    if (apexConfigured()) {
+      var u = "";
+      try { u = apexClient().backend(); } catch (e) {}
+      return "The hosted Apex brain is connected (" + (u || "Worker URL set") + ") — open questions go to it first, and fall back to the local engines if it is unreachable.";
+    }
+    return "The hosted Apex brain is not connected yet — its code is ready (backend/worker.js + js/apex-2.0.js, tested). The only step left is the owner's Cloudflare sign-in and pasting the Worker URL in the Control Center. The chat backend runs on Cloudflare's free tier ($0); the $5/month plan is for the SQL mirror, not the chat.";
+  }
+  function apexAskOpen(q) {
+    var c = apexClient();
+    if (!c || !c.ask) return Promise.resolve(null);
+    var msgs = [];
+    try {
+      (threadLog || []).slice(-8).forEach(function (m) {
+        var t = stripHtml(m.html || "").replace(/\s+/g, " ").trim().slice(0, 1000);
+        if (t) msgs.push({ role: m.role === "ai" ? "assistant" : "user", content: t });
+      });
+    } catch (e) {}
+    msgs.push({ role: "user", content: String(q) });
+    return c.ask(msgs).then(function (text) {
+      var t = String(text || "").trim();
+      return t ? t : null;
+    }).catch(function () { return null; });
+  }
   function answerChat(q) {
     var low = q.toLowerCase().trim();
     var n = threadLog.filter(function (m) { return m.role === "user"; }).length;
-    if (/^(hi|hello|hey|good (morning|afternoon|evening)|how are you|how'?s it going|what'?s up|sup)\b/.test(low)) return chatGreeting();
+    if (isGreetingOnly(q) || /^(how are you|how'?s it going|what'?s up|sup)\b/.test(low)) return chatGreeting();
     if (/joke/.test(low)) {
       var joke = JOKES[n % JOKES.length];
       return { html: "<p>" + esc(joke) + "</p><p>Want another one, or shall we get to work on something?</p>" };
@@ -1307,10 +1426,24 @@
       return { html: "<p>Something I can tell you for real: this network you are standing in holds " + (LIVE.registryCount || 66266).toLocaleString() +
         " databases, and I can search them all from this page — ask me for any subject and I will find what is there. Or ask me to build you something. What sounds good?</p>" };
     }
-    /* JAHtalk session: open conversation with memory answers here, in the AI's
-       own voice — never a package, never a question card. Falls back to the
-       generic branch when no session exists (Node harness) or the engine is
-       unavailable. */
+    /* Hosted Apex brain first (when connected): open conversation goes to the
+       frontier model, with its tools. Any failure falls back to the local
+       voice below — the chat never dies because the backend is unreachable. */
+    if (apexConfigured()) {
+      return { html: "<p>Asking the hosted Apex brain — one moment…</p>",
+        async: function (done) {
+          apexAskOpen(q).then(function (text) {
+            if (text) done({ html: "<p>" + esc(text) + "</p><p class=\"small muted\">Answered by the hosted Apex brain (Groq gpt-oss-120b via Cloudflare) — " + confidenceFor("apex") + "</p>" });
+            else done(localChatAnswer(q));
+          }).catch(function () { done(localChatAnswer(q)); });
+        } };
+    }
+    return localChatAnswer(q);
+  }
+  /* The local conversational voice (JAHtalk session, then the generic
+     branch). Used directly when no backend is connected, and as the fallback
+     whenever the hosted brain fails. */
+  function localChatAnswer(q) {
     try {
       if (SING_SESSION && typeof SING_SESSION.reply === "function") {
         var jt = SING_SESSION.reply(q);
@@ -1441,9 +1574,12 @@
   /* ---------- Signature Backend: the backend, Signature-only ----------
      Every backend piece is a Signature version — there is no public/original
      edition of the backend. Real in-browser implementations where the browser
-     can do it; hosted parts are documented API stubs labeled DESIGN CLAIM. */
+     can do it; hosted parts are documented API stubs labeled DESIGN CLAIM — except
+     the Apex chat brain (SIGBE-APEX), which is READY: code complete, waiting only
+     on the owner's Cloudflare sign-in and the Worker URL. */
   var SIG_BACKEND = [
     ["SIGBE-GATEWAY", "Signature AI Gateway", "Layer 2 · Master Intelligence", "Master Intelligence", "FUNCTIONAL", "route()", "/api/v1/ask", "The front door: every request enters here and is routed to intent, knowledge, or generation."],
+    ["SIGBE-APEX", "Signature Apex Brain (hosted chat)", "Layer 2 · Master Intelligence", "Master Intelligence", "READY", "js/apex-2.0.js + backend/worker.js", "/chat (Worker)", "Deploy-ready: the Worker proxy and the site client are written and tested. Activates when the owner signs in to Cloudflare and pastes the Worker URL in the Control Center. Runs on the Workers Free tier ($0); the $5/month plan is for the SQL mirror, not the chat."],
     ["SIGBE-ORCHESTRATOR", "Signature Master Orchestrator", "Layer 2 · Master Intelligence", "Master Intelligence", "FUNCTIONAL", "answerOrchestrate()", "/api/v1/orchestrate", "Runs the 9-stage cycle visibly and coordinates the engines."],
     ["SIGBE-AGENTS", "Signature Agent Manager", "Layer 4 · Agents and Tools", "Agent Engine", "FUNCTIONAL", "15 agent roles in-chat", "/api/v1/agents", "The 15 specialist agent roles, played visibly by the Master Intelligence in the chat."],
     ["SIGBE-DB-GATEWAY", "Signature Database Gateway", "Layer 5 · Knowledge Infrastructure", "Data Engine", "FUNCTIONAL", "fetchIndexGz() / answerFetchDb()", "/api/v1/databases/{slug}", "Live reads of any network database index, with the data-2 fallback."],
@@ -1485,17 +1621,18 @@
     if (!s) return null;
     var slug = s[0].toLowerCase().replace(/_/g, "-");
     var title = s[1] + " (Signature Backend)";
-    var real = s[4] !== "DESIGN CLAIM";
+    var real = s[4] !== "DESIGN CLAIM" && s[4] !== "READY";
+    var ready = s[4] === "READY";
     var spec = "# " + title + "\n\nSignature backend service — Signature-only (no public/original edition).\n" +
-      "Service ID: " + s[0] + " · " + s[2] + " · Engine: " + s[3] + "\nStatus: " + s[4] + (real ? "" : " — hosted part, blocked on the owner's Cloudflare decision.") + "\n\n" +
+      "Service ID: " + s[0] + " · " + s[2] + " · Engine: " + s[3] + "\nStatus: " + s[4] + (real ? "" : ready ? " — code complete; activates when the owner signs in to Cloudflare and pastes the Worker URL in the Control Center." : " — hosted part, blocked on the owner's Cloudflare decision.") + "\n\n" +
       "## What it does\n" + s[7] + "\n\n## Interface\nEndpoint: `" + s[6] + "`\n" +
-      "In-browser implementation: `" + (real ? s[5] : "none — documented stub only") + "`\n\n" +
-      "## Honest label\n" + (real ? "This service works now, in the browser, and is verified by the engine harness." : "DESIGN CLAIM — specified and documented, not running. It must never be shown as working until a hosted backend exists.") + "\n";
+      "In-browser implementation: `" + (real ? s[5] : ready ? s[5] + " (deploy-ready)" : "none — documented stub only") + "`\n\n" +
+      "## Honest label\n" + (real ? "This service works now, in the browser, and is verified by the engine harness." : ready ? "READY — code complete and tested, not live until the Worker is deployed. It must never be shown as working until then." : "DESIGN CLAIM — specified and documented, not running. It must never be shown as working until a hosted backend exists.") + "\n";
     var iface = "/* " + title + " — Signature backend interface (JAH-N).\n" +
-      "   Status: " + s[4] + ". " + (real ? "In-browser implementation: " + s[5] + "." : "Hosted implementation pending — this stub documents the exact interface the frontend will call.") + " */\n" +
+      "   Status: " + s[4] + ". " + (real ? "In-browser implementation: " + s[5] + "." : ready ? "Implementation: " + s[5] + " — deploy-ready; the Worker URL is set in the Control Center." : "Hosted implementation pending — this stub documents the exact interface the frontend will call.") + " */\n" +
       "var Signature" + s[0].replace("SIGBE-", "").split("-").map(function (w) { return w.charAt(0) + w.slice(1).toLowerCase(); }).join("") + " = {\n" +
       "  id: \"" + s[0] + "\",\n  endpoint: \"" + s[6] + "\",\n  status: \"" + s[4] + "\"\n};\n";
-    var tests = "# Tests — " + title + "\n\n" + (real ? "- Engine harness: the backing function (" + s[5] + ") is covered by test-engine.js (87 checks, all passing 2026-11-30).\n- Live check: use the service from the chat and confirm the result carries its source.\n" : "- No live test possible until the hosted backend exists.\n- Acceptance: the interface above must be implemented, then tested, before the status changes.\n");
+    var tests = "# Tests — " + title + "\n\n" + (real ? "- Engine harness: the backing function (" + s[5] + ") is covered by test-engine.js (184 checks, all passing 2026-11-30).\n- Live check: use the service from the chat and confirm the result carries its source.\n" : ready ? "- Engine harness: ApexClient storage + fallback tests pass (test-engine.js).\n- Live check: paste the Worker URL in the Control Center, test the connection, and ask the chat an open question.\n" : "- No live test possible until the hosted backend exists.\n- Acceptance: the interface above must be implemented, then tested, before the status changes.\n");
     return { slug: slug, title: title, files: [
       { name: slug + "-spec.md", text: spec, type: "text/markdown" },
       { name: slug + "-interface.js", text: iface, type: "text/javascript" },
@@ -1541,8 +1678,15 @@
     return picked.slice(0, 3);
   }
   function buildPackage(q) {
-    var slug = slugify(q.replace(/^(make|build|design|generate|create|invent|solve)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, ""));
-    var title = q.replace(/^(make|build|design|generate|create|invent)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, "").replace(/\?$/, "").trim() || q;
+    /* Spelling is normalized first, then the understood request is stripped
+       of its greeting and filler — "Hellow i said make a cup speck" becomes
+       the spec "Cup spec", never a title that echoes the typos. The record
+       keeps the normalized full request as provenance. */
+    q = normalizeSpelling(q || "");
+    var clean = q.replace(/^(hello|hi|hey|good (morning|afternoon|evening))[\s,]+/i, "")
+      .replace(/^i said\s+/i, "").replace(/^please\s+/i, "");
+    var slug = slugify(clean.replace(/^(make|build|design|generate|create|invent|solve)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, ""));
+    var title = clean.replace(/^(make|build|design|generate|create|invent)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, "").replace(/\?$/, "").trim() || clean;
     title = title.charAt(0).toUpperCase() + title.slice(1);
     var tools = pickTools(q);
     var spec = "# " + title + "\n\nSignature design study — generated by the Technology Singularity AI\n" +
@@ -1594,17 +1738,17 @@
       ] };
   }
   function answerGenerate(q) {
-    /* The eleven-step universal technology production pipeline (review §6) is
-       what the chat visibly runs for build requests; the five-step Reversed
-       Universal Allowance Algorithm runs inside step 4 (Generate). */
+    /* SIMPLE RULE: the user sees the RESULT first — one short paragraph plus
+       the finished downloads. The eleven-step production pipeline (review
+       §6) still runs — the five-step Reversed Universal Allowance Algorithm
+       inside step 4 (Generate) — but it lives behind "How it was made",
+       collapsed, not narrated on the page. One confidence line, once. */
     var pkg = buildPackage(q);
     saveProject(pkg, 1);
     currentPkg = pkg;
-    var html = "<p>Working it — here is the production pipeline running out loud, step by step, so you can see how it works:</p>" +
+    var html = "<p><b>Done — " + esc(pkg.title) + ".</b> Your finished package is ready below: spec, runnable code, database record, and a working demo page. It runs locally in your browser — no server needed.</p>" +
       stepsHtmlFor(pkg, q) +
-      "<p class=\"small muted\">Honest label: this package is real and runs locally. A hosted, always-on version of it " +
-      "would need the cloud path — that is a design claim until a backend exists, and the owner has not " +
-      "approved that step yet. What you just downloaded needs no server at all. " + confidenceFor("generated") + "</p>";
+      "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
     return { html: html, pkg: pkg };
   }
 
@@ -1628,7 +1772,7 @@
       "<li><b>Convert units</b> — <code>What is 44.26 degrees in radians?</code> — and data systems — <code>convert JAH to binary</code>.</li>" +
       "<li><b>Look things up live</b> — any named network database, e.g. <code>fetch database jahn-technological-singularity</code>, or <code>find databases about robots</code>.</li>" +
       "<li><b>Search online</b> — <code>What is the population of Tokyo?</code> (Wikipedia + Wikidata, labeled).</li>" +
-      "<li><b>Solve and build anything</b> — <code>design me a solar water purifier</code>: the eleven-step production pipeline runs out loud and hands you a finished package (spec, runnable code, record, demo).</li>" +
+      "<li><b>Solve and build anything</b> — <code>design me a solar water purifier</code>: the eleven-step production pipeline runs and hands you a finished package (spec, runnable code, record, demo). The steps are inside “How it was made”, one tap away.</li>" +
       "<li><b>Improve a design</b> — <code>improve this</code> makes a v2 and keeps v1 in project memory (<code>show my projects</code>).</li>" +
       "<li><b>Map between formats</b> — <code>map the first singularity record to CSV</code>.</li>" +
       "<li><b>Run the 9-stage cycle</b> — <code>run the 9-stage cycle for a rainwater harvester</code>.</li>" +
@@ -1638,7 +1782,7 @@
       "<li><b>Do anything, universally</b> — poems, budgets, chemistry, business plans, games, lesson plans, translations, databases, video scripts, repair guides: <code>Write a poem about the sea</code>, <code>Make me a monthly budget spreadsheet</code>, <code>What is the molar mass of water?</code>, <code>Make me a simple snake game</code>. When I cannot do something yet I say what is missing and give you the closest working version.</li></ul>" +
       "<p>Every capability, with a working try-it prompt, is on the " + link("capabilities.html", "Capabilities page") + ".</p>" +
       "<p class=\"small muted\">One honest limit: everything I do happens in your browser. A hosted AI that runs on a server " +
-      "is a design claim until a backend exists — the owner has not approved that step yet — so if something " +
+      "is a design claim until the backend is connected — the Apex backend code is ready and the only step left is the owner's Cloudflare sign-in — so if something " +
       "genuinely needs the cloud, I will say so instead of pretending.</p>";
   }
 
@@ -1650,7 +1794,7 @@
         searchDbIndex(topic, 8).then(function (dbs) {
           if (!dbs.length) {
             var gen = answerGenerate("design a database for " + topic);
-            done({ html: "<p>No database in the network index matched <b>" + esc(topic) + "</b> — so I designed one instead, as a design study:</p>" + gen.html + "<p class=\"small muted\">" + confidenceFor("generated") + "</p>", pkg: gen.pkg });
+            done({ html: "<p>No database in the network index matched <b>" + esc(topic) + "</b> — so I designed one instead, as a design study:</p>" + gen.html, pkg: gen.pkg });
             return;
           }
           var out = "<p><b>" + dbs.length + " databases</b> in the network index match <b>" + esc(topic) + "</b>:</p>";
@@ -1806,19 +1950,19 @@
       calcHtml +
       "<p><b>2 · How it works, in plain words.</b> " + esc(explain) + "</p>" +
       geoSvg +
-      stepsHtmlFor(pkg, q) +
-      evidenceLine([modeNote("deterministic", detNote), modeNote("geometric", "diagram drawn from the design"), modeNote("probabilistic", "explanation in plain words")]) +
-      "<p class=\"small muted\">" + brierLine(0.8, true, "the headline number before I checked it") + " " + confidenceFor("generated") + "</p>";
+      stepsHtmlFor(pkg, q, evidenceLine([modeNote("deterministic", detNote), modeNote("geometric", "diagram drawn from the design"), modeNote("probabilistic", "explanation in plain words")]) +
+        "<p class=\"small muted\">" + brierLine(0.8, true, "the headline number before I checked it") + "</p>") +
+      "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
     return { html: out, pkg: pkg };
   }
   /* How it works — the modes, named plainly, ONLY when the user asks. */
   function answerModes(q) {
     return "<p><b>How I think — three ways, one conversation.</b> You asked, so here is the machinery, plainly. In normal chat I never lead with this — I just answer.</p>" +
       "<ul><li><b>Exact — deterministic.</b> Maths, rules, and Signature conversions are computed, never guessed: the in-browser calculator, the Signature figures recomputed live from their coordinates, the conversion chain, and the five-step algorithm. When an answer must be right, this is the part that makes it right.</li>" +
-      "<li><b>Judgment — probabilistic.</b> Conversation, open questions, opinions, and ideas run on language engines — JAHtalk, SupremeConv, and GuideConv here in your browser, and the hosted Apex model once a backend exists. Every judgment carries a scored confidence, and an opinion is always labeled an opinion, never a fact.</li>" +
+      "<li><b>Judgment — probabilistic.</b> Conversation, open questions, opinions, and ideas run on language engines — JAHtalk, SupremeConv, and GuideConv here in your browser, and the hosted Apex model once the backend is connected (its code is ready — Control Center → Hosted backend). Every judgment carries a scored confidence, and an opinion is always labeled an opinion, never a fact.</li>" +
       "<li><b>Spatial — geometric.</b> The Signature geometry, diagrams, charts, and spatial relationships are a reasoning mode of their own: a figure is proved from its coordinates, drawn, and converted into an identity record — not just pictured.</li></ul>" +
       "<p><b>How they combine:</b> a judgment gets an exact check; a maths result gets a geometric proof; a design gets all three. Each part of an answer names which way of thinking produced it, in the small “how I got this” line under the answer — so you can verify it instead of taking my word for it.</p>" +
-      "<p class=\"small muted\">Honest label: everything above runs in your browser today. A hosted model, server execution, and the full Apex brain are design claims until a backend exists — the owner has not approved that step yet.</p>";
+      "<p class=\"small muted\">Honest label: everything above runs in your browser today. A hosted model, server execution, and the full Apex brain are design claims until the backend is connected — the Apex code is ready, and the only step left is the owner's Cloudflare sign-in and the Worker URL (Control Center → Hosted backend).</p>";
   }
   /* "Are you conscious / real / just a script?" — GuideConv's honest test
      bucket when the vendored engine is loaded, else the same honest answer
@@ -2309,6 +2453,11 @@
   }
 
   function route(q) {
+    /* Spelling is normalized for understanding: "Hellow i said make a cup
+       speck" is understood as "Hello i said make a cup spec" — and the
+       greeting check below only fires when the message IS a greeting, so
+       the build request still reaches the builder. */
+    q = normalizeSpelling(q || "");
     var low = q.toLowerCase();
     /* Security first: refused plainly, never silently. */
     var denied = isDisallowed(q);
@@ -2317,7 +2466,7 @@
        what was just discussed. */
     if (/tell me more|go deeper|more detail|more about (it|that|this)/i.test(low)) return followUpMore();
     if (/^(the )?(first|second|third|fourth|fifth)( one| item)?\b/i.test(low)) return followUpOrdinal(q);
-    if (/^(hi|hello|hey)\b/.test(low) || /^(good (morning|afternoon|evening))\b/.test(low)) return chatGreeting();
+    if (isGreetingOnly(q)) return chatGreeting();
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
     /* How it works — the three modes, named only when asked. */
     if (/how do you (think|reason)|your (reasoning )?modes|three modes|how did you (get|figure|work) (that|this|it) out|explain your (thinking|reasoning)/.test(low)) return { html: answerModes(q) };
@@ -2502,6 +2651,9 @@
     return div;
   }
   function addMsg(role, html, pkg, items, noScroll) {
+    /* SIMPLE RULE backstop: no answer ever renders the same confidence
+       sentence twice — the first stays, later ones go. */
+    if (role === "ai") html = dedupeConfidence(html);
     var div = renderMsg(role, html, pkg, items);
     threadLog.push({ role: role, html: html, pkg: pkg || null, items: items || null });
     if (threadLog.length > MAX_STORED) threadLog = threadLog.slice(-MAX_STORED);
@@ -2570,7 +2722,7 @@
         (LIVE.registryCount || 66266).toLocaleString() + " databases in the network index and " +
         (LIVE.dictWords || 102224).toLocaleString() + " words in the dictionary, and I remember this conversation — " +
         "ask me to calculate something, look something up live, convert something, solve and build anything, or just talk.</p>" +
-        "<p class=\"small muted\">Honest note: I run locally in this page. Hosted execution is a design claim until a backend exists.</p>", null, null, true);
+        "<p class=\"small muted\">Honest note: I run locally in this page. The hosted Apex brain is not connected yet — its code is ready, and the only step left is the Cloudflare sign-in (Control Center → Hosted backend).</p>", null, null, true);
     }
     /* Try-it prompts from the Capabilities page: index.html#ask=<question> */
     var m = /^#ask=(.+)$/.exec(location.hash || "");
@@ -2601,7 +2753,8 @@
      The centerpiece: the 15 systems as one operational core, in-browser.
      initCoreStatus() renders the live status table on control.html (#core-status).
      Statuses are real: each row is checked from the code running in this page,
-     and hosted-backend pieces are labeled design claims, never "live". */
+     and hosted-backend pieces are labeled design claims, never "live" — except the
+     Apex brain, which is READY (code complete, waiting on sign-in). */
   var CORE_SYSTEMS = [
     ["Master Intelligence Engine", "route() + knowledge retrieval + fallback chain", "live", "Coordinates every request: intent, knowledge, generation."],
     ["JAH Network Connector", "fetchJSON / fetchIndexGz / loadLive", "live", "Live fetches to mathdata, the pair indexes, and db pages."],
@@ -2709,6 +2862,8 @@
     routeModes: routeModes, isGeometricQuestion: isGeometricQuestion, isCombinedTask: isCombinedTask,
     answerGeometric: answerGeometric, answerCombined: answerCombined, answerModes: answerModes,
     answerTest: answerTest, brier: brier, evidenceLine: evidenceLine, MODES: MODES,
+    apexConfigured: apexConfigured, apexStatusText: apexStatusText, apexAskOpen: apexAskOpen,
+    localChatAnswer: localChatAnswer,
     SING_PROFILE: SING_PROFILE,
     setJAHtalkSession: function (s) { SING_SESSION = s || null; },
     getJAHtalkSession: function () { return SING_SESSION; },
@@ -2718,6 +2873,9 @@
     answerPipeline: answerPipeline,
     backendService: backendService, buildBackendPackage: buildBackendPackage, loadProjects: loadProjects,
     mapRecord: mapRecord, selfCheckPy: selfCheckPy, confidenceFor: confidenceFor,
+    normalizeSpelling: normalizeSpelling, dedupeConfidence: dedupeConfidence,
+    howMadeHtml: howMadeHtml, isGreetingOnly: isGreetingOnly,
+    stepsInnerHtml: stepsInnerHtml, downloadsHtmlFor: downloadsHtmlFor,
     isDisallowed: isDisallowed, extractTopic: extractTopic,
     fetchDictWord: fetchDictWord, fetchWikiSummary: fetchWikiSummary, fetchCapital: fetchCapital,
     fetchDbIndex: fetchDbIndex, searchDbIndex: searchDbIndex, fetchBizarre: fetchBizarre, searchBizarre: searchBizarre,

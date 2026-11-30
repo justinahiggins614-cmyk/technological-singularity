@@ -42,7 +42,10 @@ dot (4.54, 4.96), arc start (1.78, 7.48), SHA-256 89ef179b704e5f3f9705c97855355b
 ## Honest label
 
 Local in-browser generation is real. Hosted execution and live deployment are design claims
-until a backend exists.
+until the backend is connected — the Apex backend code is ready (backend/worker.js +
+js/apex-2.0.js), and the only step left is the owner's Cloudflare sign-in and the Worker
+URL, set in the Control Center. The chat backend runs on the free tier ($0); the $5/month
+is for the SQL mirror, not the chat.
 
 ## Source foundation
 

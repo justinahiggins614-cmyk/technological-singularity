@@ -54,13 +54,38 @@
       <table>
         <tr><th>Engine</th><th>Status</th><th>What it does here</th></tr>
         <tr><td>Chat — Singularity AI</td><td><span class="stamp">Live, in-browser</span></td><td>Calculates, looks up, converts, generates. <a href="index.html">Open the chat →</a></td></tr>
-        <tr><td>Calculator</td><td><span class="stamp">Live, in-browser</span></td><td>Real expression evaluator (see the chat). 148/148 engine tests pass.</td></tr>
+        <tr><td>Calculator</td><td><span class="stamp">Live, in-browser</span></td><td>Real expression evaluator (see the chat). 184/184 engine tests pass (2026-11-30).</td></tr>
         <tr><td>Conversion engine</td><td><span class="stamp">Live, in-browser</span></td><td>32 conversion records; binary/hex/octal/Morse/Base64 worked live. <a href="conversion.html">Open →</a></td></tr>
         <tr><td>Reversed Universal Allowance Algorithm</td><td><span class="stamp">Live, in-browser</span></td><td>Five steps, worked visibly, producing downloadable packages.</td></tr>
         <tr><td>Universal Mapping Engine</td><td><span class="stamp">Live, in-browser</span></td><td>Maps requests to Signature records, products, and generators.</td></tr>
         <tr><td>Boundless Ecosystem Generator</td><td><span class="stamp">Live, in-browser</span></td><td>Generates new packages from any request; the network's boundless generators are linked live. <a href="products.html">Open →</a></td></tr>
-        <tr><td>Hosted AI / cloud execution</td><td><span class="stamp" style="border-color:var(--gold);color:var(--gold)">Design claim — pending owner decision</span></td><td>No backend exists yet. Cloudflare sign-in and $5/month are the owner's decision, still pending. This site promises nothing hosted.</td></tr>
+        <tr><td>Hosted AI / cloud execution</td><td><span class="stamp" style="border-color:var(--gold);color:var(--gold)">Ready — waiting on Cloudflare sign-in</span></td><td>Backend code ready (Worker + client written and tested). The owner signs in to Cloudflare and pastes the Worker URL in the section below. Chat backend runs on the free tier ($0); the $5/month is for the SQL mirror, not the chat. This site promises nothing hosted until it is connected.</td></tr>
       </table>
+
+      <h2>Hosted backend — Apex</h2>
+      <p><b>Status: <span id="apex-status">Backend code ready — waiting on Cloudflare sign-in.</span></b></p>
+      <p>The hosted Apex brain is the frontier-model half of this AI: a real Groq model (gpt-oss-120b) answering
+      through a Cloudflare Worker proxy. The Worker code (<code>backend/worker.js</code>) and this site's client
+      (<code>js/apex-2.0.js</code>) are written and tested. Nothing hosted runs until the steps below are done.
+      <b>Cost: $0.</b> The chat backend runs on Cloudflare Workers Free (100,000 requests/day) — the $5/month
+      Workers Paid plan is for the SQL mirror (D1), not the chat. The binding limit is Groq's own free key:
+      1,000 chats/day. Full steps: <a href="backend/DEPLOY.md">backend/DEPLOY.md</a>.</p>
+      <ol>
+        <li>The owner signs in to Cloudflare himself, in his own account (free, no card needed).</li>
+        <li>Create a Worker, paste in <code>backend/worker.js</code>, deploy, copy the Worker URL.</li>
+        <li>Get a free Groq key himself (console.groq.com) — never in chat, never in source.</li>
+        <li>Set the encrypted Worker secrets <code>GROQ_KEY</code> and <code>SITE_TOKEN</code>.</li>
+        <li>Paste the Worker URL + site token below, save, and test the connection.</li>
+      </ol>
+      <form id="apex-form">
+        <p><label>Worker URL<br><input id="apex-url" type="url" placeholder="https://singularity-apex.&lt;name&gt;.workers.dev" style="width:100%"></label></p>
+        <p><label>Site token (must match the Worker's SITE_TOKEN secret)<br><input id="apex-token" type="text" autocomplete="off" style="width:100%"></label></p>
+        <p><button class="btn" type="submit">Save backend settings</button>
+        <button class="btn ghost" type="button" id="apex-test">Test connection</button>
+        <button class="btn ghost" type="button" id="apex-clear">Disconnect</button></p>
+        <p id="apex-msg" class="small muted"></p>
+      </form>
+      <p class="small muted">The Worker URL and site token are stored only in this browser (localStorage). No key is ever stored here — the Groq key lives only as an encrypted secret on the Worker. When no URL is saved, the chat runs entirely in the browser, exactly as before. When a URL is saved, open questions try the Apex brain first and fall back to the local engines if it is unreachable.</p>
 
       <h2>Databases</h2>
       <table>
@@ -107,6 +132,7 @@
     <footer class="site">The Technological Singularity · By Anonymous of Peace · Signature-stamped · Part of THE JAH NETWORK.</footer>
   </div>
 </div>
+<script src="js/apex-2.0.js"></script>
 <script src="js/singularity.js"></script>
 <script>
 (function () {
@@ -134,6 +160,57 @@
       document.getElementById("st-" + c[2]).innerHTML = "<b style=\"color:var(--gold)\">○ Unreachable</b> — check your connection, or the service is not published yet";
     });
   });
+
+  /* Hosted Apex backend settings: Worker URL + site token, stored only in
+     this browser. Test does a plain GET — the Worker answers
+     {"error":"Signature Apex proxy — POST /chat"} when deployed. */
+  var apexMsg = document.getElementById("apex-msg");
+  var apexStatus = document.getElementById("apex-status");
+  function apexRefresh() {
+    if (!window.ApexClient) return;
+    var u = window.ApexClient.backend();
+    var urlInput = document.getElementById("apex-url");
+    var tokInput = document.getElementById("apex-token");
+    if (urlInput && !urlInput.value) urlInput.value = u;
+    if (tokInput && !tokInput.value) {
+      try { tokInput.value = localStorage.getItem(window.ApexClient.TOKEN_KEY) || ""; } catch (e) {}
+    }
+    if (apexStatus) apexStatus.textContent = window.ApexClient.useBackend()
+      ? "Connected — Worker URL set (" + u + "). Open questions go to the Apex brain first."
+      : "Backend code ready — waiting on Cloudflare sign-in.";
+  }
+  var apexForm = document.getElementById("apex-form");
+  if (apexForm) apexForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!window.ApexClient) { apexMsg.textContent = "Apex client not loaded — reload the page."; return; }
+    var u = document.getElementById("apex-url").value.trim();
+    var t = document.getElementById("apex-token").value.trim();
+    if (!u) { apexMsg.textContent = "Paste the Worker URL first."; return; }
+    window.ApexClient.setBackend(u, t);
+    apexMsg.textContent = "Saved in this browser. Test the connection to confirm the Worker is answering.";
+    apexRefresh();
+  });
+  var apexTest = document.getElementById("apex-test");
+  if (apexTest) apexTest.addEventListener("click", function () {
+    if (!window.ApexClient) { apexMsg.textContent = "Apex client not loaded — reload the page."; return; }
+    apexMsg.textContent = "Testing…";
+    window.ApexClient.testBackend().then(function (r) {
+      apexMsg.textContent = r.ok
+        ? "Connected — the Worker is deployed and answering. Open the chat and ask an open question to verify answers come through Apex."
+        : "Not connected (" + r.reason + "). Check the Worker URL, that the Worker is deployed, and that the site token matches the Worker's SITE_TOKEN secret.";
+      apexRefresh();
+    });
+  });
+  var apexClear = document.getElementById("apex-clear");
+  if (apexClear) apexClear.addEventListener("click", function () {
+    if (!window.ApexClient) return;
+    window.ApexClient.clearBackend();
+    document.getElementById("apex-url").value = "";
+    document.getElementById("apex-token").value = "";
+    apexMsg.textContent = "Disconnected. The chat runs entirely in the browser again.";
+    apexRefresh();
+  });
+  apexRefresh();
 })();
 </script>
 </body>

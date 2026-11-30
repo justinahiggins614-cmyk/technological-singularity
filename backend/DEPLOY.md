@@ -1,0 +1,90 @@
+# Deploying the Singularity backend (Apex) — exact steps
+
+Status: **code ready, not live.** The Worker proxy (`worker.js`) and this
+site's client (`js/apex-2.0.js`) are written and tested. Nothing hosted runs
+until the steps below are done. No key is baked anywhere: the Groq key lives
+only as an encrypted Worker secret.
+
+## The verdict, plainly
+
+- **The chat backend costs $0.** It runs on **Cloudflare Workers Free**:
+  100,000 requests/day, 10 ms CPU per request — and waiting on the Groq
+  API does **not** count toward CPU time (Cloudflare Workers limits docs,
+  read 2026-11-30: https://developers.cloudflare.com/workers/platform/limits/).
+  The proxy makes exactly 1 fetch per chat request (limit: 50), parses a
+  few KB of JSON (far under 10 ms CPU), and uses no KV, no D1, no Durable
+  Objects. The only hard cap is 100,000 requests/day for the whole account.
+- **The binding limit is Groq's own free key**, not Cloudflare:
+  `openai/gpt-oss-120b` (the Worker's default model) allows 30 requests/min,
+  **1,000 requests/day**, 8,000 tokens/min, 200,000 tokens/day, free, no
+  credit card (Groq rate-limits docs, as reported November 2026:
+  https://console.groq.com/docs/rate-limits). Past that the API answers 429
+  until the window resets; nothing is billed. If the site ever outgrows it,
+  Groq's Developer plan is pay-per-token ($0.15 / $0.60 per 1M tokens for
+  gpt-oss-120b) — that is a Groq decision, not a Cloudflare one.
+- **The $5/month Workers Paid plan is NOT needed for this chat backend.**
+  It is needed for the **SQL mirror (D1)**: D1 Free caps at 5 GB storage
+  total, 500 MB per database, 5M rows read/day, 100K rows written/day, 10
+  databases (Cloudflare D1 pricing, read 2026-11-30:
+  https://developers.cloudflare.com/d1/platform/pricing/). The 12.4M-record
+  mirror exceeds the storage and per-database caps, so the mirror needs Paid
+  ($5/mo: 25B rows read/month, 50M rows written/month, 5 GB included then
+  $0.75/GB-month, 10 GB max database). Chat first, mirror later — the two
+  are separate decisions.
+
+## Remaining steps, in order
+
+1. **He signs in to Cloudflare himself, in his own account.**
+   https://dash.cloudflare.com/sign-up (free account, his email). Nobody
+   else signs in for him; no password or card is shared in chat. No card
+   is needed at all for the free tier.
+2. **Create the Worker.** Workers & Pages → Create → Create Worker → name
+   it e.g. `singularity-apex` → replace the worker code with the whole
+   contents of `backend/worker.js` in this repo → Deploy. Copy the Worker
+   URL: `https://singularity-apex.<his-name>.workers.dev`.
+3. **Get a free Groq key himself.** https://console.groq.com → sign up
+   (free, no card) → API Keys → Create key. This is the ONLY key in the
+   whole setup, and it never goes in chat, in a file, or in page source.
+4. **Set the two encrypted secrets on the Worker.** In the Worker dashboard:
+   Settings → Variables → Add variable, tick **Encrypt** on each:
+   - `GROQ_KEY` = the Groq key from step 3
+   - `SITE_TOKEN` = any random string he invents (e.g. 20 random letters)
+   Then Deploy again so the secrets take effect.
+5. **Paste the Worker URL into this site.** Open the Singularity site →
+   Master Control Center → **Hosted backend — Apex** → paste the Worker URL
+   from step 2 and the same SITE_TOKEN from step 4 → Save → **Test
+   connection**. The test does a plain GET: the Worker answers
+   `{"error":"Signature Apex proxy — POST /chat"}` when it is deployed and
+   answering. No Groq call is spent on the test.
+6. **Verify live chat answers through Apex.** Ask the chat an open question
+   ("What do you think about space travel?"). The answer carries the line
+   "Answered by the hosted Apex brain (Groq gpt-oss-120b via Cloudflare)".
+   If the backend is unreachable or errors, the chat falls back to the local
+   engines (JAHtalk) and says so — it never dies and never fakes an answer.
+
+## How the flip works (already wired)
+
+- `js/apex-2.0.js` (this repo) is the client. It reads the Worker URL from
+  this browser's localStorage (`sig_apex_backend` / `sig_apex_site_token`).
+- When no URL is set, `useBackend()` is false and the chat runs entirely
+  in the browser, exactly as before — nothing changes for users.
+- When a URL is set, open-ended chat questions try Apex **first** (up to 8
+  tool rounds: dictionary, calculator, Wikipedia, network routing); any
+  failure falls back to the local JAHtalk voice, and the answer says which
+  path answered it. Deterministic work (calculation, lookup, conversion,
+  generation) never leaves the browser — it is exact here, and stays here.
+- The Worker rate-limits per IP (20 requests/minute) so one abuser cannot
+  burn the Groq allowance; the Worker CORS allowlist defaults to this
+  site's origin only.
+
+## If it stops working
+
+- "Backend refused the request" → the SITE_TOKEN in the Control Center does
+  not match the Worker's SITE_TOKEN secret. Re-paste it.
+- "The backend has no key configured yet" → GROQ_KEY is missing in the
+  Worker settings. Add it (encrypted) and redeploy.
+- "Groq rate limit hit" → the free Groq key hit 1,000 requests/day. Wait
+  for the reset, or move to Groq Developer (pay-per-token).
+- Cloudflare Error 1027 → the account passed 100,000 Worker requests in a
+  day. It resets at midnight UTC; Workers Paid ($5/mo, 10M requests/month)
+  removes the cap.

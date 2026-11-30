@@ -1,0 +1,308 @@
+/* The Technological Singularity — Apex hosted brain client (js/apex-2.0.js).
+   The client half of the hosted backend. The server half is backend/worker.js
+   (a Cloudflare Worker proxy). Together they are the Apex brain: a real
+   frontier model (Groq gpt-oss-120b) answering through the Worker, with the
+   Groq key held ONLY as an encrypted Worker secret — never in this file,
+   never in page source, never in git, never in the browser.
+   NOT LIVE until the owner signs in to Cloudflare, deploys backend/worker.js,
+   and pastes the Worker URL into the Control Center (see backend/DEPLOY.md).
+   Until then useBackend() is false and the chat runs entirely in the browser
+   on JAHtalk / SupremeConv / GuideConv, exactly as before.
+   The backend URL + site token are stored ONLY in this browser's localStorage
+   (keys sig_apex_backend / sig_apex_site_token — the same keys the-ai's
+   ApexAI client uses, so the two are interchangeable).
+   Cost: the chat backend runs on Cloudflare Workers FREE ($0): 100,000
+   requests/day, 10 ms CPU per request — and waiting on the Groq API does
+   NOT count toward CPU time (Cloudflare docs, limits page, read 2026-11-30).
+   The binding limit is Groq's own free key: gpt-oss-120b, 30 req/min,
+   1,000 req/day, 8,000 tokens/min, 200,000 tokens/day. The $5/month
+   Workers Paid plan is NOT needed for this chat backend — it is for the
+   SQL mirror (D1), whose 12.4M records exceed D1 Free (5 GB total,
+   500 MB per database). By Anonymous of Peace. */
+(function () {
+  "use strict";
+
+  var BASE = "https://justinahiggins614-cmyk.github.io";
+  var BACKEND_KEY = "sig_apex_backend";
+  var TOKEN_KEY = "sig_apex_site_token";
+  var TIMEOUT_MS = 25000;
+  var MAX_ROUNDS = 8;
+
+  function store() {
+    try { return (typeof localStorage !== "undefined") ? localStorage : null; } catch (e) { return null; }
+  }
+  function backend() {
+    var s = store();
+    try { return ((s && s.getItem(BACKEND_KEY)) || "").trim(); } catch (e) { return ""; }
+  }
+  function siteToken() {
+    var s = store();
+    try { return ((s && s.getItem(TOKEN_KEY)) || "").trim(); } catch (e) { return ""; }
+  }
+  function useBackend() { return backend().length > 8; }
+  function setBackend(u, t) {
+    var s = store();
+    if (!s) return false;
+    try {
+      s.setItem(BACKEND_KEY, String(u || "").trim());
+      s.setItem(TOKEN_KEY, String(t || "").trim());
+      return true;
+    } catch (e) { return false; }
+  }
+  function clearBackend() {
+    var s = store();
+    if (!s) return;
+    try { s.removeItem(BACKEND_KEY); s.removeItem(TOKEN_KEY); } catch (e) {}
+  }
+
+  function sysPrompt() {
+    return "You are the Technology Singularity AI — a personally-made intelligence of the JAH Network, built on Signature Math, by Anonymous of Peace. " +
+      "You answer in natural, direct sentences, never padded. " +
+      "TOOLS — use them proactively, never guess what a tool can answer: " +
+      "define_word (the network's live Signature Dictionary — every word lookup goes here), " +
+      "calculate (ALL math — never do arithmetic yourself), " +
+      "wikipedia (live web knowledge: people, places, history, science), " +
+      "route_site (pointing the user at the 39-site JAH Network). " +
+      "You may chain tool calls to fully answer. After tool results arrive, synthesize a clean final answer — quote the facts you found, keep it tight. " +
+      "If tools fail, say so plainly and answer from what you know, labeled as such. " +
+      "Never invent a fact, a source, or a citation. Opinions are labeled as opinions. " +
+      "Never claim to be Muse, ChatGPT, Gemini, Claude, Grok, or any other company's model. " +
+      "Everything here is free forever; nothing here costs the user money.";
+  }
+
+  var TOOLS = [
+    { type: "function", "function": { name: "define_word",
+      description: "Look up a word in the live Signature Dictionary. Use for define/meaning/spelling questions.",
+      parameters: { type: "object", properties: { word: { type: "string", description: "The word to define" } }, required: ["word"] } } },
+    { type: "function", "function": { name: "calculate",
+      description: "Safely evaluate a math expression (supports + - * / % ^ parentheses).",
+      parameters: { type: "object", properties: { expr: { type: "string", description: "Math expression, e.g. 12*8+3" } }, required: ["expr"] } } },
+    { type: "function", "function": { name: "wikipedia",
+      description: "Get a Wikipedia summary for web knowledge (people, places, history, science).",
+      parameters: { type: "object", properties: { title: { type: "string", description: "Article title to look up" } }, required: ["title"] } } },
+    { type: "function", "function": { name: "route_site",
+      description: "Point the user at a JAH Network site (dictionary, wiki, calculator, patents, specs, music, llama, etc).",
+      parameters: { type: "object", properties: { topic: { type: "string", description: "What the user wants: e.g. patents, music, wiki, math" } }, required: ["topic"] } } }
+  ];
+
+  /* The 39 network sites, for route_site. The live directory is the fallback. */
+  var SITES = [
+    ["math", "Signature Math", "/signature-math/"], ["calcul", "Signature Calculator", "/jah-calculator/"],
+    ["dictionary", "The Signature Dictionary", "/jah-dictionary/"], ["word", "The Signature Dictionary", "/jah-dictionary/"],
+    ["wiki", "JAH Wiki", "/jah-wiki/"], ["leak", "JAH-N Wiki Leaks", "/jah-n-wiki-leaks/"],
+    ["llama", "Signature Llama", "/signature-llama/"], ["phone", "The Signature AI Phone Book", "/jah-ai-models/"],
+    ["patent", "Globally Rejustered Patent Catalog", "/cyber-patent-catalog/"],
+    ["spec", "Signature Spec Catalog", "/signature-one-archive/"],
+    ["computer", "The Signature PC System Depository", "/jah-computer-systems/"],
+    ["book", "The Signature Book Depository", "/signature-books/"],
+    ["comic", "The Signature Comic Store", "/signature-comics/"],
+    ["news", "The Signature Global Newspaper Archive", "/signature-newspapers/"],
+    ["mix", "The Signature AI Mix and Match Generator", "/signature-backend/"],
+    ["generator", "The Signature Boundless Generator Archive", "/signature-boundless-generators/"],
+    ["mixlab", "The Signature AI Mix Lab", "/signature-ai-mixlab/"],
+    ["olympic", "AI Olympics", "/signature-ai-olypics/"],
+    ["chip", "The Signature Computer Chip Maker and Archive", "/signature-chip-maker/"],
+    ["app", "The Signature App Archive", "/signature-app-archive/"],
+    ["robot", "The Signature AI to Robot Matcher", "/signature-ai-robot-matcher/"],
+    ["experiment", "The Signature Experiment Solver", "/signature-experiment-solver/"],
+    ["pixel", "Signature AI Pixel", "/signature-ai-image-video-maker/"],
+    ["music", "Signature Music Studio", "/signature-ai-song-maker/"],
+    ["song", "Signature Music Studio", "/signature-ai-song-maker/"],
+    ["fix", "The Signature Mr Fix-It", "/signature-fixit/"],
+    ["univers", "Signature University", "/signature-university/"],
+    ["earth", "Signature Earth", "/signature-earth/"],
+    ["flight", "The Signature Flight School", "/signature-flight-school/"],
+    ["game", "The Signature Game Store", "/signature-game-store/"],
+    ["website", "Signature Website Creator", "/signature-website-creator/"],
+    ["antivirus", "The Signature Antivirus", "/signature-antivirus/"],
+    ["updat", "The Signature OS Updater", "/signature-os-updater/"],
+    ["space", "Signature Space Mapping", "/signature-space-mapping/"],
+    ["cook", "The Signature Cookbook", "/signature-cookbook/"],
+    ["spell", "The Signature Spell Check", "/signature-spell-check/"],
+    ["grid", "The Signature Image Grid and Measure", "/signature-image-grid-measure/"],
+    ["mall", "The Signature Cyber Mega-Mall", "/signature-cyber-mega-mall/"],
+    ["3d", "The Signature 3D Print Mega Mall", "/signature-3d-print/"],
+    ["singularity", "The Technological Singularity", "/technological-singularity/"]
+  ];
+
+  function safeCalc(expr) {
+    try {
+      var e = String(expr || "").replace(/\^/g, "**");
+      if (!/^[\d\s+\-*/().%*]+$/.test(e) || !/\d/.test(e)) return "not a valid math expression";
+      var v = Function('"use strict";return (' + e + ")")();
+      return (typeof v === "number" && isFinite(v)) ? String(v) : "could not calculate";
+    } catch (err) { return "could not calculate"; }
+  }
+
+  function engine() {
+    try {
+      if (typeof window !== "undefined" && window.SingularityAI) return window.SingularityAI;
+    } catch (e) {}
+    return null;
+  }
+
+  function dictLookup(word) {
+    var eng = engine();
+    if (eng && eng.fetchDictWord) {
+      return eng.fetchDictWord(word).then(function (r) {
+        if (!r) return "Not found in the Signature Dictionary: " + word;
+        return r.word + (r.pos ? " (" + r.pos + ")" : "") + ": " + (r.def || "on file") + " [" + r.id + "]";
+      });
+    }
+    var w = String(word || "").toLowerCase().replace(/[^a-z'-]/g, "");
+    if (!w) return Promise.resolve("Not found in the Signature Dictionary: " + word);
+    return fetch(BASE + "/jah-dictionary/data/lexical/shard-" + w.charAt(0) + ".json")
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (rows) {
+        for (var i = 0; i < rows.length; i++) {
+          if (String(rows[i][0]).toLowerCase() === w)
+            return rows[i][0] + (rows[i][1] ? " (" + rows[i][1] + ")" : "") + ": " + (rows[i][3] || "on file") + " [" + rows[i][4] + "]";
+        }
+        return "Not found in the Signature Dictionary: " + word;
+      })
+      .catch(function () { return "Dictionary lookup failed for: " + word; });
+  }
+
+  function wikiLookup(title) {
+    var eng = engine();
+    if (eng && eng.fetchWikiSummary) {
+      return eng.fetchWikiSummary(title).then(function (w) {
+        if (!w) return "Wikipedia lookup failed for: " + title;
+        return w.title + ": " + w.extract;
+      });
+    }
+    var t = encodeURIComponent(String(title || "").trim().replace(/\s+/g, "_"));
+    if (!t) return Promise.resolve("Wikipedia lookup failed for: " + title);
+    return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + t)
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { return (j.title ? j.title + ": " : "") + (j.extract || "no summary"); })
+      .catch(function () { return "Wikipedia lookup failed for: " + title; });
+  }
+
+  function routeSite(topic) {
+    var t = String(topic || "").toLowerCase();
+    for (var i = 0; i < SITES.length; i++) {
+      if (t.indexOf(SITES[i][0]) >= 0) return Promise.resolve(SITES[i][1] + ": " + BASE + SITES[i][2]);
+    }
+    return Promise.resolve("JAH Network directory: " + BASE + "/jah-databases/all-websites.html");
+  }
+
+  function runTool(name, args) {
+    args = args || {};
+    if (name === "define_word") return dictLookup(args.word);
+    if (name === "calculate") {
+      var eng = engine();
+      if (eng && eng.evaluate) {
+        try { return Promise.resolve(String(eng.evaluate(String(args.expr || "")))); } catch (e) { return Promise.resolve(safeCalc(args.expr)); }
+      }
+      return Promise.resolve(safeCalc(args.expr));
+    }
+    if (name === "wikipedia") return wikiLookup(args.title);
+    if (name === "route_site") return routeSite(args.topic);
+    return Promise.resolve("unknown tool: " + name);
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error("timeout")); }, ms);
+      })
+    ]);
+  }
+
+  function postChat(messages) {
+    var url = backend().replace(/\/$/, "") + "/chat";
+    var body = JSON.stringify({ messages: messages, tools: TOOLS, model: "auto" });
+    return withTimeout(fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Site-Token": siteToken() },
+      body: body
+    }), TIMEOUT_MS).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok || (d && d.error)) throw new Error((d && d.error) || ("api" + r.status));
+        return d;
+      }, function () { throw new Error("api" + r.status); });
+    }, function () { throw new Error("netfail"); });
+  }
+
+  /* Ask the hosted brain. messages: [{role, content}] (system prompt is
+     added here). Returns a Promise of the answer text. Rejects on any
+     failure — the caller falls back to the local engines. */
+  function ask(messages) {
+    if (!useBackend()) return Promise.reject(new Error("no_backend"));
+    var msgs = [{ role: "system", content: sysPrompt() }].concat((messages || []).slice(-20));
+    var rounds = 0;
+    function call(ms) {
+      return postChat(ms).then(function (data) {
+        var msg = data && data.choices && data.choices[0] && data.choices[0].message;
+        if (!msg) throw new Error("bad_reply");
+        if (msg.tool_calls && msg.tool_calls.length && rounds < MAX_ROUNDS) {
+          rounds++;
+          ms.push(msg);
+          var chain = Promise.resolve();
+          msg.tool_calls.forEach(function (tc) {
+            chain = chain.then(function () {
+              var a = {};
+              try { a = JSON.parse((tc["function"] && tc["function"].arguments) || "{}"); } catch (e) {}
+              return runTool(tc["function"].name, a).then(function (out) {
+                ms.push({ role: "tool", tool_call_id: tc.id, content: String(out).slice(0, 2000) });
+              });
+            });
+          });
+          return chain.then(function () { return call(ms); });
+        }
+        return msg.content || "(no answer)";
+      });
+    }
+    return call(msgs);
+  }
+
+  /* Is the Worker URL set AND reachable? GET the Worker root: the proxy
+     answers 200 with {"error":"Signature Apex proxy — POST /chat"} for any
+     non-POST request, which proves the Worker is deployed and answering.
+     Resolves {ok:true} or {ok:false, reason}. Never throws. */
+  function testBackend() {
+    if (!useBackend()) return Promise.resolve({ ok: false, reason: "no_backend" });
+    return withTimeout(fetch(backend().replace(/\/$/, ""), { method: "GET" }), TIMEOUT_MS)
+      .then(function (r) {
+        if (!r.ok) return { ok: false, reason: "http" + r.status };
+        return r.text().then(function (t) {
+          return (t && t.indexOf("Signature Apex proxy") >= 0)
+            ? { ok: true }
+            : { ok: false, reason: "not-apex" };
+        });
+      })
+      .catch(function () { return { ok: false, reason: "netfail" }; });
+  }
+
+  function errText(e) {
+    var m = (e && e.message) || "";
+    if (m === "no_backend") return "No backend is connected yet — the owner signs in to Cloudflare and pastes the Worker URL in the Control Center.";
+    if (m === "timeout") return "The hosted brain took too long to answer — the local engines answered instead.";
+    if (m === "badkey") return "The backend key was rejected by Groq. The owner needs to check the GROQ_KEY secret in the Worker settings.";
+    if (m === "forbidden") return "The backend refused the request. The site token may be wrong — check it in the Control Center.";
+    if (m === "no_key") return "The backend has no key configured yet — the owner needs to add GROQ_KEY in the Worker settings.";
+    if (m === "ratelimit" || m === "rate_limited") return "Groq rate limit hit (free tier busy). Wait a minute and try again — the local engines still work.";
+    if (m === "netfail") return "This browser could not reach the backend — check the connection, or the local engines answered instead.";
+    if (m.indexOf("api") === 0) return "Groq returned error " + m.slice(3) + ". The local engines answered instead.";
+    return "The hosted brain did not answer (" + (m || "unknown") + ") — the local engines answered instead.";
+  }
+
+  var ApexClient = {
+    backend: backend,
+    useBackend: useBackend,
+    setBackend: setBackend,
+    clearBackend: clearBackend,
+    testBackend: testBackend,
+    ask: ask,
+    runTool: runTool,
+    sysPrompt: sysPrompt,
+    errText: errText,
+    BACKEND_KEY: BACKEND_KEY,
+    TOKEN_KEY: TOKEN_KEY
+  };
+
+  if (typeof window !== "undefined") window.ApexClient = ApexClient;
+  if (typeof module !== "undefined" && module.exports) module.exports = ApexClient;
+})();
