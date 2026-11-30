@@ -244,6 +244,18 @@
     var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate)\s+/i, "").replace(/\?+$/, "").trim();
     return /^[0-9\s+\-*/%^().a-z]+$/i.test(s) && /[0-9]/.test(s) && /[+\-*/%^()]/.test(s);
   }
+  /* Explicit arithmetic: the question IS a calculation — numbers, operators,
+     parentheses and known math functions/constants only, no other words.
+     Used before the figures branch so a calculation that merely contains
+     a Signature figure ("What is 3.61 * 2 + 4.93?") is calculated, not
+     answered with the figure table. A bare figure ("What is 4.93?") has
+     no operator, so it is NOT an explicit calculation and still reaches
+     the figures answer. */
+  function isExplicitArithmetic(q) {
+    var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?+$/, "").trim();
+    var t = s.replace(/\b(sin|cos|tan|asin|acos|atan|sqrt|log|ln|exp|abs|pi|e)\b/gi, "");
+    return /^[0-9\s+\-*/%^().]+$/.test(t) && /[0-9]/.test(t) && /[+\-*/%^()]/.test(t);
+  }
 
   /* ---------- converters (real, reversible where the format allows) ---------- */
   var MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....",
@@ -2496,6 +2508,12 @@
     if (/convert\s+.+\s+to\s+|\bconvert\b/.test(low) && /binary|hex|octal|morse|base64|ascii|decimal|text/.test(low)) return { html: answerConvert(q) };
     /* Geometric mode: draw / explain the Signature geometry, with a diagram. */
     if (isGeometricQuestion(q)) return answerGeometric(q);
+    /* Defect (2026-11-30): a math question that merely contains a Signature
+       figure ("What is 3.61 * 2 + 4.93?") used to match the figures branch
+       below and never got calculated. An explicit arithmetic expression
+       takes precedence — the figures answer only fires for questions
+       actually about the figures. Same pattern as the radians fix above. */
+    if (isExplicitArithmetic(q)) return { html: answerCalc(q) };
     if (/crossing|trace|binary|bitstring|sha-?256|vertex|108\.68|\bdot\b|4\.93|44\.26|13 ones|corrected figures/.test(low)) return { html: answerFigures(q) };
     if (/improve|make (it|this|that|the) better|make .* better/.test(low)) return answerImprove(q);
     if (/map (.+?) to (csv|json|table|markdown|md|plain|text|list)/i.test(low)) return { html: answerMap(q).html };
@@ -2847,7 +2865,7 @@
 
   /* testable surface */
   var API = { evaluate: evaluate, evaluateAt: evaluateAt, numericDerivative: numericDerivative,
-    numericIntegral: numericIntegral, looksLikeMath: looksLikeMath, toBinary: toBinary, fromBinary: fromBinary,
+    numericIntegral: numericIntegral, looksLikeMath: looksLikeMath, isExplicitArithmetic: isExplicitArithmetic, toBinary: toBinary, fromBinary: fromBinary,
     toHex: toHex, fromHex: fromHex, toMorse: toMorse, fromMorse: fromMorse, toBase64: toBase64, fromBase64: fromBase64,
     signatureFigures: signatureFigures, buildPackage: buildPackage, improvePackage: improvePackage,
     pickTools: pickTools, slugify: slugify, unitConvert: unitConvert, parseUnitConversion: parseUnitConversion,
