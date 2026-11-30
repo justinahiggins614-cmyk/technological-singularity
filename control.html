@@ -87,6 +87,16 @@
       </form>
       <p class="small muted">The Worker URL and site token are stored only in this browser (localStorage). No key is ever stored here — the Groq key lives only as an encrypted secret on the Worker. When no URL is saved, the chat runs entirely in the browser, exactly as before. When a URL is saved, open questions try the Apex brain first and fall back to the local engines if it is unreachable.</p>
 
+      <h2>AI upgrades — every AI has its own version</h2>
+      <p class="small">Every AI on this site carries its own version, in both forms: its own Cloudflare version (the Worker) and its own Signature Cloudflare version (the Signature Cloud). The cloud holds the latest of both; this page checks them and records upgrades. Nothing is ever shown as upgraded before it is.</p>
+      <p><b>Status: <span id="upg-status">Upgrade ready when the cloud connects.</span></b></p>
+      <p><button class="btn" type="button" id="upg-check">Check for upgrades</button>
+      <button class="btn ghost" type="button" id="upg-apply">Apply available upgrades</button></p>
+      <p id="upg-msg" class="small muted"></p>
+      <div id="upg-list"></div>
+      <details class="how-made"><summary>How upgrades work</summary>
+      <p class="small">Check for upgrades asks the cloud (GET /version) for the latest of each AI's own Cloudflare version and its own Signature Cloudflare version, and compares them against the versions shipped on this site. An available upgrade is recorded here when you apply it: the brain's model switches at once (the next question uses the new model), and vendored code and data ship with the next site deploy — the record says exactly that for each one. With no backend connected the check cannot run, and the status says so instead of pretending.</p></details>
+
       <h2>Databases</h2>
       <table>
         <tr><th>Database</th><th>Records</th><th>Live page</th></tr>
@@ -210,6 +220,59 @@
     apexMsg.textContent = "Disconnected. The chat runs entirely in the browser again.";
     apexRefresh();
   });
+  /* ---- AI upgrades: every AI's own version, both forms ----
+     Renders the upgrade channel (js/apex-2.0.js) into #upg-list: one
+     line per AI, detail in the how-made drop-down. */
+  function upgEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function renderUpgrades(st) {
+    var list = document.getElementById("upg-list");
+    var status = document.getElementById("upg-status");
+    if (!list) return;
+    if (!window.ApexClient) { if (status) status.textContent = "Upgrade channel not loaded — reload the page."; return; }
+    st = st || window.ApexClient.upgradeStatus();
+    if (status) status.textContent = st.state === "checked"
+      ? "Checked " + (st.checkedAt || "") + " — " + st.items.filter(function (i) { return i.upgrade === "available"; }).length + " upgrade(s) available."
+      : st.state === "cloud-pending" ? "Upgrade ready when the cloud connects."
+      : st.state === "not-checked" ? "Backend connected — not checked yet."
+      : st.state === "check-failed" ? "The cloud could not be reached — versions unchanged."
+      : st.state;
+    var rows = (st.items || []).map(function (it) {
+      var vers = "Cloudflare " + upgEsc(it.localCloudflare || "—") + " · Signature Cloudflare " + upgEsc(it.localSignature || "—");
+      if (it.cloudCloudflare || it.cloudSignature) vers += " → cloud Cloudflare " + upgEsc(it.cloudCloudflare || "—") + " · Signature Cloudflare " + upgEsc(it.cloudSignature || "—");
+      var mark = it.upgrade === "current" ? "up to date"
+        : it.upgrade === "available" ? "UPGRADE AVAILABLE"
+        : it.upgrade === "recorded" ? "upgrade recorded"
+        : it.upgrade === "pending" ? "upgrade ready when the cloud connects"
+        : it.upgrade;
+      return "<p><b>" + upgEsc(it.name) + "</b> — " + vers + " — <b>" + upgEsc(mark) + "</b> <span class=\"small muted\">(" + upgEsc(it.wired || "") + ")</span></p>";
+    }).join("");
+    list.innerHTML = rows || "<p class=\"small muted\">No AI versions to show.</p>";
+  }
+  var upgCheck = document.getElementById("upg-check");
+  if (upgCheck) upgCheck.addEventListener("click", function () {
+    var msg = document.getElementById("upg-msg");
+    if (!window.ApexClient) { if (msg) msg.textContent = "Apex client not loaded — reload the page."; return; }
+    if (msg) msg.textContent = "Checking the cloud…";
+    window.ApexClient.checkUpgrades().then(function (st) {
+      renderUpgrades(st);
+      if (msg) msg.textContent = st.state === "checked"
+        ? (st.items.filter(function (i) { return i.upgrade === "available"; }).length
+          ? "Upgrades are available — apply them below."
+          : "All AIs are up to date.")
+        : "The check did not reach the cloud (" + (st.reason || st.state) + "). Versions unchanged.";
+    });
+  });
+  var upgApply = document.getElementById("upg-apply");
+  if (upgApply) upgApply.addEventListener("click", function () {
+    var msg = document.getElementById("upg-msg");
+    if (!window.ApexClient) { if (msg) msg.textContent = "Apex client not loaded — reload the page."; return; }
+    var rec = window.ApexClient.applyUpgrades();
+    renderUpgrades();
+    if (msg) msg.textContent = rec.applied.length
+      ? rec.applied.length + " upgrade(s) recorded." + (rec.modelApplied ? " The brain now uses model " + rec.modelApplied + " at once." : " Code and data upgrades ship with the next site deploy.")
+      : "Nothing to apply — check for upgrades first, or all AIs are already up to date.";
+  });
+  renderUpgrades();
   apexRefresh();
 })();
 </script>

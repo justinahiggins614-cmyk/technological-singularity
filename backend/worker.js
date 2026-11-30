@@ -23,6 +23,32 @@ const GROQ_API = 'https://api.groq.com/openai/v1/chat/completions';
 const MAX_TOKENS = 800;
 const ALLOWED_MODELS = null; /* null = any model Groq serves your key; or set ['openai/gpt-oss-120b'] */
 
+/* ---- Signature upgrade channel: the cloud's current versions ----
+ * Every AI carries its OWN version, in BOTH forms — its own Cloudflare
+ * version (the Worker) and its own Signature Cloudflare version (his
+ * Signature Cloud). Not one shared generic backend version: each AI's
+ * record shows which backend version it uses. The site's upgrade check
+ * (GET /version) compares these against the versions shipped on the
+ * site (js/apex-2.0.js AI_VERSIONS). Bump a version here when a newer
+ * model, knowledge set, or capability registry ships — the sites will
+ * report it as an available upgrade. Version values are semver-like
+ * ("2.1") or dates ("2026-11-30") for data sets — never inventory
+ * counts. The apex row also carries the brain's current model: the
+ * site switches to it at once when an upgrade is applied. */
+const CLOUD_VERSIONS = {
+  apex:         { cloudflare: "2.0",        signature: "2.0",        model: "openai/gpt-oss-120b" },
+  jahtalk:      { cloudflare: "2.1",        signature: "2.1" },
+  supreme:      { cloudflare: "1.0",        signature: "1.0" },
+  guide:        { cloudflare: "1.0",        signature: "1.0" },
+  selfmodel:    { cloudflare: "2.0",        signature: "2.0" },
+  phonebook:    { cloudflare: "2026-11-30", signature: "2026-11-30" },
+  aop:          { cloudflare: "1.0",        signature: "1.0" },
+  industry:     { cloudflare: "1.0",        signature: "1.0" },
+  sigllama:     { cloudflare: "2.0",        signature: "2.0" },
+  knowledge:    { cloudflare: "2026-11-30", signature: "2026-11-30" },
+  capabilities: { cloudflare: "2026-11-30", signature: "2026-11-30" }
+};
+
 /* simple per-IP sliding window (per isolate; good enough for abuse damping) */
 const hits = new Map();
 function rateOk(ip) {
@@ -49,6 +75,12 @@ export default {
     const url = new URL(req.url);
     const headers = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { headers });
+    /* Upgrade channel: GET /version returns the cloud's current versions
+       (public metadata — no site token needed, no rate limit: a tiny GET).
+       The site compares these against its shipped versions and reports
+       per-AI upgrades. Any other non-POST path gets the marker below. */
+    if (url.pathname === '/version' && req.method === 'GET')
+      return new Response(JSON.stringify({ service: 'Signature Apex', versions: CLOUD_VERSIONS }), { headers });
     if (url.pathname !== '/chat' || req.method !== 'POST')
       return new Response(JSON.stringify({ error: 'Signature Apex proxy — POST /chat' }), { headers });
 

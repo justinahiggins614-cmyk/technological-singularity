@@ -88,3 +88,24 @@ only as an encrypted Worker secret.
 - Cloudflare Error 1027 → the account passed 100,000 Worker requests in a
   day. It resets at midnight UTC; Workers Paid ($5/mo, 10M requests/month)
   removes the cap.
+
+## Upgrade channel (GET /version)
+
+Every AI carries its own version, in both forms — its own Cloudflare
+version (the Worker) and its own Signature Cloudflare version (his
+Signature Cloud). The Worker reports the latest of both at
+`GET /version` (public metadata, no site token, no rate limit):
+
+```json
+{ "service": "Signature Apex", "versions": { "apex": { "cloudflare": "2.0", "signature": "2.0", "model": "openai/gpt-oss-120b" }, "...": "..." } }
+```
+
+The site client (`js/apex-2.0.js`, `AI_VERSIONS`) compares those
+against the versions shipped on the site and reports per-AI upgrades
+(Control Center → AI upgrades; chat: "are my AIs up to date"). Applying
+an upgrade records it: the brain's model switches at once (the next
+question uses the new model); vendored code and data ship with the next
+site deploy. With no backend configured the status is "upgrade ready
+when the cloud connects" — never faked. To ship a newer version, bump
+it in `backend/worker.js` (`CLOUD_VERSIONS`) and in `js/apex-2.0.js`
+(`AI_VERSIONS`), redeploy both, and the sites will report the upgrade.

@@ -1366,6 +1366,57 @@
       return t ? t : null;
     }).catch(function () { return null; });
   }
+  /* ---- Signature upgrade channel (engine side) ----
+     Every AI carries its own version, in both forms — its own Cloudflare
+     version and its own Signature Cloudflare version. The channel itself
+     lives in js/apex-2.0.js; the engine only renders it and routes
+     questions about it. With no backend the status is "upgrade ready
+     when the cloud connects" — never faked as upgraded. */
+  function upgradeStatus() {
+    var c = apexClient();
+    if (c && c.upgradeStatus) { try { return c.upgradeStatus(); } catch (e) {} }
+    return { state: "client-missing", checkedAt: null, items: [] };
+  }
+  function upgradeLines(st) {
+    if (!st || !st.items || !st.items.length)
+      return "<p>The upgrade channel is not loaded in this page — the Apex client (js/apex-2.0.js) did not load. Reload the page; if it still says this, the client file is missing.</p>";
+    return st.items.map(function (it) {
+      var vers = "Cloudflare " + esc(it.localCloudflare || "—") + " · Signature Cloudflare " + esc(it.localSignature || "—");
+      if (it.cloudCloudflare || it.cloudSignature)
+        vers += " → cloud Cloudflare " + esc(it.cloudCloudflare || "—") + " · Signature Cloudflare " + esc(it.cloudSignature || "—");
+      var mark = it.upgrade === "current" ? "up to date"
+        : it.upgrade === "available" ? "UPGRADE AVAILABLE"
+        : it.upgrade === "recorded" ? "upgrade recorded"
+        : it.upgrade === "pending" ? "upgrade ready when the cloud connects"
+        : it.upgrade;
+      return "<p><b>" + esc(it.name) + "</b> — " + vers + " — <b>" + esc(mark) + "</b> <span class=\"small muted\">(" + esc(it.wired || "") + ")</span></p>";
+    }).join("");
+  }
+  function answerUpgrades(q) {
+    var st = upgradeStatus();
+    if (st.state === "client-missing") return { html: upgradeLines(st) };
+    if (!apexConfigured()) {
+      var out = "<p><b>Every AI on this site has its own version — its own Cloudflare version and its own Signature Cloudflare version.</b> The cloud is not connected yet, so the check cannot run: every upgrade below is <b>ready when the cloud connects</b>. Nothing here is behind or ahead — the versions below are the ones shipped on this site, and the cloud holds the latest of both forms.</p>" +
+        upgradeLines(st) +
+        "<details class=\"how-made\"><summary>How upgrades work</summary><p class=\"small\">When the owner signs in to Cloudflare and pastes the Worker URL in the Control Center, this page can check the cloud (GET /version) and compare, per AI, its own Cloudflare version and its own Signature Cloudflare version against the ones shipped here. An available upgrade is recorded here: the brain's model switches at once, and vendored code and data ship with the next site deploy. The check never invents a version and never shows an upgrade as live before it is.</p></details>";
+      return { html: out };
+    }
+    /* Backend connected: run the live check and render the fresh result. */
+    return { html: "<p>Checking the cloud for upgrades — one moment…</p>",
+      async: function (done) {
+        var c = apexClient();
+        if (!c || !c.checkUpgrades) { done({ html: upgradeLines(upgradeStatus()) }); return; }
+        c.checkUpgrades().then(function (fresh) {
+          var avail = fresh.items.filter(function (i) { return i.upgrade === "available"; }).length;
+          var head = avail
+            ? "<p><b>" + avail + " upgrade" + (avail > 1 ? "s are" : " is") + " available.</b> Apply them from the Control Center (AI upgrades section) — the brain's model switches at once, and code and data ship with the next site deploy.</p>"
+            : "<p><b>All AIs are up to date</b> — every AI's own Cloudflare version and its own Signature Cloudflare version match the cloud.</p>";
+          var det = "<details class=\"how-made\"><summary>Per-AI detail</summary>" +
+            fresh.items.map(function (it) { return "<p class=\"small\"><b>" + esc(it.name) + "</b> — " + esc(it.detail || "") + " <span class=\"muted\">(" + esc(it.wired || "") + ")</span></p>"; }).join("") + "</details>";
+          done({ html: head + upgradeLines(fresh) + det });
+        }).catch(function () { done({ html: upgradeLines(upgradeStatus()) }); });
+      } };
+  }
   function answerChat(q) {
     var low = q.toLowerCase().trim();
     var n = threadLog.filter(function (m) { return m.role === "user"; }).length;
@@ -2464,6 +2515,9 @@
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
     /* How it works — the three modes, named only when asked. */
     if (/how do you (think|reason)|your (reasoning )?modes|three modes|how did you (get|figure|work) (that|this|it) out|explain your (thinking|reasoning)/.test(low)) return { html: answerModes(q) };
+    /* AI upgrades: every AI's own version, both forms — before the chat
+       branch can take "are my AIs up to date" as small talk. */
+    if (/upgrad|are (my |the )?(ais?|models?) (up to date|current)|check (for )?upgrades|what (ai )?upgrades|is .* up to date/.test(low)) return answerUpgrades(q);
     /* Open conversation first: greetings, jokes, opinions, feelings, boredom —
        these are chat, not lookups and not build requests. */
     if (isChatty(q)) return answerChat(q);
@@ -2864,6 +2918,7 @@
     answerGeometric: answerGeometric, answerCombined: answerCombined, answerModes: answerModes,
     answerTest: answerTest, brier: brier, evidenceLine: evidenceLine, MODES: MODES,
     apexConfigured: apexConfigured, apexStatusText: apexStatusText, apexAskOpen: apexAskOpen,
+    upgradeStatus: upgradeStatus, answerUpgrades: answerUpgrades,
     localChatAnswer: localChatAnswer,
     SING_PROFILE: SING_PROFILE,
     setJAHtalkSession: function (s) { SING_SESSION = s || null; },

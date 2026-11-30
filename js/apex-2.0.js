@@ -28,6 +28,191 @@
   var TIMEOUT_MS = 25000;
   var MAX_ROUNDS = 8;
 
+  /* ---- Signature upgrade channel: every AI carries its OWN version,
+     in BOTH forms — its own Cloudflare version (the Worker) and its own
+     Signature Cloudflare version (his Signature Cloud). Not one shared
+     generic backend: each AI's record shows which backend version it
+     uses. The Worker reports the latest of both at GET /version; this
+     client compares them against the versions shipped on this site and
+     records upgrades. Nothing is ever faked as upgraded: with no
+     backend configured the status is "upgrade ready when the cloud
+     connects"; an available upgrade is recorded as applied only with
+     the honest note of what makes it live (the brain's model switches
+     at once; vendored code and data ship with the next site deploy).
+     Version values are semver-like ("2.1") or dates ("2026-11-30") for
+     data sets — never inventory counts. Wired statuses are from the
+     models re-check, 2026-11-30. */
+  var AI_VERSIONS = [
+    { id: "apex", name: "Apex 2.0 — hosted brain", cloudflare: "2.0", signature: "2.0", wired: "BLOCKED — needs Cloudflare sign-in", note: "The frontier-model brain (Groq gpt-oss-120b via the Worker)." },
+    { id: "jahtalk", name: "JAHtalk v2.1 — conversational core", cloudflare: "2.1", signature: "2.1", wired: "LIVE", note: "The in-browser conversational core." },
+    { id: "supreme", name: "SupremeConv — Llama Standard 1.0", cloudflare: "1.0", signature: "1.0", wired: "LIMITED — loaded, not called", note: "Safe math, live dictionary lookup, #Role locking, multi-turn memory." },
+    { id: "guide", name: "GuideConv — honest identity handler", cloudflare: "1.0", signature: "1.0", wired: "LIVE", note: "Answers 'are you conscious / real / just a script?' honestly." },
+    { id: "selfmodel", name: "Self-model 2.0 — awareness machinery", cloudflare: "2.0", signature: "2.0", wired: "LIMITED — partial (Brier confidence only)", note: "State tuple, identity ledger, prediction-before-acting still to build." },
+    { id: "phonebook", name: "Phone Book — Model Router knowledge", cloudflare: "2026-11-30", signature: "2026-11-30", wired: "LIMITED — label only, not a lookup", note: "The AI catalog and model databases behind the router." },
+    { id: "aop", name: "Anonymous of Peace — fallback pattern", cloudflare: "1.0", signature: "1.0", wired: "LIVE (pattern)", note: "Live pair-index fetch, safe calc, dictionary, routing, honest cloud labels." },
+    { id: "industry", name: "Industry Llama — Groq 70B, bring-your-own-key", cloudflare: "1.0", signature: "1.0", wired: "NOT INSTALLED — opt-in only", note: "Opt-in only, never default; the key stays in the user's own browser." },
+    { id: "sigllama", name: "SigLlama v2 — tiny transformer", cloudflare: "2.0", signature: "2.0", wired: "NOT INSTALLED as answerer (by design)", note: "Voice flavor only, behind the guard. Never the answerer." },
+    { id: "knowledge", name: "Knowledge — dictionary + topics", cloudflare: "2026-11-30", signature: "2026-11-30", wired: "LIVE", note: "Live dictionary shards and the curated singularity topics." },
+    { id: "capabilities", name: "Capabilities — registry", cloudflare: "2026-11-30", signature: "2026-11-30", wired: "LIVE", note: "The capability registry behind the Capabilities page." }
+  ];
+  var CHECK_KEY = "sig_apex_last_check";
+  var APPLIED_KEY = "sig_apex_applied_versions";
+  var MODEL_KEY = "sig_apex_cloud_model";
+
+  function cmpVersion(a, b) {
+    var pa = String(a == null ? "" : a).split(/[.-]/), pb = String(b == null ? "" : b).split(/[.-]/);
+    var n = Math.max(pa.length, pb.length);
+    for (var i = 0; i < n; i++) {
+      var x = pa[i] == null ? "" : pa[i], y = pb[i] == null ? "" : pb[i];
+      if (x === y) continue;
+      var nx = Number(x), ny = Number(y);
+      if (x !== "" && y !== "" && isFinite(nx) && isFinite(ny)) return nx < ny ? -1 : 1;
+      return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+  function localVersions() { return JSON.parse(JSON.stringify(AI_VERSIONS)); }
+  function cloudModel() {
+    var s = store();
+    try { return (s && s.getItem(MODEL_KEY)) || ""; } catch (e) { return ""; }
+  }
+  function readJSON(key) {
+    var s = store();
+    try { var v = s && s.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+  function writeJSON(key, obj) {
+    var s = store();
+    if (!s) return false;
+    try { s.setItem(key, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  function normCloudEntry(e) {
+    if (e == null) return null;
+    if (typeof e === "string") return { cloudflare: e, signature: e, model: "" };
+    return { cloudflare: String(e.cloudflare == null ? "" : e.cloudflare),
+             signature: String(e.signature == null ? "" : e.signature),
+             model: e.model ? String(e.model) : "" };
+  }
+  function pendingItems() {
+    return localVersions().map(function (v) {
+      return { id: v.id, name: v.name, wired: v.wired, note: v.note,
+        localCloudflare: v.cloudflare, localSignature: v.signature,
+        cloudCloudflare: "", cloudSignature: "", upgrade: "pending",
+        detail: "Upgrade ready when the cloud connects." };
+    });
+  }
+  /* GET /version from the Worker. fetchFn is an optional fetch for tests;
+     defaults to the global fetch. Resolves the versions object. */
+  function fetchVersions(fetchFn) {
+    var f = fetchFn || (typeof fetch !== "undefined" ? fetch : null);
+    if (!useBackend()) return Promise.reject(new Error("no_backend"));
+    if (!f) return Promise.reject(new Error("no_fetch"));
+    return f(backend().replace(/\/$/, "") + "/version", { method: "GET" }).then(function (r) {
+      return r.json().then(function (d) {
+        if (!r.ok || !d || !d.versions) throw new Error("bad_version");
+        return d.versions;
+      });
+    });
+  }
+  /* Compare the cloud's versions against the shipped ones. With no
+     backend configured the check cannot run — the result says so
+     (state "cloud-pending"), it never pretends an upgrade happened.
+     A failed fetch resolves state "check-failed" and keeps the last
+     good check untouched. */
+  function checkUpgrades(fetchFn) {
+    if (!useBackend()) return Promise.resolve({ state: "cloud-pending", checkedAt: null, items: pendingItems() });
+    return fetchVersions(fetchFn).then(function (cloud) {
+      var now = new Date().toISOString();
+      var items = pendingItems();
+      items.forEach(function (it) {
+        var c = normCloudEntry(cloud[it.id]);
+        if (!c || (!c.cloudflare && !c.signature)) {
+          it.upgrade = "unknown";
+          it.detail = "The cloud did not report a version for this AI.";
+          return;
+        }
+        it.cloudCloudflare = c.cloudflare;
+        it.cloudSignature = c.signature;
+        if (it.id === "apex" && c.model) it.cloudModel = c.model;
+        var cf = c.cloudflare ? cmpVersion(c.cloudflare, it.localCloudflare) : 0;
+        var sg = c.signature ? cmpVersion(c.signature, it.localSignature) : 0;
+        if (cf > 0 || sg > 0) {
+          it.upgrade = "available";
+          var parts = [];
+          if (cf > 0) parts.push("Cloudflare " + it.localCloudflare + " → " + c.cloudflare);
+          if (sg > 0) parts.push("Signature Cloudflare " + it.localSignature + " → " + c.signature);
+          it.detail = "Upgrade available: " + parts.join("; ") + ".";
+        } else {
+          it.upgrade = "current";
+          it.detail = "Up to date.";
+        }
+      });
+      var result = { state: "checked", checkedAt: now, items: items };
+      writeJSON(CHECK_KEY, result);
+      return result;
+    }).catch(function (e) {
+      return { state: "check-failed", checkedAt: new Date().toISOString(),
+        reason: (e && e.message) || "unknown",
+        items: pendingItems().map(function (it) {
+          it.upgrade = "unknown";
+          it.detail = "The cloud could not be reached — versions unchanged.";
+          return it;
+        }) };
+    });
+  }
+  /* Record available upgrades as applied. The brain's model switches at
+     once (ask() uses the stored cloud model from the next question);
+     vendored code and data ship with the next site deploy — the record
+     says exactly that for each one, never that it is live already.
+     Returns { state, applied: [...], modelApplied }. */
+  function applyUpgrades(result) {
+    result = result || readJSON(CHECK_KEY);
+    if (!result || result.state !== "checked")
+      return { state: result ? result.state : "cloud-pending", applied: [], modelApplied: "" };
+    var applied = [];
+    var modelApplied = "";
+    result.items.forEach(function (it) {
+      if (it.upgrade !== "available") return;
+      applied.push({
+        id: it.id, name: it.name,
+        fromCloudflare: it.localCloudflare, toCloudflare: it.cloudCloudflare,
+        fromSignature: it.localSignature, toSignature: it.cloudSignature,
+        how: (it.id === "apex")
+          ? "Live now — the brain uses the new model on the next question."
+          : "Ships with the next site deploy — recorded here, not live yet.",
+        appliedAt: new Date().toISOString()
+      });
+      it.upgrade = "recorded";
+      it.detail = "Upgrade recorded — " + (it.id === "apex" ? "the brain switches at once." : "ships with the next site deploy.");
+    });
+    var apexItem = null;
+    result.items.forEach(function (it) { if (it.id === "apex") apexItem = it; });
+    if (apexItem && apexItem.cloudModel && apexItem.cloudModel !== cloudModel()) {
+      var s = store();
+      try { if (s) s.setItem(MODEL_KEY, apexItem.cloudModel); } catch (e) {}
+      modelApplied = apexItem.cloudModel;
+    }
+    var record = { state: "applied", appliedAt: new Date().toISOString(), applied: applied, modelApplied: modelApplied };
+    writeJSON(APPLIED_KEY, record);
+    writeJSON(CHECK_KEY, result);
+    return record;
+  }
+  /* The stored upgrade state, synchronously: the last good check, or
+     "cloud-pending" when no backend is configured, or "not-checked"
+     when a backend is set but no check has run yet. */
+  function upgradeStatus() {
+    if (!useBackend()) return { state: "cloud-pending", checkedAt: null, items: pendingItems() };
+    var last = readJSON(CHECK_KEY);
+    if (!last || last.state !== "checked") {
+      return { state: "not-checked", checkedAt: null,
+        items: pendingItems().map(function (it) {
+          it.upgrade = "unknown";
+          it.detail = "Not checked yet — use Check for upgrades.";
+          return it;
+        }) };
+    }
+    return last;
+  }
+
   function store() {
     try { return (typeof localStorage !== "undefined") ? localStorage : null; } catch (e) { return null; }
   }
@@ -213,7 +398,10 @@
 
   function postChat(messages) {
     var url = backend().replace(/\/$/, "") + "/chat";
-    var body = JSON.stringify({ messages: messages, tools: TOOLS, model: "auto" });
+    /* The brain's model: the cloud model from the last upgrade check when
+       one was applied (an upgrade that switches at once), else "auto" —
+       the Worker's default. */
+    var body = JSON.stringify({ messages: messages, tools: TOOLS, model: cloudModel() || "auto" });
     return withTimeout(fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Site-Token": siteToken() },
@@ -300,7 +488,15 @@
     sysPrompt: sysPrompt,
     errText: errText,
     BACKEND_KEY: BACKEND_KEY,
-    TOKEN_KEY: TOKEN_KEY
+    TOKEN_KEY: TOKEN_KEY,
+    /* Signature upgrade channel */
+    localVersions: localVersions,
+    cmpVersion: cmpVersion,
+    fetchVersions: fetchVersions,
+    checkUpgrades: checkUpgrades,
+    applyUpgrades: applyUpgrades,
+    upgradeStatus: upgradeStatus,
+    cloudModel: cloudModel
   };
 
   if (typeof window !== "undefined") window.ApexClient = ApexClient;
