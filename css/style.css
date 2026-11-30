@@ -145,6 +145,17 @@ th{background:rgba(139,92,246,.16)}
 .jahnet a:hover{color:var(--cyan)}
 .jahnet .here{color:var(--gold)}
 footer.site{max-width:var(--max);margin:0 auto;padding:0 22px 34px;color:var(--dim);font-size:.85em}
+/* SIMPLE RULE (Manon's order 2026-11-30): one collapsed drop-down
+   ("How it was made") per answer — the complex system, one tap away,
+   never dumped on the page. Result first, details behind the tap. */
+.how-made{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0}
+.how-made>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+.how-made>summary::-webkit-details-marker{display:none}
+.how-made>summary::before{content:"▸";color:var(--cyan)}
+.how-made[open]>summary::before{content:"▾"}
+.how-made-hint{font-weight:400;color:var(--muted);font-size:.85em}
+.how-made-body{padding:0 16px 16px}
+.how-made-body .steps{margin-top:4px}
 /* phone */
 @media (max-width:820px){
   .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-105%);transition:transform .25s}
