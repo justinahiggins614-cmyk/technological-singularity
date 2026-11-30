@@ -20,6 +20,7 @@
   "use strict";
 
   var BASE = "https://justinahiggins614-cmyk.github.io";
+  var DATA2 = "https://justinahiggins614-cmyk.github.io/jah-databases-data-2";
   var MATHDATA_LIVE = BASE + "/jah-databases/data/math/mathdata.json";
   var SIGMATH_API = BASE + "/signature-math/api.json";
   var PAIR = [
@@ -215,6 +216,18 @@
   function fetchJSON(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
+  /* Pair index files live on the data-2 host (sharded off jah-databases);
+     the jah-databases host path is tried first for older slugs that ship there. */
+  function fetchIndexGz(slug) {
+    function get(url) {
+      return fetch(url).then(function (r) {
+        if (!r.ok || !r.body || !window.DecompressionStream) throw new Error("no stream at " + url);
+        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+      });
+    }
+    return get(BASE + "/jah-databases/data/" + slug + "/index.jsonl.gz")
+      .catch(function () { return get(DATA2 + "/data/" + slug + "/index.jsonl.gz"); });
+  }
   function loadSnapshot() {
     return Promise.all([
       fetchJSON("data/figures.json").then(function (j) { SNAP.figures = j; }).catch(function () {}),
@@ -234,11 +247,7 @@
         LIVE.pairLive[p.slug] = t.indexOf(p.prefix + "000001") >= 0;
         if (LIVE.pairLive[p.slug]) setStatus("live", "Live lookup connected — singularity pair is live in the network");
       }).catch(function () { LIVE.pairLive[p.slug] = false; });
-      var gz = BASE + "/jah-databases/data/" + p.slug + "/index.jsonl.gz";
-      fetch(gz).then(function (r) {
-        if (!r.ok || !r.body || !window.DecompressionStream) throw new Error("no stream");
-        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
-      }).then(function (t) {
+      fetchIndexGz(p.slug).then(function (t) {
         var n = t.split("\n").filter(function (l) { return l.trim().length > 3; }).length;
         LIVE.pairCounts[p.slug] = n;
       }).catch(function () {});
@@ -433,15 +442,10 @@
     var m = q.match(/fetch database\s+([a-z0-9-]+)/i) || q.match(/database\s+([a-z0-9-]+)/i);
     if (!m) return { html: "<p>Name a database slug and I will fetch its live index — for example <b>fetch database jahn-technological-singularity</b>.</p>" };
     var slug = m[1];
-    var gz = BASE + "/jah-databases/data/" + slug + "/index.jsonl.gz";
     var page = BASE + "/jah-databases/db/" + slug + "/";
     return { html: "<p>Fetching the live index for <code>" + esc(slug) + "</code>…</p>",
       async: function (done) {
-        fetch(gz).then(function (r) {
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          if (!window.DecompressionStream) throw new Error("this browser cannot decompress gzip streams");
-          return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
-        }).then(function (t) {
+        fetchIndexGz(slug).then(function (t) {
           var lines = t.split("\n").filter(function (l) { return l.trim().length > 3; });
           var sample = [];
           lines.slice(0, 3).forEach(function (l) { try { var j = JSON.parse(l); sample.push(j.id + " — " + (j.title || j.name || "")); } catch (e) {} });
