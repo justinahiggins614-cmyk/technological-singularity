@@ -2473,6 +2473,12 @@
     /* Open conversation first: greetings, jokes, opinions, feelings, boredom —
        these are chat, not lookups and not build requests. */
     if (isChatty(q)) return answerChat(q);
+    /* Curated singularity topics (js/singularity-topics.js): real answers
+       for what users look for — AGI, timelines, Kurzweil, physics, movies,
+       jobs, safety — before the generic Wikipedia/DB-index path, which
+       returns irrelevant database cards for most of these. Skipped
+       silently when the topics file is not loaded (Node harness). */
+    if (typeof answerTopic === "function") { var topicAns = answerTopic(q); if (topicAns) return topicAns; }
     if (/singularity.*defin|defin.*singularity|what is (the )?technological singularity|what does.*singularity mean/.test(low)) return { html: answerDefinition() };
     /* Act, don't ask: proof and demonstration requests RUN the pipeline. */
     if (/\bprove\b|\bdemonstrate\b/.test(low) || (/show me/.test(low) && /singularity|you are|yourself|how you/.test(low))) return answerProof(q);
