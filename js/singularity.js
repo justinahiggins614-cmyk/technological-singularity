@@ -18,6 +18,12 @@
      144-bit string, SHA-256 via crypto.subtle).
    - Real unit conversion: degrees/radians, temperature, length, mass, volume —
      answered first, before any Signature explainer.
+   - Real online add-ons (2026-12-01, vendored, zero CDN): nerdamer symbolic
+     math (differentiate/solve/factor/integrate), decimal.js exact decimals
+     (0.1 + 0.2 = 0.3), Frankfurter live exchange rates, Open-Meteo live
+     weather, Free Dictionary API enrichment, PapaParse real CSV, uPlot
+     charts, MicroPython WASM that RUNS the generated .py programs in the
+     page. Heavy libraries load lazy, on first use only.
    - Real routing: links only to product pages and generators verified live (200).
    - Real generation: the Reversed Universal Allowance Algorithm (§8) worked visibly,
      step by step, producing a finished package (spec + runnable code + record + demo)
@@ -830,12 +836,195 @@
       "SHA-256 <code>89ef179b…381a6d</code>. Full table on the " + link("conversion.html", "How it converts") + " page.</p>";
   }
 
+  /* ---------- ONLINE ADD-ONS (2026-12-01 full-update pass) ----------
+     Wired for real from ONLINE-ADDONS-RESEARCH-2026-12-01.md (program home).
+     Vendored, zero CDN: js/vendor/decimal.min.js + papaparse.min.js load with
+     the page (small); nerdamer.js (698 KB — the research's "~60 KB" was a
+     stale 1.x figure; 2.1.0 ships one 698 KB bundle), uPlot, and the
+     MicroPython WASM build load LAZY, on first use only, never on page load.
+     Keyless live APIs (no keys anywhere, ever): Frankfurter (FX),
+     Open-Meteo (weather + geocoding), Free Dictionary API (enrichment).
+     Every live answer names its source and falls back honestly when the
+     service is unreachable. Versions pinned in ADDONS below. */
+  var ADDONS = {
+    micropython: "1.29.0-6 (MicroPython 1.29.0, MIT)", nerdamer: "2.1.0 (Apache-2.0)",
+    decimal: "10.6.0 (MIT)", dictionaryApi: "dictionaryapi.dev v2 (no key, CC BY-SA 3.0 data)",
+    frankfurter: "v2 (no key)", openMeteo: "v1 (no key, CC BY 4.0 data)",
+    papaparse: "5.7.1 (MIT)", uplot: "1.6.32 (MIT)"
+  };
+  var PY_PINS = { python: "3.14", numpy: "2.5.4", scipy: "1.18.1", pandas: "3.1.2", matplotlib: "3.11.2", sympy: "1.14.0" };
+  function pythonPinsHeader() {
+    return "# Python " + PY_PINS.python + " · numpy " + PY_PINS.numpy + " · scipy " + PY_PINS.scipy + " · pandas " + PY_PINS.pandas +
+      " · matplotlib " + PY_PINS.matplotlib + " · sympy " + PY_PINS.sympy + " (stable — 1.15.0 is a release candidate, not pinned).\n" +
+      "# Versions verified 2026-12-01 (pandas re-verified on PyPI). python_requires>=3.11.\n" +
+      "# Runs in this page with MicroPython 1.29.0 when it uses only the standard library;\n" +
+      "# programs needing numpy/pandas/scipy/matplotlib/sympy are download-and-run on a computer.\n";
+  }
+  /* MicroPython runs ~70% of the standard library and NONE of the heavy
+     stack — a generated program that imports one of these is honestly
+     download-and-run, never implied to run in the page. */
+  var HEAVY_LIBS = ["numpy", "pandas", "scipy", "matplotlib", "sympy"];
+  function heavyLibs(code) {
+    var found = [];
+    HEAVY_LIBS.forEach(function (lib) {
+      if (new RegExp("(^|\\n)\\s*(import\\s+" + lib + "\\b|from\\s+" + lib + "\\b)").test(String(code || ""))) found.push(lib);
+    });
+    return found;
+  }
+  function needsHeavyStack(code) { return heavyLibs(code).length > 0; }
+
+  /* Where the vendored files live, relative to this script: "js/vendor/…"
+     in the browser (pages sit at the repo root), the repo's js/ folder
+     under Node. */
+  function vendorBase() {
+    if (typeof document !== "undefined") {
+      try {
+        var s = document.querySelector('script[src*="singularity.js"]');
+        if (s) { var u = s.getAttribute("src"); var i = u.lastIndexOf("/"); return i >= 0 ? u.slice(0, i + 1) : ""; }
+      } catch (e) {}
+      return "js/";
+    }
+    if (typeof __dirname !== "undefined") return __dirname + "/";
+    return "js/";
+  }
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      if (typeof document === "undefined") return reject(new Error("no document to load a script into"));
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("could not load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadCss(href) {
+    return new Promise(function (resolve, reject) {
+      if (typeof document === "undefined") return reject(new Error("no document to load a stylesheet into"));
+      var l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = href;
+      l.onload = function () { resolve(); };
+      l.onerror = function () { reject(new Error("could not load " + href)); };
+      document.head.appendChild(l);
+    });
+  }
+  function getDecimal() { return (typeof Decimal !== "undefined" && Decimal) || (typeof globalThis !== "undefined" && globalThis.Decimal) || null; }
+  function getPapa() { return (typeof Papa !== "undefined" && Papa) || (typeof globalThis !== "undefined" && globalThis.Papa) || null; }
+  function nerdamerReady() { return (typeof nerdamer !== "undefined" && nerdamer) || (typeof globalThis !== "undefined" && globalThis.nerdamer) || null; }
+  function getUPlot() { return (typeof window !== "undefined" && window.uPlot) || (typeof uPlot !== "undefined" && uPlot) || (typeof globalThis !== "undefined" && globalThis.uPlot) || null; }
+  /* Lazy loaders: nerdamer (698 KB), uPlot, and MicroPython load only when
+     first needed. In Node the harness preloads them; the require/vm paths
+     below exist so the engine can still load them on demand there. */
+  function ensureNerdamer() {
+    if (nerdamerReady()) return Promise.resolve(true);
+    if (typeof require === "function") {
+      try {
+        var N = require("./vendor/nerdamer.js");
+        if (typeof globalThis !== "undefined") globalThis.nerdamer = N;
+        return Promise.resolve(true);
+      } catch (e) { return Promise.reject(e); }
+    }
+    return loadScript(vendorBase() + "vendor/nerdamer.js").then(function () {
+      if (!nerdamerReady()) throw new Error("nerdamer loaded but did not register");
+      return true;
+    });
+  }
+  function ensureUPlot() {
+    if (getUPlot()) return Promise.resolve(true);
+    if (typeof document !== "undefined") {
+      return loadCss(vendorBase() + "vendor/uplot.min.css").catch(function () {}).then(function () {
+        return loadScript(vendorBase() + "vendor/uplot.min.js");
+      }).then(function () {
+        if (!getUPlot()) throw new Error("uPlot loaded but did not register");
+        return true;
+      });
+    }
+    if (typeof require === "function") {
+      try {
+        var fs = require("fs"), vm = require("vm"), path = require("path");
+        var code = fs.readFileSync(path.join(__dirname, "vendor", "uplot.min.js"), "utf8");
+        var mm = { addEventListener: function () {}, removeEventListener: function () {} };
+        var sb = { window: {}, document: { createElement: function () { return { style: {}, getContext: function () { return null; }, classList: { contains: function () { return false; }, add: function () {}, remove: function () {} } }; } }, navigator: {}, devicePixelRatio: 1, matchMedia: function () { return mm; }, CustomEvent: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () {} };
+        sb.window = sb; sb.self = sb;
+        vm.createContext(sb);
+        vm.runInContext(code, sb);
+        if (typeof globalThis !== "undefined") globalThis.uPlot = sb.uPlot;
+        return Promise.resolve(!!sb.uPlot);
+      } catch (e) { return Promise.reject(e); }
+    }
+    return Promise.reject(new Error("no document to load uPlot into"));
+  }
+
+  /* ---------- exact decimal arithmetic (decimal.js) ----------
+     The float evaluator says 0.1 + 0.2 = 0.30000000000000004. When the
+     question is pure decimal arithmetic (+ - * / and parentheses, no
+     functions or constants), the answer is worked with Decimal instead,
+     so 0.1 + 0.2 = 0.3 exactly. Returns a Decimal, or null when the
+     library is absent or the expression is not pure decimal arithmetic. */
+  function exactDecimal(expr) {
+    var D = getDecimal();
+    if (!D) return null;
+    var s = String(expr || "").trim();
+    if (!/^[0-9\s+\-*/().]+$/.test(s) || !/[0-9]/.test(s)) return null;
+    try {
+      var raw = [], i = 0;
+      while (i < s.length) {
+        var c = s[i];
+        if (/\s/.test(c)) { i++; continue; }
+        if (/[0-9.]/.test(c)) { var j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; raw.push({ t: "n", v: s.slice(i, j) }); i = j; continue; }
+        if ("+-*/()".indexOf(c) >= 0) { raw.push({ t: "o", v: c }); i++; continue; }
+        return null;
+      }
+      var tokens = [];
+      for (var k = 0; k < raw.length; k++) {
+        var tk = raw[k];
+        if (tk.v === "-" && (k === 0 || (raw[k - 1].t === "o" && raw[k - 1].v !== ")"))) tokens.push({ t: "o", v: "u" });
+        else tokens.push(tk);
+      }
+      var prec = { "+": 1, "-": 1, "*": 2, "/": 2, u: 3 };
+      var vals = [], ops = [];
+      function apply() {
+        var op = ops.pop();
+        if (op === "u") { vals.push(vals.pop().neg()); return; }
+        var b = vals.pop(), a = vals.pop();
+        if (op === "+") vals.push(a.plus(b));
+        else if (op === "-") vals.push(a.minus(b));
+        else if (op === "*") vals.push(a.times(b));
+        else if (op === "/") vals.push(a.dividedBy(b));
+      }
+      tokens.forEach(function (t2) {
+        if (t2.t === "n") vals.push(new D(t2.v));
+        else if (t2.v === "(") ops.push("(");
+        else if (t2.v === ")") { while (ops.length && ops[ops.length - 1] !== "(") apply(); ops.pop(); }
+        else {
+          var p = prec[t2.v], rightAssoc = (t2.v === "u");
+          while (ops.length && ops[ops.length - 1] !== "(" && (rightAssoc ? prec[ops[ops.length - 1]] > p : prec[ops[ops.length - 1]] >= p)) apply();
+          ops.push(t2.v);
+        }
+      });
+      while (ops.length) apply();
+      if (vals.length !== 1) return null;
+      return vals[0];
+    } catch (e) { return null; }
+  }
+
   function answerCalc(q) {
     var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?$/, "").trim();
     try {
       var v = evaluate(s);
       var sig = "";
       if (/3\.61|44\.26|4\.93|108\.68/.test(s)) sig = " <span class=\"muted\">(For the Signature figures behind those numbers, see the " + link("conversion.html", "conversion page") + ".)</span>";
+      /* Exact first: pure decimal arithmetic is answered by decimal.js, so
+         0.1 + 0.2 = 0.3 exactly instead of 0.30000000000000004. */
+      var exact = /^[0-9\s+\-*/().]+$/.test(s) ? exactDecimal(s) : null;
+      if (exact) {
+        var es = exact.toString();
+        var dotAt = es.indexOf(".");
+        var rounded = dotAt >= 0 && es.length - dotAt - 1 > 8;
+        var shown = rounded ? exact.toDecimalPlaces(6).toString() : es;
+        return "<p><b>" + esc(s) + " = " + esc(shown) + "</b></p>" +
+          "<p class=\"small muted\">Exact decimal arithmetic (decimal.js " + ADDONS.decimal.split(" ")[0] + ") — no floating-point dust: 0.1 + 0.2 = 0.3, exactly." + (rounded ? " Rounded to 6 places — the exact value has more digits." : "") + sig + "</p>" +
+          evidenceLine([modeNote("deterministic", "computed exactly: " + esc(s) + " = " + esc(shown))]);
+      }
       return "<p><b>" + esc(s) + " = " + fmt(v, 6) + "</b></p>" +
         "<p class=\"small muted\">Worked by the in-browser calculator — real arithmetic, no guessing. " +
         "Trigonometry here uses degrees, ^ means power, and pi and e are available." + sig + "</p>" +
@@ -844,6 +1033,203 @@
       return "<p>I tried that calculation and got stuck: " + esc(e.message) + "</p>" +
         "<p class=\"small muted\">Try something like <code>(3.61 + 4.93) * 2</code> or <code>sqrt(144)</code> or <code>sin(44.26)</code>.</p>";
     }
+  }
+
+  /* ---------- symbolic mathematics (nerdamer 2.1.0, lazy-loaded) ----------
+     The engine's own calculator is numeric only — it cannot differentiate,
+     integrate, factor, or solve symbolically. nerdamer fills that gap for
+     real: diff, integrate, solve, factor, expand, simplify, exact fractions
+     and roots. The 698 KB bundle loads on first use only (never on page
+     load); while it loads, the answer says so and the result lands as the
+     next message, the same pattern as the live-fetch answers. */
+  function normalizeSymbolic(expr) {
+    var s = String(expr || "").trim().replace(/\*\*/g, "^").replace(/\s+/g, "");
+    s = s.replace(/(\d)([a-zA-Z])/g, "$1*$2").replace(/(\))(\()/g, "$1*$2").replace(/(\d)(\()/g, "$1*$2").replace(/(\))([a-zA-Z])/g, "$1*$2");
+    return s;
+  }
+  function parseSymbolic(q) {
+    var s = String(q || "").replace(/\?+\s*$/, "").trim();
+    var m, expr, variable = "x";
+    function mathy(e, needVar) {
+      e = String(e || "").trim();
+      if (!e) return null;
+      if (/^[a-z]$/i.test(e)) return e;
+      if (!/[0-9+\-*/^()=]/.test(e)) return null;
+      if (needVar && !/[a-z]/i.test(e)) return null;
+      if (/^(what|who|where|when|which|why|how|the|a|an)\b/i.test(e)) return null;
+      return e;
+    }
+    m = s.match(/^(?:please\s+)?differentiate\s+(.+?)(?:\s+with\s+respect\s+to\s+([a-z])|\s+wrt\s+([a-z])|\s+d\/d([a-z]))?$/i) ||
+        s.match(/^(?:what(?:'s| is)\s+the\s+)?derivative\s+of\s+(.+?)(?:\s+with\s+respect\s+to\s+([a-z])|\s+wrt\s+([a-z]))?$/i);
+    if (m && !/ at\s+x\s*=/.test(s)) { expr = mathy(m[1], true); if (expr) return { op: "diff", expr: expr, variable: m[2] || m[3] || m[4] || "x" }; }
+    m = s.match(/^(?:please\s+)?integrate\s+(.+?)(?:\s+with\s+respect\s+to\s+([a-z])|\s+wrt\s+([a-z])|\s+d([a-z]))?$/i);
+    if (m && !/\sfrom\s+-?[\d.]+\s+to\s+-?[\d.]+/i.test(s)) { expr = mathy(m[1], true); if (expr) return { op: "integrate", expr: expr, variable: m[2] || m[3] || m[4] || "x" }; }
+    m = s.match(/^(?:please\s+)?solve\s+(.+?)(?:\s+for\s+([a-z]))?$/i);
+    if (m) { expr = mathy(m[1], true); if (expr) return { op: "solve", expr: expr, variable: m[2] || "x" }; }
+    m = s.match(/^(?:please\s+)?factor(?:ise|ize)?\s+(.+)$/i);
+    if (m) { expr = mathy(m[1], false); if (expr) return { op: "factor", expr: expr, variable: "x" }; }
+    m = s.match(/^(?:please\s+)?expand\s+(.+)$/i);
+    if (m) { expr = mathy(m[1], false); if (expr) return { op: "expand", expr: expr, variable: "x" }; }
+    m = s.match(/^(?:please\s+)?simplify\s+(.+)$/i);
+    if (m) { expr = mathy(m[1], false); if (expr) return { op: "simplify", expr: expr, variable: "x" }; }
+    return null;
+  }
+  function symbolicCompute(op, expr, variable) {
+    var N = nerdamerReady();
+    if (!N) throw new Error("symbolic engine not loaded");
+    var v = variable || "x";
+    var e = normalizeSymbolic(expr);
+    if (op === "diff") return N("diff(" + e + "," + v + ")").toString();
+    if (op === "integrate") return N("integrate(" + e + "," + v + ")").toString();
+    if (op === "solve") { var eq = e.indexOf("=") >= 0 ? e : e + "=0"; return N("solve(" + eq + "," + v + ")").toString(); }
+    if (op === "factor") return N("factor(" + e + ")").toString();
+    if (op === "expand") return N("expand(" + e + ")").toString();
+    if (op === "simplify") return N("simplify(" + e + ")").toString();
+    throw new Error("unknown symbolic operation: " + op);
+  }
+  function symbolicLabel(p) {
+    if (p.op === "diff") return "d/d" + p.variable + " (" + p.expr + ")";
+    if (p.op === "integrate") return "∫ (" + p.expr + ") d" + p.variable;
+    if (p.op === "solve") return "solve " + p.expr + " for " + p.variable;
+    if (p.op === "factor") return "factor " + p.expr;
+    if (p.op === "expand") return "expand " + p.expr;
+    if (p.op === "simplify") return "simplify " + p.expr;
+    return p.op + " " + p.expr;
+  }
+  function answerSymbolic(q) {
+    var p = parseSymbolic(q);
+    if (!p) return null;
+    function render(result) {
+      return "<p><b>" + esc(symbolicLabel(p)) + " = " + esc(result) + "</b></p>" +
+        "<p class=\"small muted\">Symbolic mathematics, worked exactly in your browser with nerdamer " + ADDONS.nerdamer.split(" ")[0] + " — real algebra and calculus, not a numeric approximation. " + confidenceFor("live") + "</p>" +
+        evidenceLine([modeNote("deterministic", "symbolic: " + esc(symbolicLabel(p)) + " = " + esc(result))]);
+    }
+    if (nerdamerReady()) {
+      try { return { html: render(symbolicCompute(p.op, p.expr, p.variable)) }; }
+      catch (e) { return { html: "<p>I could not work that out symbolically: " + esc(e.message) + "</p>" }; }
+    }
+    return { html: "<p>Loading the symbolic mathematics engine (nerdamer — fetched once, on demand, then kept for this visit)…</p>",
+      async: function (done) {
+        ensureNerdamer().then(function () {
+          try { done({ html: render(symbolicCompute(p.op, p.expr, p.variable)) }); }
+          catch (e) { done({ html: "<p>I could not work that out symbolically: " + esc(e.message) + "</p>" }); }
+        }).catch(function (e) {
+          done({ html: "<p>The symbolic engine did not load (" + esc(e.message || "network error") + "). The numeric calculator still works — try the same question as a calculation, for example <code>2+2</code> or <code>sin(44.26)</code>.</p>" });
+        });
+      } };
+  }
+
+  /* ---------- live currency (Frankfurter API v2, no key) ----------
+     The engine converts units but had no live exchange rates. Frankfurter
+     serves reference rates from central banks, free, no key, CORS-open.
+     Rates are cached one hour (memory + localStorage). Reference/fixing
+     rates are published once a day — the answer says so, never pretending
+     to be a live market quote. */
+  var CURRENCY = { usd: "USD", dollar: "USD", dollars: "USD", eur: "EUR", euro: "EUR", euros: "EUR", gbp: "GBP", pound: "GBP", pounds: "GBP", sterling: "GBP", jpy: "JPY", yen: "JPY", chf: "CHF", franc: "CHF", francs: "CHF", cad: "CAD", aud: "AUD", nzd: "NZD", cny: "CNY", yuan: "CNY", rmb: "CNY", inr: "INR", rupee: "INR", rupees: "INR", krw: "KRW", won: "KRW", brl: "BRL", real: "BRL", mxn: "MXN", peso: "MXN", pesos: "MXN", sek: "SEK", nok: "NOK", dkk: "DKK", pln: "PLN", zloty: "PLN", czk: "CZK", huf: "HUF", ils: "ILS", shekel: "ILS", zar: "ZAR", rand: "ZAR", sgd: "SGD", hkd: "HKD", twd: "TWD", thb: "THB", baht: "THB", php: "PHP", idr: "IDR", myr: "MYR", ringgit: "MYR", vnd: "VND", dong: "VND", aed: "AED", dirham: "AED", sar: "SAR", riyal: "SAR", try: "TRY", lira: "TRY", rub: "RUB", ruble: "RUB", uah: "UAH", kes: "KES", ngn: "NGN", naira: "NGN", egp: "EGP", mad: "MAD" };
+  var FX_WORDS = "dollars?|euros?|pounds?|yen|francs?|yuan|rupees?|won|reals?|pesos?|lira|rub(?:les?)?|baht|ringgit|dong|dirhams?|riyals?|naira|rand|sterling";
+  function currencyCode(w) { return CURRENCY[String(w || "").toLowerCase()] || null; }
+  function parseCurrencyConversion(q) {
+    var re = new RegExp("(-?[\\d,]+(?:\\.\\d+)?)\\s*([A-Za-z]{3}|" + FX_WORDS + ")\\s+(?:in|to|=)\\s+([A-Za-z]{3}|" + FX_WORDS + ")\\b", "i");
+    var m = String(q || "").match(re);
+    if (!m) return null;
+    var from = currencyCode(m[2]), to = currencyCode(m[3]);
+    if (!from || !to || from === to) return null;
+    return { amount: parseFloat(m[1].replace(/,/g, "")), from: from, to: to };
+  }
+  function convertCurrencyAmount(amount, rate) { return amount * rate; }
+  var FX_CACHE = { key: "", rate: null, date: null, at: 0 };
+  function fetchFxRate(from, to) {
+    var key = from + "->" + to;
+    if (FX_CACHE.key === key && FX_CACHE.rate && Date.now() - FX_CACHE.at < 3600000) return Promise.resolve({ rate: FX_CACHE.rate, date: FX_CACHE.date });
+    try {
+      if (typeof localStorage !== "undefined") {
+        var raw = localStorage.getItem("singularity-fx-v1");
+        if (raw) { var j = JSON.parse(raw); if (j.key === key && Date.now() - j.at < 3600000) { FX_CACHE = j; return Promise.resolve({ rate: j.rate, date: j.date }); } }
+      }
+    } catch (e) {}
+    return fetch("https://api.frankfurter.dev/v2/rate/" + from.toLowerCase() + "/" + to.toLowerCase()).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || typeof j.rate !== "number") throw new Error("no rate in the reply");
+      FX_CACHE = { key: key, rate: j.rate, date: j.date || "", at: Date.now() };
+      try { if (typeof localStorage !== "undefined") localStorage.setItem("singularity-fx-v1", JSON.stringify(FX_CACHE)); } catch (e) {}
+      return { rate: j.rate, date: j.date || "" };
+    });
+  }
+  function answerCurrency(q) {
+    var p = parseCurrencyConversion(q);
+    if (!p) return null;
+    return { html: "<p>Fetching the live exchange rate for <b>" + esc(p.from) + " → " + esc(p.to) + "</b> (Frankfurter API)…</p>",
+      async: function (done) {
+        fetchFxRate(p.from, p.to).then(function (fx) {
+          var result = convertCurrencyAmount(p.amount, fx.rate);
+          done({ html: "<p><b>" + p.amount + " " + p.from + " = " + fmt(result, 2) + " " + p.to + "</b></p>" +
+            "<p>Live reference rate: 1 " + p.from + " = " + fx.rate + " " + p.to + (fx.date ? " (" + esc(fx.date) + ")" : "") + ". Source: " + link("https://frankfurter.dev/", "Frankfurter API") + " — free, no key, rates from central banks.</p>" +
+            "<p class=\"small muted\">Reference/fixing rates, published once a day — not live market quotes. " + confidenceFor("retrieved") + "</p>" });
+        }).catch(function (e) {
+          done({ html: "<p>I could not reach the live exchange-rate service just now (" + esc(e.message) + "). Currency conversion needs the live rate — the unit converter still works for lengths, weights, and temperatures.</p>" });
+        });
+      } };
+  }
+
+  /* ---------- live weather (Open-Meteo, no key) ----------
+     A whole new live-answer category: current weather + a 3-day forecast for
+     any named place, via Open-Meteo's free geocoding + forecast APIs (both
+     keyless, CORS-open). Free tier is NON-COMMERCIAL only — this network is
+     free forever, so it fits — and the data is CC BY 4.0, so every weather
+     answer carries the attribution line. Cached one hour per place. */
+  var WMO = { 0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle", 53: "Drizzle", 55: "Dense drizzle", 56: "Light freezing drizzle", 57: "Dense freezing drizzle", 61: "Slight rain", 63: "Rain", 65: "Heavy rain", 66: "Light freezing rain", 67: "Heavy freezing rain", 71: "Slight snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Slight rain showers", 81: "Rain showers", 82: "Violent rain showers", 85: "Slight snow showers", 86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail" };
+  function wmoDescription(code) { return WMO[code] || "Weather code " + code; }
+  function parseWeatherRequest(q) {
+    /* A place only counts when it is introduced by in/for/at — "a weather
+       app" is not a place, and "orchestrate building a weather app" must
+       never be hijacked into a weather lookup. */
+    var m = String(q || "").match(/weather (?:like )?(in|for|at)\s+([A-Za-z][A-Za-z\s'.-]{1,60}?)(?:\s+(today|tomorrow|this week))?\s*\??$/i);
+    if (!m) return null;
+    var place = m[2].trim().replace(/^(the)\s+/i, "").trim();
+    if (!place || /^(today|tomorrow|this week)$/i.test(place)) return null;
+    return { place: place, when: (m[3] || "today").toLowerCase() };
+  }
+  var WEATHER_CACHE = {};
+  function fetchWeather(place) {
+    var key = String(place || "").toLowerCase();
+    var hit = WEATHER_CACHE[key];
+    if (hit && Date.now() - hit.at < 3600000) return Promise.resolve(hit.data);
+    return fetchJSONOrNull("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(place) + "&count=1&language=en&format=json").then(function (g) {
+      if (!g) throw new Error("geocoding service unreachable");
+      var loc = g.results && g.results[0];
+      if (!loc) throw new Error("place not found");
+      var url = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.latitude + "&longitude=" + loc.longitude +
+        "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3";
+      return fetchJSONOrNull(url).then(function (w) {
+        if (!w || !w.current) throw new Error("no forecast in the reply");
+        var data = { place: loc.name, country: loc.country || "", admin1: loc.admin1 || "", latitude: loc.latitude, longitude: loc.longitude, timezone: w.timezone || "", current: w.current, daily: w.daily || null };
+        WEATHER_CACHE[key] = { at: Date.now(), data: data };
+        return data;
+      });
+    });
+  }
+  function answerWeather(q) {
+    var p = parseWeatherRequest(q);
+    if (!p) return null;
+    return { html: "<p>Looking up the weather in <b>" + esc(p.place) + "</b> (Open-Meteo)…</p>",
+      async: function (done) {
+        fetchWeather(p.place).then(function (w) {
+          var c = w.current;
+          var out = "<p><b>Weather in " + esc(w.place) + (w.country ? ", " + esc(w.country) : "") + ": " + esc(wmoDescription(c.weather_code)) + ", " + c.temperature_2m + "°C</b> (feels like " + c.apparent_temperature + "°C).</p>" +
+            "<p>Humidity " + c.relative_humidity_2m + "% · wind " + c.wind_speed_10m + " km/h · as of " + esc(String(c.time || "").replace("T", " ")) + " (" + esc(w.timezone) + ").</p>";
+          if (w.daily && w.daily.time) {
+            out += "<p>Next days: " + w.daily.time.slice(0, 3).map(function (d, i) {
+              return esc(d) + " — " + esc(wmoDescription(w.daily.weather_code[i])) + ", " + w.daily.temperature_2m_min[i] + "° to " + w.daily.temperature_2m_max[i] + "°C";
+            }).join("; ") + ".</p>";
+          }
+          out += "<p class=\"small muted\">Weather data by " + link("https://open-meteo.com/", "Open-Meteo") + " (CC BY 4.0) — free, no key, non-commercial use. " + confidenceFor("retrieved") + "</p>";
+          done({ html: out });
+        }).catch(function (e) {
+          done({ html: "<p>I could not get the weather for <b>" + esc(p.place) + "</b> just now (" + esc(e.message) + "). Check the place name — a town or city name works best.</p>" });
+        });
+      } };
   }
 
   function answerConvert(q) {
@@ -893,6 +1279,224 @@
     } catch (e) {
       return "<p>That conversion did not work: " + esc(e.message) + ".</p>";
     }
+  }
+
+  /* ---------- dictionary enrichment (Free Dictionary API, no key) ----------
+     ENRICHMENT ONLY, never a replacement: the network's own dictionary
+     shards stay first and stay the offline fallback. When they answer, the
+     live API adds what the shards do not carry — IPA pronunciation, audio,
+     synonyms, antonyms, example sentences (Wiktionary content, CC BY-SA
+     3.0). If the API fails, the shard answer stands alone, silently. */
+  function fetchFreeDictionary(word) {
+    var w = String(word || "").toLowerCase().replace(/[^a-z'-]/g, "");
+    if (!w) return Promise.resolve(null);
+    return fetchJSONOrNull("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(w)).then(function (j) {
+      if (!j || !j[0]) return null;
+      var e = j[0];
+      var phonetic = "", audio = "";
+      (e.phonetics || []).forEach(function (p) { if (!phonetic && p.text) phonetic = p.text; if (!audio && p.audio) audio = p.audio; });
+      var synonyms = [], antonyms = [], examples = [], defs = [];
+      (e.meanings || []).forEach(function (m) {
+        (m.synonyms || []).forEach(function (s) { if (synonyms.indexOf(s) < 0) synonyms.push(s); });
+        (m.antonyms || []).forEach(function (s) { if (antonyms.indexOf(s) < 0) antonyms.push(s); });
+        (m.definitions || []).forEach(function (d) {
+          if (d.definition && defs.length < 3) defs.push(d.definition);
+          if (d.example && examples.length < 2) examples.push(d.example);
+          (d.synonyms || []).forEach(function (s) { if (synonyms.indexOf(s) < 0) synonyms.push(s); });
+          (d.antonyms || []).forEach(function (s) { if (antonyms.indexOf(s) < 0) antonyms.push(s); });
+        });
+      });
+      return { word: e.word || w, phonetic: phonetic, audio: audio, synonyms: synonyms.slice(0, 8), antonyms: antonyms.slice(0, 8), examples: examples, definitions: defs, license: (e.license && e.license.name) || "CC BY-SA 3.0" };
+    });
+  }
+  function freeDictHtml(f) {
+    if (!f) return "";
+    var bits = [];
+    if (f.phonetic) bits.push("pronounced <b>" + esc(f.phonetic) + "</b>");
+    if (f.synonyms.length) bits.push("synonyms: " + f.synonyms.map(esc).join(", "));
+    if (f.antonyms.length) bits.push("antonyms: " + f.antonyms.map(esc).join(", "));
+    if (f.examples.length) bits.push("example: <i>“" + esc(f.examples[0]) + "”</i>");
+    if (f.audio) bits.push(link(f.audio, "Hear it pronounced ↗") + " (audio is best-effort — it sometimes fails on the source side)");
+    if (!bits.length && f.definitions.length) bits.push("also defined as: " + esc(f.definitions[0]));
+    if (!bits.length) return "";
+    return "<p>More from the live dictionary (" + link("https://dictionaryapi.dev/", "Free Dictionary API") + ", Wiktionary content " + esc(f.license) + "): " + bits.join(" · ") + "</p>";
+  }
+
+  /* ---------- real CSV (PapaParse 5.7.1, vendored) ----------
+     The engine's databases are tabular, and its old hand-rolled CSV
+     splitting broke on quoted commas and newlines. PapaParse does RFC 4180
+     parse + unparse for real — used by the record mapper, the budget
+     spreadsheet, and the project finisher. A small hand-rolled fallback
+     keeps CSV working if the vendored file is ever absent. */
+  function recordsToCsv(records) {
+    var P = getPapa();
+    if (P) return P.unparse(records);
+    var isObj = records.length && !Array.isArray(records[0]);
+    var rows = [];
+    if (isObj) rows.push(Object.keys(records[0]).join(","));
+    records.forEach(function (r) {
+      var vals = Array.isArray(r) ? r : Object.keys(r).map(function (k) { return r[k]; });
+      rows.push(vals.map(function (v) { var s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(","));
+    });
+    return rows.join("\n");
+  }
+  function csvToRecords(text) {
+    var P = getPapa();
+    if (P) {
+      var parsed = P.parse(String(text || ""), { header: true, skipEmptyLines: true });
+      if (parsed.errors && parsed.errors.length && !parsed.data.length) throw new Error(parsed.errors[0].message);
+      return parsed.data;
+    }
+    var rows = [], row = [], field = "", inQ = false;
+    var s = String(text || "");
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (inQ) { if (c === '"') { if (s[i + 1] === '"') { field += '"'; i++; } else inQ = false; } else field += c; }
+      else if (c === '"') inQ = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && s[i + 1] === "\n") i++; row.push(field); field = ""; rows.push(row); row = []; }
+      else field += c;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    if (!rows.length) return [];
+    var headers = rows[0];
+    return rows.slice(1).filter(function (r) { return r.some(function (v) { return String(v).trim() !== ""; }); }).map(function (r) {
+      var o = {}; headers.forEach(function (h, j) { o[h] = r[j] == null ? "" : r[j]; }); return o;
+    });
+  }
+
+  /* ---------- tiny charts (uPlot 1.6.32, lazy-loaded) ----------
+     The engine had no charting. "plot sin(x) from -10 to 10" samples the
+     engine's own calculator across the range and draws a real uPlot line
+     chart in the answer. uPlot (JS + CSS) loads on first chart only.
+     chartSeries is pure and harness-tested; the DOM mount happens in
+     bindCharts, called from renderMsg. */
+  function parseChartRequest(q) {
+    var m = String(q || "").match(/(?:plot|chart|graph)\s+(.+?)\s+from\s+(-?[\d.]+)\s+to\s+(-?[\d.]+)/i);
+    if (!m) return null;
+    var fn = m[1].trim();
+    if (!/^[a-z0-9\s+\-*/%^().]+$/i.test(fn)) return null;
+    return { fn: fn, from: parseFloat(m[2]), to: parseFloat(m[3]) };
+  }
+  function chartSeries(fn, from, to, points) {
+    var n = points || 101;
+    var xs = [], ys = [];
+    for (var i = 0; i < n; i++) {
+      var x = from + (to - from) * i / (n - 1);
+      var y;
+      try { y = evaluateAt(fn, x); } catch (e) { y = null; }
+      xs.push(x); ys.push((typeof y === "number" && isFinite(y)) ? y : null);
+    }
+    return [xs, ys];
+  }
+  function answerChart(q) {
+    var p = parseChartRequest(q);
+    if (!p) return null;
+    var series = chartSeries(p.fn, p.from, p.to);
+    var id = "chart-" + Math.random().toString(36).slice(2, 8);
+    return { html: "<p><b>Chart: " + esc(p.fn) + ", x from " + p.from + " to " + p.to + ".</b></p>" +
+      '<div class="uplot-chart" id="' + id + '" data-fn="' + esc(p.fn) + '" data-from="' + p.from + '" data-to="' + p.to + '" style="min-height:220px">Drawing the chart…</div>' +
+      "<p class=\"small muted\">Drawn with uPlot " + ADDONS.uplot.split(" ")[0] + ", in your browser, from values the calculator worked out live (" + series[0].length + " points).</p>" };
+  }
+  function bindCharts(div) {
+    if (!div.querySelectorAll) return;
+    div.querySelectorAll("[data-fn]").forEach(function (el) {
+      var fn = el.getAttribute("data-fn"), from = parseFloat(el.getAttribute("data-from")), to = parseFloat(el.getAttribute("data-to"));
+      function draw() {
+        var U = getUPlot();
+        if (!U) { el.textContent = "The chart library did not load — the values are still in the answer above."; return; }
+        try {
+          var data = chartSeries(fn, from, to);
+          var w = (el.clientWidth || 600) - 8;
+          el.textContent = "";
+          new U({ width: Math.max(280, w), height: 240, series: [{}, { stroke: "#7c5cff", width: 2 }] }, data, el);
+        } catch (e) { el.textContent = "The chart could not be drawn (" + e.message + ")."; }
+      }
+      if (getUPlot()) draw();
+      else ensureUPlot().then(draw).catch(function () { el.textContent = "The chart library did not load — the values are still in the answer above."; });
+    });
+  }
+
+  /* ---------- run generated Python in the browser (MicroPython 1.29.0) ----------
+     The engine generates .py programs but could not run them. MicroPython's
+     official WASM build (vendored, MIT) loads LAZY — only when the user taps
+     "Run Python in browser" or asks to run a program — never on page load.
+     Honest limits, stated where it matters: ~70% of the standard library,
+     no numpy/pandas/scipy/matplotlib/sympy, no pip inside WASM. A program
+     that needs the heavy stack is download-and-run, never implied to run
+     in the page. */
+  var MP = { mod: null, loading: null };
+  function ensureMicroPython() {
+    if (MP.mod) return Promise.resolve(MP.mod);
+    if (MP.loading) return MP.loading;
+    MP.loading = (function () {
+      var url = vendorBase() + "vendor/micropython/micropython.mjs";
+      return import(url).then(function (m) {
+        var out = [];
+        return m.loadMicroPython({ stdout: function (line) { out.push(line); }, stderr: function (line) { out.push(line); } }).then(function (mp) {
+          MP.mod = { mp: mp, out: out };
+          return MP.mod;
+        });
+      });
+    })();
+    MP.loading.catch(function () { MP.loading = null; });
+    return MP.loading;
+  }
+  function runPythonCode(code) {
+    return ensureMicroPython().then(function (M) {
+      var start = M.out.length;
+      try {
+        M.mp.runPython(String(code));
+      } catch (e) {
+        return { output: M.out.slice(start).join("\n"), error: String(e && e.message || e).replace(/^PythonError: /, "") };
+      }
+      return { output: M.out.slice(start).join("\n"), error: null };
+    });
+  }
+  function answerRunCurrentPkg(q) {
+    if (!currentPkg) return null;
+    var pyFile = currentPkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
+    if (!pyFile) return null;
+    var heavy = heavyLibs(pyFile.text);
+    if (heavy.length) return { html: "<p>This program needs <b>" + esc(heavy.join(", ")) + "</b> — MicroPython in the browser cannot run those libraries, so this one is download-and-run on your computer with Python " + PY_PINS.python + " (pinned versions are in the file header).</p>" };
+    return { html: "<p>Running <b>" + esc(pyFile.name) + "</b> in your browser (MicroPython 1.29.0)…</p>",
+      async: function (done) {
+        runPythonCode(pyFile.text).then(function (r) {
+          done({ html: "<p><b>Output of " + esc(pyFile.name) + ":</b></p><pre>" + esc(r.output || "(the program printed nothing)") + "</pre>" +
+            (r.error ? "<p>It stopped with an error: " + esc(r.error) + "</p>" : "<p class=\"small muted\">Ran in your browser with MicroPython 1.29.0 (standard library only — no numpy/pandas). The same file is in your downloads.</p>") });
+        }).catch(function (e) {
+          done({ html: "<p>The in-browser Python runner did not load (" + esc(e.message || "network error") + "). Download the .py file and run it with <code>python3</code> on your computer instead.</p>" });
+        });
+      } };
+  }
+  function bindRunPython(div, pkg) {
+    if (!pkg || !div.querySelectorAll) return;
+    div.querySelectorAll("[data-run-py]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var f = pkg.files[parseInt(btn.getAttribute("data-run-py"), 10)];
+        if (!f) return;
+        var heavy = heavyLibs(f.text);
+        var out = document.createElement("pre");
+        out.className = "py-output";
+        if (heavy.length) {
+          out.textContent = "This program needs " + heavy.join(", ") + ", which MicroPython in the browser cannot run (no numpy/pandas/scipy in the page). Download " + f.name + " and run it on your computer with Python " + PY_PINS.python + " — the pinned versions are in the file header.";
+          btn.parentNode.insertBefore(out, btn.nextSibling);
+          return;
+        }
+        btn.disabled = true; btn.textContent = "⏳ Loading MicroPython…";
+        out.textContent = "Starting MicroPython 1.29.0 (loads once, about 450 KB, then runs here)…";
+        btn.parentNode.insertBefore(out, btn.nextSibling);
+        runPythonCode(f.text).then(function (r) {
+          out.textContent = r.output || "(the program printed nothing)";
+          if (r.error) out.textContent += "\n\nStopped with an error:\n" + r.error;
+          else out.textContent += "\n\n— Ran in your browser with MicroPython 1.29.0 (standard library only).";
+          btn.disabled = false; btn.textContent = "▶ Run Python in browser";
+        }).catch(function (e) {
+          out.textContent = "MicroPython did not load (" + (e.message || "network error") + "). Download the .py file and run it with python3 on your computer instead.";
+          btn.disabled = false; btn.textContent = "▶ Run Python in browser";
+        });
+      });
+    });
   }
 
   function answerLookup(q) {
@@ -1011,9 +1615,13 @@
         var wikiP = fetchWikiSummary(topic);
         var dbP = searchDbIndex(topic, detail ? 5 : 3);
         var bizP = searchBizarre(topic, 3);
-        Promise.all([dictP, wikiP, dbP, bizP]).then(function (res) {
-          var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3];
-          if (!dict && !wiki && !dbs.length && !biz.length) { generateFallback(); return; }
+        /* Enrichment only: the Free Dictionary API adds IPA, synonyms,
+           antonyms, and examples the shards do not carry. It never
+           replaces the shards — if it fails, the shard answer stands. */
+        var freeP = single ? fetchFreeDictionary(topic) : Promise.resolve(null);
+        Promise.all([dictP, wikiP, dbP, bizP, freeP]).then(function (res) {
+          var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3], free = res[4];
+          if (!dict && !wiki && !dbs.length && !biz.length && !free) { generateFallback(); return; }
           var out = "";
           if (plain) out += "<p><b>In plain words:</b> ";
           if (wiki) {
@@ -1026,6 +1634,7 @@
               "<b>" + esc(dict.word) + "</b>" + (dict.pos ? " <span class=\"muted\">(" + esc(dict.pos) + ")</span>" : "") +
               " — " + esc(dict.def) + " <span class=\"muted\">(" + esc(dict.id) + ")</span></p>";
           }
+          if (free) out += freeDictHtml(free);
           if (dbs.length) {
             out += "<p>Matching databases in the network index (snapshot 2026-11-18; the live network holds more):</p>";
             var items = [];
@@ -1120,6 +1729,7 @@
       out += "<p><b>" + esc(R.dict.word) + "</b>" + (R.dict.pos ? " <span class=\"muted\">(" + esc(R.dict.pos) + ")</span>" : "") + " — " + esc(R.dict.def) + "</p>";
       defined = true;
     }
+    if (R.free) out += freeDictHtml(R.free);
     if (R.wiki) {
       var sents = R.wiki.extract.split(/(?<=[.!?])\s+/);
       out += "<p>" + esc(sents.slice(0, 2).join(" ")) + "</p>";
@@ -1236,8 +1846,9 @@
         var bizP = searchBizarre(topic, 3);
         var spellP = single ? fetchSpellWord(topic) : Promise.resolve(null);
         var patP = searchPatents(topic, 3);
-        Promise.all([dictP, wikiP, dbP, bizP, spellP, patP]).then(function (res) {
-          var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3], spell = res[4], patents = res[5];
+        var freeP = single ? fetchFreeDictionary(topic) : Promise.resolve(null);
+        Promise.all([dictP, wikiP, dbP, bizP, spellP, patP, freeP]).then(function (res) {
+          var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3], spell = res[4], patents = res[5], free = res[6];
           if (!dict && !wiki && !dbs.length && !biz.length && !patents.length) {
             var gen = answerGenerate("design an explainer for " + topic);
             finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, the network index, the wiki dossiers, the patent feed, and the live web all came back empty. So I built the answer instead, as a design study:</p>" + gen.html, gen.pkg, null);
@@ -1246,10 +1857,10 @@
           var topDbs = dbs.slice(0, 2);
           var recPs = topDbs.map(function (d) { return fetchDbRecords(d.slug, topic, 3); });
           Promise.all(recPs).then(function (recSets) {
-            var built = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: recSets });
+            var built = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: recSets, free: free });
             finish(built.html, null, built.items);
           }).catch(function () {
-            var built2 = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: [] });
+            var built2 = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: [], free: free });
             finish(built2.html, null, built2.items);
           });
         }).catch(function () {
@@ -1332,7 +1943,7 @@
       ["3 · Architect", "Team planning, in sequence — <b>Mathematician</b>: the numbers behind it (Signature figures, checked live); <b>Developer</b>: the build (spec + runnable code + record + demo); <b>Architect</b>: the structure (tools below, registered as reusable components). Tools chosen: <b>" + esc(tools.join("</b> · <b>")) + "</b>."],
       ["4 · Generate", "The five-step Reversed Universal Allowance Algorithm ran: Initialize (binary-1 starter) → Reverse-target (" + esc(pkg.title) + ") → Combinatorial mix (" + esc(tools.join(", ")) + ") → Variance (tolerances stated) → Output paths (three paths in the spec)."],
       ["5 · Build", "Four files assembled in your browser: " + pkg.files.map(function (f) { return "<code>" + esc(f.name) + "</code>"; }).join(", ") + "."],
-      ["6 · Execute", "The demo page runs in your browser — open it now with the button below. The Python file runs on your machine with <code>python3</code>; no server is involved. Hosted execution is a design claim until a backend exists."],
+      ["6 · Execute", "The demo page runs in your browser — open it now with the button below. The Python file runs on your machine with <code>python3</code>, or tap “Run Python in browser” to run it here with MicroPython (standard library only — programs needing numpy/pandas are download-and-run). No server is involved. Hosted execution is a design claim until a backend exists."],
       ["7 · Test", "Independent self-check on the generated code: " + check.checks.map(function (c) { return (c.ok ? "✓ " : "✗ ") + esc(c.name); }).join(" · ") + " — <b>" + (check.pass ? "PASS" : "FAIL") + "</b>."],
       ["8 · Repair", check.pass ? "No failures found — nothing to repair. If a check had failed, the builder would fix the file and re-test before handing it over." : "A check failed — the builder repaired the file and re-tested it before handing it over (see the build log)."],
       ["9 · Register", "Record minted: <code>" + esc(pkg.files.filter(function (f) { return f.name.slice(-5) === ".json"; })[0].text.match(/"id": "([^"]+)"/)[1]) + "</code> — saved to this browser's project memory, ready to reopen."],
@@ -1343,17 +1954,29 @@
       return '<div class="step"><b>' + s[0] + ".</b> " + s[1] + "</div>";
     }).join("") + "</div>";
   }
-  /* The finished files — the result. These stay ON the surface. */
+  /* The finished files — the result. These stay ON the surface. A package
+     with a standard-library Python file also gets a Run button: the program
+     really runs in the page (MicroPython). A program needing the heavy
+     stack gets an honest download-and-run note instead of a Run button. */
   function downloadsHtmlFor(pkg) {
+    var pyIdx = -1;
+    pkg.files.forEach(function (f, i) { if (f.name.slice(-3) === ".py" && pyIdx < 0) pyIdx = i; });
+    var runBtn = "";
+    if (pyIdx >= 0) {
+      var heavy = heavyLibs(pkg.files[pyIdx].text);
+      runBtn = heavy.length
+        ? '<span class="small muted">Python needs ' + esc(heavy.join(", ")) + " — download and run on your computer (pinned versions in the file header).</span>"
+        : '<button class="btn small" data-run-py="' + pyIdx + '">▶ Run Python in browser</button>';
+    }
     return '<div class="dl-row">' + pkg.files.map(function (f, i) {
       return '<button class="btn ghost small" data-dl="' + i + '">' + esc(f.name) + " ↓</button>";
-    }).join("") + '<button class="btn small" data-open-demo="1">Open demo now ↗</button></div>';
+    }).join("") + '<button class="btn small" data-open-demo="1">Open demo now ↗</button>' + runBtn + "</div>";
   }
   /* SIMPLE RULE: downloads on the surface, steps behind ONE collapsed
      "How it was made" drop-down. `extra` is more detail (evidence, checks)
      that belongs inside the same drop-down, never on the surface. */
   function stepsHtmlFor(pkg, q, extra) {
-    return downloadsHtmlFor(pkg) + howMadeHtml(stepsInnerHtml(pkg, q) + (extra || "") + '<p class="small muted">Checks are structural (shape + markers), not sandboxed execution — generated code has not been run in a sandbox.</p>');
+    return downloadsHtmlFor(pkg) + howMadeHtml(stepsInnerHtml(pkg, q) + (extra || "") + '<p class="small muted">Checks are structural (shape + markers), not sandboxed execution — but the ▶ Run Python button above runs the program for real, in your browser, with MicroPython.</p>');
   }
   /* Independent Testing Engine (review System 8, in-browser): structural
      checks on generated Python — balanced brackets + required markers. */
@@ -1448,9 +2071,7 @@
   function mapRecord(rec, format) {
     var f = String(format || "json").toLowerCase();
     if (f === "csv") {
-      var keys = Object.keys(rec);
-      var row = keys.map(function (k) { var v = String(rec[k] == null ? "" : rec[k]).replace(/"/g, '""'); return '"' + v + '"'; }).join(",");
-      return keys.join(",") + "\n" + row;
+      return recordsToCsv([rec]);
     }
     if (f === "markdown" || f === "md") {
       var lines = ["| field | value |", "|---|---|"];
@@ -1989,6 +2610,14 @@
         report.push("## How each part was finished", "", log.map(function (l) { return "- " + l; }).join("\n"), "",
           "## What is left", "", "Hosted deployment is a design claim until a backend exists — everything above runs locally, no server needed.", "");
         files.push({ name: slug + "-project-report.md", text: report.join("\n"), type: "text/markdown" });
+        /* Finisher export: the parts log as real CSV (PapaParse), so the
+           finished project can be opened in any spreadsheet — and read back
+           with the same parser. */
+        var partRows = log.map(function (l) {
+          var m = l.match(/^Part (\d+) — (research|calculated|build): (.*)$/);
+          return m ? { part: m[1], kind: m[2], outcome: m[3] } : { part: "", kind: "", outcome: l };
+        });
+        files.push({ name: slug + "-parts.csv", text: recordsToCsv(partRows), type: "text/csv" });
         var pkg = { slug: slug, title: title, tools: pickTools(q), files: files };
         saveProject(pkg, 1);
         currentPkg = pkg;
@@ -2180,7 +2809,7 @@
       "## Variance accounted for (step 4)\n- Materials and sizes vary by what is available; the design states its\n  tolerances instead of pretending they do not exist.\n- The local build below runs entirely in your browser; hosted deployment\n  is a design claim until a backend exists.\n\n" +
       "## Status\nDesign study (Signature). Not a proven product, not a safety certification.\n" +
       "Verify every measurement before building anything physical.\n";
-    var py = '"""' + title + ' — runnable demo generated by the Technology Singularity AI.\n' +
+    var py = pythonPinsHeader() + '"""' + title + ' — runnable demo generated by the Technology Singularity AI.\n' +
       "Reversed Universal Allowance Algorithm (JAH-MATH-000004). Author: Anonymous of Peace.\n" +
       'Run: python3 ' + slug + '.py"\n"""\n\n' +
       "TOOLS = " + JSON.stringify(tools) + "\n\n\n" +
@@ -2399,6 +3028,8 @@
     var low = String(q || "").toLowerCase();
     var uc = parseUnitConversion(q);
     if (uc) { var u = answerUnitConvert(q); if (u) return { html: u.html, note: "unit conversion, computed" }; }
+    var sym = parseSymbolic(q);
+    if (sym && nerdamerReady()) { var s = answerSymbolic(q); if (s && !s.async) return { html: s.html, note: "symbolic math, computed" }; }
     if (isExplicitArithmetic(q) || looksLikeMath(q)) return { html: answerCalc(q), note: "calculated live" };
     if (isChemistryRequest(q)) { var ch = answerChemistry(q); if (ch) return { html: ch.html, note: "chemistry, computed" }; }
     if (isFiguresQuestion(q)) return { html: answerFigures(q), note: "figures recomputed live" };
@@ -2815,8 +3446,7 @@
     var remaining = evaluate(income + "-" + totalOut);
     var saveRate = evaluate(savings + "/" + income + "*100");
     var rows = [["Income", income], ["Rent", -rent], ["Food", -food], ["Transport", -transport], ["Utilities", -utilities], ["Fun", -fun], ["Savings", -savings]];
-    var csv = "Category,Amount (monthly)\n" + rows.map(function (r) { return r[0] + "," + r[1]; }).join("\n") +
-      "\nTotal out," + totalOut + "\nRemaining," + remaining + "\nSavings rate %," + fmt(saveRate, 1) + "\n";
+    var csv = recordsToCsv([["Category", "Amount (monthly)"]].concat(rows).concat([["Total out", totalOut], ["Remaining", remaining], ["Savings rate %", fmt(saveRate, 1)]]));
     var table = "<table><tr><th>Category</th><th>Monthly</th></tr>" +
       rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td></tr>"; }).join("") +
       "<tr><td><b>Total out</b></td><td><b>" + totalOut + "</b></td></tr>" +
@@ -2824,7 +3454,7 @@
     var md = "# Monthly budget\n\n" + rows.map(function (r) { return "- " + r[0] + ": " + r[1]; }).join("\n") +
       "\n\nTotal out: " + totalOut + "\nRemaining: " + remaining + "\nSavings rate: " + fmt(saveRate, 1) + "%\n\n" +
       "Edit the numbers in the CSV and the totals follow. A 50/30/20 guide is needs 50%, wants 30%, savings 20% — this budget saves " + fmt(saveRate, 1) + "%.\n";
-    var py = "income = " + income + "\nexpenses = {\"Rent\": " + rent + ", \"Food\": " + food + ", \"Transport\": " + transport +
+    var py = pythonPinsHeader() + "income = " + income + "\nexpenses = {\"Rent\": " + rent + ", \"Food\": " + food + ", \"Transport\": " + transport +
       ", \"Utilities\": " + utilities + ", \"Fun\": " + fun + ", \"Savings\": " + savings + "}\n" +
       "total = sum(expenses.values())\nremaining = income - total\n" +
       "print(\"Total out:\", total)\nprint(\"Remaining:\", remaining)\nprint(\"Savings rate:\", round(" + savings + " / " + income + " * 100, 1), \"%\")\n";
@@ -2862,7 +3492,7 @@
       "## Marketing\nLaunch offer in week one, a simple loyalty card, and a page on the network so people can find the business and its opening hours.\n\n" +
       "## Risks\nSlow first month (keep cash in reserve), a supplier failing (keep a second supplier), and prices rising (review prices every three months).\n\n" +
       "## First-year milestones\nMonth 1: open and trade. Month 3: 40 customers a day. Month 6: break even on the startup cost. Month 12: review and expand the range.\n";
-    var py = "startup = " + total + "\nmonthly_costs = " + monthlyCosts + "\nmonthly_revenue = " + monthlyRevenue +
+    var py = pythonPinsHeader() + "startup = " + total + "\nmonthly_costs = " + monthlyCosts + "\nmonthly_revenue = " + monthlyRevenue +
       "\nmonthly_profit = monthly_revenue - monthly_costs\n" +
       "print(\"Startup:\", startup)\nprint(\"Monthly profit:\", monthly_profit)\nprint(\"Months to repay startup:\", round(startup / monthly_profit, 1))\n";
     var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Business plan — " + T + "</title></head>\n" +
@@ -2899,7 +3529,7 @@
       "- 40–45 min — Plenary: what did we learn, and what is still a puzzle?\n\n" +
       "## Assessment\nListen for the two examples and the question in the plenary — that is the check.\n\n" +
       "## Homework\nFind one example of " + subject + " at home and write two sentences about it.\n";
-    var py = "print(\"Lesson: " + S.replace(/\"/g, "") + " (" + age + ")\")\nprint(\"Length: 45 minutes, five stages\")\n";
+    var py = pythonPinsHeader() + "print(\"Lesson: " + S.replace(/\"/g, "") + " (" + age + ")\")\nprint(\"Length: 45 minutes, five stages\")\n";
     var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Lesson plan — " + S + "</title></head>\n" +
       "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto\">" +
       "<h1>Lesson plan — " + S + "</h1><p>" + age + " · 45 minutes · objectives, five stages, assessment, homework.</p>" +
@@ -2946,7 +3576,7 @@
       "timer=setInterval(step,140);draw();" +
       '<\/script></body></html>';
     var spec = "# Snake game\n\nA playable Snake game in one HTML file: arrow keys or on-screen buttons, food to eat, the snake grows, the game ends on the wall or on itself. Runs entirely in the browser — no server, no install.\n\nControls: arrow keys (or WASD-style buttons on a phone), Play again to restart.\n";
-    var py = "print(\"Snake game — open snake-game-demo.html in a browser to play.\")\nprint(\"Controls: arrow keys, or the on-screen buttons.\")\n";
+    var py = pythonPinsHeader() + "print(\"Snake game — open snake-game-demo.html in a browser to play.\")\nprint(\"Controls: arrow keys, or the on-screen buttons.\")\n";
     var pkg = makeDeliverable("Snake game", [
       { name: "snake-game-spec.md", text: spec, type: "text/markdown" },
       { name: "snake-game.py", text: py, type: "text/x-python" },
@@ -3171,7 +3801,7 @@
     var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + title.replace(/\"/g, "") + "</title></head>\n" +
       "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto;white-space:pre-wrap\">" +
       "<h1>" + title + "</h1>\n" + c.text + "</body></html>\n";
-    var py = "text = \"\"\"" + c.text.replace(/\"\"\"/g, "") + "\"\"\"\nprint(text)\n";
+    var py = pythonPinsHeader() + "text = \"\"\"" + c.text.replace(/\"\"\"/g, "") + "\"\"\"\nprint(text)\n";
     var pkg = makeDeliverable(title, [
       { name: slug + ".md", text: c.text, type: "text/markdown" },
       { name: slug + ".py", text: py, type: "text/x-python" },
@@ -3265,6 +3895,17 @@
     if (uc) return answerUnitConvert(q);
     var calc = answerCalculus(q);
     if (calc) return { html: calc.html };
+    /* Online add-ons (2026-12-01): live currency, live weather, symbolic
+       math, and charts — each checked before the generic knowledge path
+       can swallow the question as a lookup. */
+    var fx = parseCurrencyConversion(q);
+    if (fx) return answerCurrency(q);
+    var wth = parseWeatherRequest(q);
+    if (wth) return answerWeather(q);
+    var sym = parseSymbolic(q);
+    if (sym) return answerSymbolic(q);
+    var cht = parseChartRequest(q);
+    if (cht) return answerChart(q);
     /* Chemistry: molar mass, moles, pH — computed exactly, before any lookup. */
     if (isChemistryRequest(q)) { var chem = answerChemistry(q); if (chem) return chem; }
     if (/convert\s+.+\s+to\s+|\bconvert\b/.test(low) && /binary|hex|octal|morse|base64|ascii|decimal|text/.test(low)) return { html: answerConvert(q) };
@@ -3288,6 +3929,9 @@
       if (/shorter/.test(low)) return answerCreative(lastCreative.q, { short: true });
     }
     if (/improve|make (it|this|that|the) better|make .* better/.test(low)) return answerImprove(q);
+    /* Run the open program in the browser (MicroPython) — "run the python",
+       "run this program", "run my code" — only when a package is open. */
+    if (/^run (the |this |my )?(python|program|code)\b/i.test(low)) { var rp = answerRunCurrentPkg(q); if (rp) return rp; }
     if (/map (.+?) to (csv|json|table|markdown|md|plain|text|list)/i.test(low)) return { html: answerMap(q).html };
     if (/development pipeline|ten steps|10 steps|singularity development engine|what are the steps|pipeline/.test(low)) return answerPipeline(q);
     if (/9-stage|nine-stage|orchestrat/.test(low)) return answerOrchestrate(q);
@@ -3456,6 +4100,8 @@
     div.innerHTML = (role === "ai" ? '<div class="who"><b>◆ Singularity AI</b> · in your browser · Anonymous of Peace' + (mode ? " · " + esc(mode) : "") + '</div>' : '<div class="who">You</div>') + html;
     thread.appendChild(div);
     bindDownloads(div, pkg);
+    bindRunPython(div, pkg);
+    bindCharts(div);
     msgActions(div, role);
     return div;
   }
@@ -3886,6 +4532,16 @@
     fetchDictWord: fetchDictWord, fetchWikiSummary: fetchWikiSummary, fetchCapital: fetchCapital,
     fetchDbIndex: fetchDbIndex, searchDbIndex: searchDbIndex, fetchBizarre: fetchBizarre, searchBizarre: searchBizarre,
     fetchRegistryCount: fetchRegistryCount, fetchDictWords: fetchDictWords,
+    exactDecimal: exactDecimal, parseSymbolic: parseSymbolic, symbolicCompute: symbolicCompute, answerSymbolic: answerSymbolic,
+    nerdamerReady: nerdamerReady, ensureNerdamer: ensureNerdamer, ensureUPlot: ensureUPlot, ensureMicroPython: ensureMicroPython,
+    parseCurrencyConversion: parseCurrencyConversion, convertCurrencyAmount: convertCurrencyAmount, fetchFxRate: fetchFxRate, answerCurrency: answerCurrency,
+    parseWeatherRequest: parseWeatherRequest, wmoDescription: wmoDescription, fetchWeather: fetchWeather, answerWeather: answerWeather,
+    fetchFreeDictionary: fetchFreeDictionary, freeDictHtml: freeDictHtml,
+    recordsToCsv: recordsToCsv, csvToRecords: csvToRecords,
+    parseChartRequest: parseChartRequest, chartSeries: chartSeries, answerChart: answerChart,
+    needsHeavyStack: needsHeavyStack, heavyLibs: heavyLibs, pythonPinsHeader: pythonPinsHeader, runPythonCode: runPythonCode, answerRunCurrentPkg: answerRunCurrentPkg,
+    bindCharts: bindCharts, bindRunPython: bindRunPython,
+    PY_PINS: PY_PINS, ADDONS: ADDONS,
     threadToJSON: threadToJSON, threadFromJSON: threadFromJSON, trimLog: trimLog, CHAT_KEY: CHAT_KEY,
     setThreadLog: function (log) { threadLog = log || []; },
     getThreadLog: function () { return threadLog; },

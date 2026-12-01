@@ -42,7 +42,7 @@
 "archive_records": "boundless able",
 "archive_signature": "boundless able",
 "conversion_records": "boundless able",
-"engine_tests_passed": 321,
+"engine_tests_passed": 385,
 "modules": 18,
 "phases": 8,
 "products_linked": "boundless able"
@@ -68,6 +68,17 @@
 "signature_math_api": "https://justinahiggins614-cmyk.github.io/signature-math/api.json"
 },
 "network": "THE JAH NETWORK",
+"online_addons": {
+"decimal_js": "10.6.0",
+"dictionary_api": "dictionaryapi.dev v2, no key",
+"frankfurter": "v2, no key",
+"micropython": "1.29.0-6",
+"nerdamer": "2.1.0",
+"open_meteo": "v1, no key",
+"papaparse": "5.7.1",
+"uplot": "1.6.32",
+"wired": "2026-12-01"
+},
 "pages": {
 "about": "about.html",
 "accessible": "accessible.html",
@@ -80,9 +91,17 @@
 "products": "products.html",
 "capabilities": "capabilities.html"
 },
+"python_pins": {
+"matplotlib": "3.11.2",
+"numpy": "2.5.4",
+"pandas": "3.1.2",
+"python": "3.14",
+"scipy": "1.18.1",
+"sympy": "1.14.0"
+},
 "site": "The Technological Singularity",
 "source_foundation": "https://justinahiggins614-cmyk.github.io/signature-math/",
-"updated": "2026-11-30",
+"updated": "2026-12-01",
 "url": "https://justinahiggins614-cmyk.github.io/technological-singularity/",
 "hero_image": "assets/hero-singularity.jpg",
 "reasoning_modes": [
