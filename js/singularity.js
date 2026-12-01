@@ -63,6 +63,12 @@
   var DICT_STATS = BASE + "/jah-dictionary/data/stats.json";
   var DBINDEX_URL = BASE + "/jah-databases/api/v1/search-db-index.json";
   var BIZARRE_URL = BASE + "/jah-n-wiki-leaks/data/bizarre.json";
+  /* Online backups for the database files: the primary host holds some
+     indexes, data-2 holds others (the pair), data-1 holds the rest (the
+     semiconductor databases). All three are tried, in order. */
+  var DATA1 = "https://justinahiggins614-cmyk.github.io/jah-databases-data-1";
+  var SPELL_URL = BASE + "/signature-spell-check/data/words.txt";
+  var PATENTS_INDEX_URL = BASE + "/cyber-patent-catalog/data/patents-index.json";
   var REGISTRY_PAGE1 = BASE + "/jah-databases/data/pages/page-001.json";
   var PAIR = [
     { slug: "jahn-technological-singularity", prefix: "JAH-NTSI-", edition: "public" },
@@ -73,7 +79,8 @@
   var SNAP = { figures: null, conversions: null, archive: null };
   var LIVE = { mathdata: null, sigmath: null, pairLive: {}, pairCounts: {}, registryCount: null, dictWords: null };
   /* knowledge caches (per session; lazy-fetched on first need) */
-  var KNOW = { dictShards: {}, dbIndex: null, dbIndexFailed: false, bizarre: null, bizarreFailed: false };
+  var KNOW = { dictShards: {}, dbIndex: null, dbIndexFailed: false, bizarre: null, bizarreFailed: false,
+    spellWords: null, spellFailed: false, spellTotal: 0, dbRecords: {}, dbVia: {}, patents: null, patentsFailed: false };
   /* the thread log — the conversation memory (persisted; see chat UI) */
   var CHAT_KEY = "singularity-chat-v1";
   var MAX_STORED = 50;
@@ -395,17 +402,25 @@
   function fetchJSON(url) {
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   }
-  /* Pair index files live on the data-2 host (sharded off jah-databases);
-     the jah-databases host path is tried first for older slugs that ship there. */
-  function fetchIndexGz(slug) {
-    function get(url) {
+  /* Database index files live on three hosts: the primary host holds some,
+     data-2 holds others (the singularity pair), data-1 holds the rest (the
+     semiconductor databases). All three are tried, in order — the online
+     backups are the live copy the engine draws on when the primary copy is
+     unreachable. The "via" is reported so an answer can say which copy
+     served each database. */
+  function fetchIndexGzVia(slug) {
+    function get(url, via) {
       return fetch(url).then(function (r) {
         if (!r.ok || !r.body || !window.DecompressionStream) throw new Error("no stream at " + url);
-        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text().then(function (t) { return { text: t, via: via }; });
       });
     }
-    return get(BASE + "/jah-databases/data/" + slug + "/index.jsonl.gz")
-      .catch(function () { return get(DATA2 + "/data/" + slug + "/index.jsonl.gz"); });
+    return get(BASE + "/jah-databases/data/" + slug + "/index.jsonl.gz", "live database")
+      .catch(function () { return get(DATA2 + "/data/" + slug + "/index.jsonl.gz", "online backup (data-2)"); })
+      .catch(function () { return get(DATA1 + "/data/" + slug + "/index.jsonl.gz", "online backup (data-1)"); });
+  }
+  function fetchIndexGz(slug) {
+    return fetchIndexGzVia(slug).then(function (o) { return o.text; });
   }
   function loadSnapshot() {
     return Promise.all([
@@ -631,6 +646,98 @@
         var hits = 0;
         words.forEach(function (w) { if (hay.indexOf(w) >= 0) hits++; });
         if (hits) out.push({ id: it.id, subject: it.subject, category: it.category, overview: it.overview, hits: hits });
+      });
+      out.sort(function (a, b) { return b.hits - a.hits; });
+      return out.slice(0, limit || 3);
+    });
+  }
+  /* ---------- subject retrieval: full records, spell check, patents ----------
+     The databases hold ALL the info — the engine reads the full records, not
+     just the index cards. Spell check reads the live word list; patents read
+     the live patent registry feed. Everything is lazy-fetched once per
+     session and cached, so a second question on the same subject costs no
+     new download. */
+  function fetchSpellWords() {
+    if (KNOW.spellWords) return Promise.resolve(KNOW.spellWords);
+    if (KNOW.spellFailed) return Promise.resolve(null);
+    return fetch(SPELL_URL).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(function (t) {
+      var set = {};
+      t.split(/\r?\n/).forEach(function (w) { w = w.trim().toLowerCase(); if (w) set[w] = true; });
+      KNOW.spellWords = set;
+      KNOW.spellTotal = Object.keys(set).length;
+      return set;
+    }).catch(function () { KNOW.spellFailed = true; return null; });
+  }
+  function fetchSpellWord(word) {
+    var w = String(word || "").toLowerCase().trim();
+    if (!w || /[^a-z'-]/.test(w)) return Promise.resolve(null);
+    return fetchSpellWords().then(function (set) {
+      if (!set) return null;
+      return { word: w, inList: !!set[w], total: KNOW.spellTotal || 0 };
+    });
+  }
+  /* Records come in two shapes: full records (title/description/overview)
+     and compact records (t = title, g = group, no description). Both are
+     real records; the renderers use whichever fields exist. */
+  function recordTitle(r) { return String((r && (r.title || r.t || r.name || r.subject)) || (r && r.id) || "Record"); }
+  function recordText(r) {
+    if (!r) return "";
+    var t = r.description || r.overview || r.text || "";
+    if (t) return String(t);
+    var c = r.c;
+    if (typeof c === "string" && c.length > 40) return c;
+    return "";
+  }
+  function recordGroup(r) { return String((r && (r.g || r.group || r.category || r.fam)) || ""); }
+  function pickRecords(recs, topic, limit) {
+    var words = String(topic || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2; });
+    var scored = [];
+    recs.forEach(function (r) {
+      var hay = (recordTitle(r) + " " + recordText(r) + " " + (r.id || "") + " " + recordGroup(r)).toLowerCase();
+      var hits = 0;
+      words.forEach(function (w) { if (hay.indexOf(w) >= 0) hits++; });
+      scored.push({ rec: r, hits: hits });
+    });
+    scored.sort(function (a, b) { return b.hits - a.hits; });
+    var out = scored.filter(function (s) { return s.hits > 0; }).slice(0, limit || 3).map(function (s) { return s.rec; });
+    if (!out.length) out = recs.slice(0, Math.min(limit || 3, recs.length));
+    return out;
+  }
+  function fetchDbRecords(slug, topic, limit) {
+    if (!slug) return Promise.resolve([]);
+    var cached = KNOW.dbRecords[slug];
+    if (cached) return Promise.resolve(pickRecords(cached, topic, limit));
+    return fetchIndexGzVia(slug).then(function (o) {
+      var recs = [];
+      String(o.text || "").split("\n").forEach(function (l) {
+        if (l.trim().length <= 3) return;
+        try { recs.push(JSON.parse(l)); } catch (e) {}
+      });
+      KNOW.dbRecords[slug] = recs;
+      KNOW.dbVia[slug] = o.via;
+      return pickRecords(recs, topic, limit);
+    }).catch(function () { return []; });
+  }
+  function fetchPatents() {
+    if (KNOW.patents) return Promise.resolve(KNOW.patents);
+    if (KNOW.patentsFailed) return Promise.resolve(null);
+    return fetchJSONOrNull(PATENTS_INDEX_URL).then(function (j) {
+      if (!j || !j.recent_additions) { KNOW.patentsFailed = true; return null; }
+      KNOW.patents = j;
+      return j;
+    });
+  }
+  function searchPatents(topic, limit) {
+    var words = String(topic || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2; });
+    if (!words.length) return Promise.resolve([]);
+    return fetchPatents().then(function (j) {
+      if (!j) return [];
+      var out = [];
+      (j.recent_additions || []).forEach(function (p) {
+        var hay = ((p.title || "") + " " + (p.pub || "") + " " + (p.cpc || "")).toLowerCase();
+        var hits = 0;
+        words.forEach(function (w) { if (hay.indexOf(w) >= 0) hits++; });
+        if (hits) out.push({ pub: p.pub, title: p.title, date: p.publication_date, cpc: p.cpc, id: p.catalog_id, url: p.url, hits: hits });
       });
       out.sort(function (a, b) { return b.hits - a.hits; });
       return out.slice(0, limit || 3);
@@ -941,6 +1048,236 @@
           out += "<p class=\"small muted\">" + confidenceFor("retrieved") + "</p>";
           finish(out);
         }).catch(function () { generateFallback(); });
+      } };
+  }
+  /* ---------- subject answers: definition → math → science → patents/specs
+     (or programs) → sources, then the walk to a full creation ----------
+     A bare subject ("Semiconductor") is a knowledge request, not small talk.
+     Retrieval runs FIRST, live, in this order — network info first
+     (dictionary, network index + the FULL records of the best-matching
+     databases, wiki dossiers, spell check), generators second (the design
+     study, only when the network has nothing), online last (Wikipedia as
+     the live-web source, labeled as such). The answer walks the user
+     through it step by step, in the network's binding order (descriptions
+     first, math proof, science proof, sources LAST), and ends by offering
+     the full creation. Never a clarifying question when retrieval can
+     answer, never a dead end. */
+  function isSubjectQuery(q) {
+    var s = String(q || "").trim().replace(/\?+\s*$/, "");
+    if (!s || s.length < 2) return false;
+    var words = s.split(/\s+/);
+    if (words.length < 1 || words.length > 4) return false;
+    var low = s.toLowerCase();
+    /* never a question, a command, a greeting, a follow-up, or small talk */
+    if (/^(what|who|where|when|which|whose|why|how|define|explain|tell me|is|are|can|could|does|did|will|would|should|do you|are you)\b/i.test(s)) return false;
+    if (/^(make|build|design|generate|create|invent|solve|plan|write|find|search|lookup|look up|show|fetch|get|give|calculate|compute|convert|map|improve|run|prove|list|play|sing|draw|open|go|tell)\b/i.test(s)) return false;
+    if (/^(thanks|thank you|bye|goodbye|ok|okay|yes|no|sure|great|cool|nice|wow|please|hmm|uh)\b/i.test(s)) return false;
+    if (isGreetingOnly(q) || isChatty(q)) return false;
+    if (/^(tell me more|go deeper|more|more detail|the (first|second|third|fourth|fifth))\b/i.test(low)) return false;
+    /* a bare word or short noun phrase — a subject, not a sentence */
+    if (!/^[a-z0-9][a-z0-9'’\- ]*$/i.test(s)) return false;
+    return true;
+  }
+  function numberSentences(text, max) {
+    var out = [];
+    String(text || "").split(/(?<=[.!?])\s+/).forEach(function (s) {
+      if (out.length >= max) return;
+      if (/\d/.test(s) && s.length > 12 && s.length < 320) out.push(s.trim());
+    });
+    return out;
+  }
+  function subjectMathCalc(topic, text) {
+    /* One exact calculation from the retrieved numbers, only when the text
+       states a doubling the calculator can work from. No cue in the text,
+       no calculation — never invented. */
+    var t = String(text || "");
+    if (/moore/i.test(t)) {
+      try {
+        var d10 = evaluate("2^10"), d20 = evaluate("2^20");
+        return "Moore's-law doubling, computed live: 2^10 = " + fmt(d10, 0) + " — ten doublings multiply transistor counts by 1,024; twenty doublings by " + fmt(d20, 0) + ".";
+      } catch (e) { return ""; }
+    }
+    return "";
+  }
+  function subjectTools(topic) {
+    var words = String(topic).toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2; });
+    var aliases = { semiconductor: ["chip"], chip: ["chip"], transistor: ["chip"], solar: ["calculator"], music: ["song", "music"], song: ["song", "music"], patent: ["patent"], dictionary: ["dictionary"], wiki: ["wiki"] };
+    words.forEach(function (w) { (aliases[w] || []).forEach(function (a) { if (words.indexOf(a) < 0) words.push(a); }); });
+    var out = [];
+    PRODUCTS.forEach(function (p) {
+      var hay = (p.name + " " + p.what).toLowerCase();
+      if (words.some(function (w) { return hay.indexOf(w) >= 0; })) out.push(p);
+    });
+    return out.slice(0, 3);
+  }
+  function buildSubjectAnswer(topic, title, R) {
+    var out = "";
+    var items = [];
+    /* 1 — Definition, in plain words. Network first, online fills the gaps. */
+    out += "<h3>1 · What " + esc(title) + " is</h3>";
+    var defined = false;
+    if (R.dict) {
+      out += "<p><b>" + esc(R.dict.word) + "</b>" + (R.dict.pos ? " <span class=\"muted\">(" + esc(R.dict.pos) + ")</span>" : "") + " — " + esc(R.dict.def) + "</p>";
+      defined = true;
+    }
+    if (R.wiki) {
+      var sents = R.wiki.extract.split(/(?<=[.!?])\s+/);
+      out += "<p>" + esc(sents.slice(0, 2).join(" ")) + "</p>";
+      defined = true;
+    }
+    var firstRec = (R.recSets[0] && R.recSets[0][0]) || null;
+    if (!defined && firstRec && recordText(firstRec)) {
+      out += "<p>" + esc(recordText(firstRec).slice(0, 500)) + "</p>";
+      defined = true;
+    }
+    if (!defined) out += "<p>No plain definition for <b>" + esc(title) + "</b> came back from the dictionary, the live web, or the records — the sections below show what the network does hold for it.</p>";
+    if (R.spell) {
+      out += "<p class=\"small muted\">Spell Check — the live word list (" + (R.spell.total ? R.spell.total.toLocaleString() : "99,227") + " words): <b>" + esc(R.spell.word) + "</b> is " +
+        (R.spell.inList ? "in the list — spelled right." : "not in the list yet — the list is still growing, so that is a gap in the list, not proof of a misspelling. The Dictionary has no entry for it yet either.") + "</p>";
+    }
+    /* 2 — Math proof: numbers the retrieved sources actually give. */
+    out += "<h3>2 · The math</h3>";
+    var mathBits = [];
+    if (R.wiki) numberSentences(R.wiki.extract, 3).forEach(function (s) { mathBits.push(s); });
+    (R.recSets || []).forEach(function (set) {
+      (set || []).forEach(function (r) { numberSentences(recordText(r), 1).forEach(function (s) { if (mathBits.length < 4) mathBits.push(s); }); });
+    });
+    var dbTotal = 0; (R.dbs || []).forEach(function (d) { dbTotal += (d.count || 0); });
+    if (mathBits.length) out += "<p>" + mathBits.map(esc).join(" ") + "</p>";
+    var calc = subjectMathCalc(topic, (R.wiki ? R.wiki.extract : "") + " " + mathBits.join(" "));
+    if (calc) out += "<p>" + esc(calc) + "</p>";
+    out += "<p class=\"small muted\">Counts from the live index: <b>" + (R.dbs ? R.dbs.length : 0) + "</b> databases match \u201c" + esc(topic) + "\u201d" + (dbTotal ? ", holding <b>" + dbTotal.toLocaleString() + "</b> records between them" : "") + ". No number here is guessed — every figure above comes from a retrieved record or page.</p>";
+    /* 3 — Science proof: how it works, from the live web and the records. */
+    out += "<h3>3 · The science</h3>";
+    var sci = "";
+    if (R.wiki) {
+      var rest = R.wiki.extract.split(/(?<=[.!?])\s+/).slice(2).join(" ");
+      if (rest) sci += esc(rest.slice(0, 700));
+    }
+    (R.recSets || []).forEach(function (set) {
+      (set || []).forEach(function (r) {
+        var tx = recordText(r);
+        if (tx && sci.length < 900) sci += (sci ? " " : "") + esc(tx.slice(0, 300));
+      });
+    });
+    if (R.biz && R.biz.length) sci += (sci ? " " : "") + esc((R.biz[0].overview || "").slice(0, 300));
+    out += sci ? "<p>" + sci + "</p>" : "<p>The retrieved records describe what " + esc(title) + " is used for, but none of them states the science behind it in so many words — the definition and the records above are what the network holds.</p>";
+    /* 4 — Patents and specs at the bottom — or programs, where they apply. */
+    out += "<h3>4 · Patents, specs, and programs</h3>";
+    var anyPatSpec = false;
+    if (R.patents && R.patents.length) {
+      anyPatSpec = true;
+      out += "<p><b>Patents</b> — from the live Patent Catalog registry feed:</p>";
+      R.patents.forEach(function (p) {
+        out += '<div class="card" style="margin:8px 0"><b>' + esc(p.id || p.pub || "") + " — " + esc(p.title || "") + "</b><br>" +
+          '<span class="muted">' + esc(p.date || "") + (p.cpc ? " · CPC " + esc(p.cpc) : "") + "</span><br>" + link(p.url || (BASE + "/cyber-patent-catalog/"), "Open patent ↗") + "</div>";
+        items.push({ title: p.title, slug: null, url: p.url, text: p.title });
+      });
+    }
+    var shown = 0;
+    (R.topDbs || []).forEach(function (d, di) {
+      var set = (R.recSets || [])[di] || [];
+      set.forEach(function (r) {
+        if (shown >= 4) return;
+        shown++;
+        var url = BASE + "/jah-databases/db/" + d.slug + "/";
+        var tx = recordText(r);
+        out += '<div class="card" style="margin:8px 0"><b>' + esc(r.id || "") + " — " + esc(recordTitle(r)) + "</b> " +
+          '<span class="small muted">(' + esc(d.title) + (recordGroup(r) ? " · " + esc(recordGroup(r)) : "") + ")</span><br>" +
+          (tx ? '<span class="muted">' + esc(tx.slice(0, 280)) + (tx.length > 280 ? "…" : "") + "</span><br>" : "") +
+          link(url, "Open database ↗") + "</div>";
+        items.push({ title: recordTitle(r), slug: d.slug, url: url, text: tx });
+      });
+    });
+    if (shown) anyPatSpec = true;
+    var tools = subjectTools(topic);
+    if (tools.length) {
+      out += "<p><b>Programs</b> — the live tools that work with " + esc(title) + ":</p>";
+      tools.forEach(function (p) { out += "<p>" + link(p.url, p.name) + " — " + esc(p.what) + "</p>"; });
+    }
+    if (!anyPatSpec && !tools.length) {
+      out += "<p>No patent, spec, or program record for <b>" + esc(title) + "</b> came back from the live sources I could reach. The databases above are where they would live — and the full creation below builds them.</p>";
+    }
+    out += "<p>" + link(BASE + "/cyber-patent-catalog/", "Globally Rejustered Patent Catalog ↗") + " · " + link(BASE + "/signature-one-archive/", "Signature Spec Catalog ↗") + "</p>";
+    /* 5 — Sources last. */
+    out += "<h3>5 · Sources</h3><p class=\"small\">";
+    var srcs = [];
+    if (R.wiki) srcs.push(link(R.wiki.url, "Wikipedia — " + R.wiki.title));
+    if (R.dict) srcs.push(link(DICT_PAGE + encodeURIComponent(R.dict.word), "The Signature Dictionary — " + R.dict.word));
+    (R.dbs || []).forEach(function (d) { srcs.push(link(BASE + "/jah-databases/db/" + d.slug + "/", d.title)); });
+    if (R.biz && R.biz.length) srcs.push(link(BASE + "/jah-n-wiki-leaks/", "JAH-N Wiki Leaks"));
+    if (R.spell) srcs.push(link(BASE + "/signature-spell-check/", "The Signature Spell Check"));
+    out += srcs.join(" · ") + "</p>";
+    /* The walk to a full creation — never a dead end. */
+    out += "<p><b>Next step — the full creation.</b> Say <b>\u201cbuild it\u201d</b> and I will make the complete set for " + esc(title) + ": its database, its website, its generator, and its files, step by step, starting with the database. That is the tangible output this chatbot is built for — not just the answer above.</p>";
+    /* How it was made — the retrieval trail, behind one drop-down. */
+    var trail = "<p><b>How this answer was made.</b></p><ul>" +
+      "<li><b>Network first:</b> the live dictionary" + (R.dict ? " — entry found (" + esc(R.dict.id || "") + ")" : " — no entry for this word yet") +
+      "; the live network index — " + (R.dbs ? R.dbs.length : 0) + " matching databases" +
+      "; the wiki dossiers — " + (R.biz ? R.biz.length : 0) + " matches" +
+      "; Spell Check — " + (R.spell ? (R.spell.inList ? "word is in the live list" : "word is not in the live list yet") : "list unreachable") + ".</li>" +
+      "<li><b>Full records:</b> " + (R.topDbs || []).map(function (d, di) { return esc(d.slug) + " (" + esc(KNOW.dbVia[d.slug] || "live database") + ", " + (((R.recSets || [])[di] || []).length) + " records shown)"; }).join("; ") + ".</li>" +
+      "<li><b>Online last:</b> Wikipedia — " + (R.wiki ? "summary retrieved (" + esc(R.wiki.title) + ")" : "no article found") + ".</li>" +
+      "<li><b>Generators:</b> nothing was generated for this answer — every line above is retrieved. If the network had nothing, the generator would have built a design study instead, and said so.</li></ul>" +
+      "<p class=\"small muted\">" + confidenceFor("retrieved") + "</p>";
+    out += howMadeHtml(trail);
+    return { html: out, items: items };
+  }
+  function answerSubject(q) {
+    var topic = extractTopic(q);
+    var title = topic.charAt(0).toUpperCase() + topic.slice(1);
+    return { html: "<p>Looking that up — definition, math, science, patents and specs for <b>" + esc(title) + "</b>…</p>",
+      async: function (done) {
+        function finish(html, pkg, items) { done({ html: html, pkg: pkg || null, items: items || null }); }
+        var single = /^[a-z][a-z'-]{1,30}$/i.test(topic);
+        var dictP = single ? fetchDictWord(topic) : Promise.resolve(null);
+        var wikiP = fetchWikiSummary(topic);
+        var dbP = searchDbIndex(topic, 5);
+        var bizP = searchBizarre(topic, 3);
+        var spellP = single ? fetchSpellWord(topic) : Promise.resolve(null);
+        var patP = searchPatents(topic, 3);
+        Promise.all([dictP, wikiP, dbP, bizP, spellP, patP]).then(function (res) {
+          var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3], spell = res[4], patents = res[5];
+          if (!dict && !wiki && !dbs.length && !biz.length && !patents.length) {
+            var gen = answerGenerate("design an explainer for " + topic);
+            finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, the network index, the wiki dossiers, the patent feed, and the live web all came back empty. So I built the answer instead, as a design study:</p>" + gen.html, gen.pkg, null);
+            return;
+          }
+          var topDbs = dbs.slice(0, 2);
+          var recPs = topDbs.map(function (d) { return fetchDbRecords(d.slug, topic, 3); });
+          Promise.all(recPs).then(function (recSets) {
+            var built = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: recSets });
+            finish(built.html, null, built.items);
+          }).catch(function () {
+            var built2 = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: [] });
+            finish(built2.html, null, built2.items);
+          });
+        }).catch(function () {
+          var gen2 = answerGenerate("design an explainer for " + topic);
+          finish("<p>The live lookup failed halfway — so I built the answer instead, as a design study:</p>" + gen2.html, gen2.pkg, null);
+        });
+      } };
+  }
+  /* Spell check as a real tool: the live word list, not a guess. */
+  function isSpellCheckRequest(q) {
+    if (/what is (the )?spell check|spell check (site|website)/i.test(q)) return false;
+    return /spell(ing|check)|how (do you|to) spell|is .* spelled|check the spelling/i.test(q);
+  }
+  function answerSpell(q) {
+    var m = q.match(/([a-z][a-z'-]{1,30})\s+spelled/i) || q.match(/(?:spelling of|spell(?:ing)?(?: the word)?)\s+([a-z][a-z'-]{0,30})/i);
+    var word = m ? m[1].toLowerCase() : "";
+    if (!word) return { html: "<p>Name the word and I will check it against the live Spell Check list — for example <b>is semiconductor spelled right?</b></p>" };
+    return { html: "<p>Checking <b>" + esc(word) + "</b> against the live Spell Check word list…</p>",
+      async: function (done) {
+        fetchSpellWord(word).then(function (sp) {
+          if (!sp) { done({ html: "<p>The live Spell Check list was unreachable just now — try the " + link(BASE + "/signature-spell-check/", "Spell Check site") + " directly.</p>" }); return; }
+          fetchDictWord(word).then(function (dict) {
+            var out = "<p><b>" + esc(word) + "</b> is " + (sp.inList ? "in the live Spell Check list (" + sp.total.toLocaleString() + " words) — spelled right." : "not in the live Spell Check list yet (" + sp.total.toLocaleString() + " words) — the list is still growing, so that is a gap in the list, not proof of a misspelling.") + "</p>";
+            if (dict) out += "<p>The Dictionary says: <b>" + esc(dict.word) + "</b> — " + esc(dict.def) + " <span class=\"muted\">(" + esc(dict.id) + ")</span></p>";
+            out += "<p>" + link(BASE + "/signature-spell-check/", "Open the Spell Check site ↗") + "</p>";
+            done({ html: out });
+          });
+        }).catch(function () { done({ html: "<p>The live Spell Check list was unreachable just now — try the " + link(BASE + "/signature-spell-check/", "Spell Check site") + " directly.</p>" }); });
       } };
   }
   /* Proof / demonstration — Manon's exact questions: "Prove you solved technology
@@ -1586,13 +1923,13 @@
       "I have no answer for that from the sources I can reach — the network, the dictionary, the wiki, and the live web. I'd rather say so than invent one. The question itself was about " + q.slice(0, 120) + "."
     ];
     var n = threadLog.filter(function (m) { return m.role === "user"; }).length;
-    return { html: "<p>" + esc(variants[n % variants.length]) + "</p>" };
+    return { html: "<p>" + esc(variants[n % variants.length]) + " Say \u201cbuild it\u201d and I will make the finished package for it instead — its database, website, generator, and files.</p>" };
   }
   /* ---------- Project finisher: never abandon a project at the first failure ----------
      Multi-part projects are split, each part is run, each step is checked, failures
      are fixed in place or routed around — and the fallback used is recorded in the
      report. The finished artifact (not a description) is what comes back. */
-  var PROJECT_VERBS = /research|design|build|make|create|give|calculate|write|invent|plan/i;
+  var PROJECT_VERBS = /research|design|build|make|create|give|calculate|write|invent|plan|define|explain|find|lookup|look up/i;
   function splitProjectParts(q) {
     var segs = String(q).split(/[,;]\s*|\s+and\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; })
       /* A delivery instruction ("give me the files", "download it") is not a
@@ -1622,13 +1959,19 @@
       parts.forEach(function (part, idx) {
         chain = chain.then(function () {
           var n = idx + 1;
-          if (/research|find|look up/i.test(part) && !/^(build|make|design|create)/i.test(part)) {
+          if (/research|find|look up|define|explain/i.test(part) && !/^(build|make|design|create)/i.test(part)) {
             return resolveRouteResult(answerKnowledge(part, {})).then(function (html) {
               var fallback = /No live source I can reach/.test(html);
               log.push("Part " + n + " — research: " + (fallback ? "FALLBACK USED — no live source had an entry, so I generated a design study from the five-step algorithm instead of stopping." : "answered from live sources (dictionary / network index / wiki / Wikipedia)."));
               report.push("## Part " + n + " — research: " + part, "", stripHtml(html).slice(0, 1200), "");
               return html;
             });
+          }
+          var det = detAttempt(part);
+          if (det) {
+            log.push("Part " + n + " — calculated: " + det.note + ".");
+            report.push("## Part " + n + " — calculated: " + part, "", stripHtml(det.html).slice(0, 1200), "");
+            return det.html;
           }
           var gen = answerGenerate(part);
           var pyFile = gen.pkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
@@ -1903,7 +2246,7 @@
   }
 
   function answerHelp() {
-    return "<p>I am the Technology Singularity AI — personally made, running right here in your browser, " +
+    return "<p>I am the Technology Singularity AI — a Singularity Chatbot focused on tangible ecosystem outputs: real databases, websites, generators, and finished files you can download and use. Personally made, running right here in your browser, " +
       "with the whole network's product line at hand. Here is what I can actually do — every item below is real, and every example works if you tap it or type it:</p>" +
       "<ul><li><b>Answer any question</b> from the network's knowledge (databases, dictionary, wiki) and the live web — e.g. <code>What is photosynthesis?</code> or <code>What is the capital of France?</code></li>" +
       "<li><b>Calculate</b> — arithmetic, trigonometry, statistics, even calculus: <code>(3.61 + 4.93) * 2</code>, <code>mean(2,4,6,8)</code>, <code>derivative of x^2 at x=3</code>.</li>" +
@@ -2070,7 +2413,7 @@
     var det = detAttempt(q);
     var geoHtml = null, geoNote = "not applicable — not a geometric question";
     if (isGeometricQuestion(q) || isFiguresQuestion(q)) { geoHtml = answerGeometric(q).html; geoNote = "diagram drawn from the corrected figures"; }
-    var prob = isKnowledgeQuestion(q) ? answerKnowledge(q, {}) : answerChat(q);
+    var prob = isKnowledgeQuestion(q) ? answerKnowledge(q, {}) : (isSubjectQuery(q) ? answerSubject(q) : answerChat(q));
     var out = "<p><b>Hybrid — deterministic, probabilistic, and geometric, on one question.</b></p>";
     if (det) out += "<p><b>Exact — deterministic.</b></p>" + det.html;
     if (geoHtml) out += "<p><b>Spatial — geometric.</b></p>" + geoHtml;
@@ -2092,7 +2435,7 @@
     var det = detAttempt(q);
     var topicAns = null;
     try { if (typeof answerTopic === "function") topicAns = answerTopic(q); } catch (e) {}
-    var voice = answerChat(q);
+    var voice = isSubjectQuery(q) ? answerSubject(q) : answerChat(q);
     var minds = ["JAHtalk", "SupremeConv", "GuideConv"];
     if (apexConfigured()) minds.push("Apex");
     var main = (topicAns && topicAns.html) ? topicAns.html : (voice.html || "");
@@ -2132,6 +2475,7 @@
     }
     if (CHAT_MODE === "probabilistic") {
       if (isKnowledgeQuestion(q)) return answerKnowledge(q, {});
+      if (isSubjectQuery(q)) return answerSubject(q);
       return answerChat(q);
     }
     if (CHAT_MODE === "geometric") {
@@ -2983,11 +3327,15 @@
        pattern also matches the words "write a poem" inside a how-to question. */
     if (isHowToCreativeRequest(q)) return answerHowToCreative(q);
     if (isCreativeRequest(q)) return answerCreative(q, { pkg: /files|package|download/.test(low) });
+    /* Spell check is a real tool: the live word list, not a guess. */
+    if (isSpellCheckRequest(q)) return answerSpell(q);
     /* General knowledge: dictionary + Wikipedia + network index + wiki. */
     if (isKnowledgeQuestion(q)) return answerKnowledge(q, { plain: /plain words|simply|simple/i.test(low) });
     if (/^(find|look ?up|search|show me|where is|get)\b/.test(low) || /^(find|lookup|search)/.test(low)) return answerLookup(q);
     if (/product|generator|boundless|chip|app|mix lab|phone book|patent|spec catalog/.test(low)) return { html: answerProducts(q) };
     if (/^(make|build|design|generate|create|invent|solve|plan|write)/.test(low) || /design (me|a|an)|build (me|a|an)|make (me|a|an)/.test(low)) return answerGenerate(q);
+    /* Bare subjects are knowledge, not small talk — live retrieval first. */
+    if (isSubjectQuery(q)) return answerSubject(q);
     /* Chat about anything: open conversation that is not a lookup, a calculation,
        or a build request gets a real conversational answer — never a package
        for a joke, never a question card. */

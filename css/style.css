@@ -108,7 +108,7 @@ button.side-link{background:none;border:0;width:100%;text-align:left;cursor:poin
 .first-visit ul{margin:10px 0}
 /* Welcome moves out of the way once a conversation begins: the greeting
    logo, greeting, chips, and guide hide once the thread has a user message. */
-body.chat-started .greeting-logo,body.chat-started .greeting,body.chat-started .chips,body.chat-started .first-visit{display:none}
+body.chat-started .greeting-logo,body.chat-started .greeting,body.chat-started .greeting-sub,body.chat-started .chips,body.chat-started .first-visit{display:none}
 body.chat-started.guide-open .first-visit{display:block}
 /* Light theme (theme toggle in the top bar): same layout, daylight palette.
    The choice is the user's, kept in this browser only. */
