@@ -172,7 +172,7 @@
     { re: /can you (run|execute) (python|code|programs?)|do you run python|can i run (python|code) here/i,
       title: "Running Python here — yes, in the page",
       answer: "Yes — I can run Python programs right here in the page, with MicroPython 1.29.0. Ask me to build something and tap <b>▶ Run Python in browser</b> on the finished package, or say <b>run the python</b> while a program is open. The runner loads on first use only, so the page stays fast until you ask for it.",
-      detail: "<p>Honest limits: MicroPython runs about 70% of the standard library and <b>none</b> of numpy, pandas, scipy, matplotlib, or sympy — a program that needs those is download-and-run on your computer with Python 3.14 (the pinned versions are in the file header: numpy 2.5.4, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, sympy 1.14.0). No server is involved and nothing you run leaves your browser.</p>",
+      detail: "<p>Honest limits: MicroPython runs about 70% of the standard library and <b>none</b> of numpy, pandas, scipy, matplotlib, or sympy — a program that needs those is download-and-run on your computer with Python 3.14 (the pinned versions are in the file header: numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, matplotlib 3.11.2, sympy 1.14.0). No server is involved and nothing you run leaves your browser.</p>",
       links: [["Ask in the chat", "index.html"], ["MicroPython", "https://micropython.org/"]],
       note: "MicroPython 1.29.0, vendored in the site — verified by running a generated program in the harness." },
     { re: /can you (convert|do|handle) (currency|money|exchange)|do you (know|have) (live |current |real )?(exchange rates|currency (rates|conversion))/i,

@@ -852,7 +852,7 @@
     frankfurter: "v2 (no key)", openMeteo: "v1 (no key, CC BY 4.0 data)",
     papaparse: "5.7.1 (MIT)", uplot: "1.6.32 (MIT)"
   };
-  var PY_PINS = { python: "3.14", numpy: "2.5.4", scipy: "1.18.1", pandas: "3.1.2", matplotlib: "3.11.2", sympy: "1.14.0" };
+  var PY_PINS = { python: "3.14", numpy: "2.5.5", scipy: "1.18.1", pandas: "3.1.2", matplotlib: "3.11.2", sympy: "1.14.0" };
   function pythonPinsHeader() {
     return "# Python " + PY_PINS.python + " · numpy " + PY_PINS.numpy + " · scipy " + PY_PINS.scipy + " · pandas " + PY_PINS.pandas +
       " · matplotlib " + PY_PINS.matplotlib + " · sympy " + PY_PINS.sympy + " (stable — 1.15.0 is a release candidate, not pinned).\n" +
