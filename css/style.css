@@ -160,6 +160,12 @@ body.chat-started.guide-open .first-visit{display:block}
 .hero{margin:8px 0 4px}
 .hero img{width:100%;height:auto;display:block;border-radius:var(--radius);border:1px solid var(--line)}
 .hero figcaption{color:var(--muted);font-size:.85em;margin-top:8px}
+/* site motto — Manon's quote as the logo lockup, under the hero */
+.motto{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+  margin:18px 0 6px;padding:20px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.motto svg{flex:0 0 auto}
+.motto p{margin:0;font-size:clamp(1.15rem,3.4vw,1.6rem);font-weight:700;line-height:1.35;max-width:640px}
+.motto .grad strong{font-weight:800}
 .live-strip{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .live-strip b{color:var(--gold)}
 .pillars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
