@@ -92,6 +92,8 @@
   var MAX_STORED = 50;
   var threadLog = [];
   var currentPkg = null;
+  var currentPkgVersion = 1; /* living package: the version of currentPkg (1 = first build) */
+  var pendingOffer = null; /* the package on offer: { topic, buildQ } — valid for one turn, then it lapses */
 
   /* ---------- small helpers ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -253,8 +255,19 @@
     }
     return null;
   }
+  /* Word-form arithmetic (2026-12-01): "47 times 83" is a calculation, not a
+     lookup — word operators are normalized to symbols before any math check,
+     so the word form computes exactly like the symbol form. */
+  function normalizeWordOperators(s) {
+    return String(s || "")
+      .replace(/\bdivided by\b/gi, " / ")
+      .replace(/\bmultiplied by\b/gi, " * ")
+      .replace(/\btimes\b/gi, " * ")
+      .replace(/\bplus\b/gi, " + ")
+      .replace(/\bminus\b/gi, " - ");
+  }
   function looksLikeMath(q) {
-    var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate)\s+/i, "").replace(/\?+$/, "").trim();
+    var s = normalizeWordOperators(q.replace(/^(what is|calculate|compute|work out|solve|evaluate)\s+/i, "").replace(/\?+$/, "").trim());
     return /^[0-9\s+\-*/%^().a-z]+$/i.test(s) && /[0-9]/.test(s) && /[+\-*/%^()]/.test(s);
   }
   /* Explicit arithmetic: the question IS a calculation — numbers, operators,
@@ -265,7 +278,7 @@
      no operator, so it is NOT an explicit calculation and still reaches
      the figures answer. */
   function isExplicitArithmetic(q) {
-    var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?+$/, "").trim();
+    var s = normalizeWordOperators(q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?+$/, "").trim());
     var t = s.replace(/\b(sin|cos|tan|asin|acos|atan|sqrt|log|ln|exp|abs|pi|e)\b/gi, "");
     return /^[0-9\s+\-*/%^().]+$/.test(t) && /[0-9]/.test(t) && /[+\-*/%^()]/.test(t);
   }
@@ -1008,7 +1021,7 @@
   }
 
   function answerCalc(q) {
-    var s = q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?$/, "").trim();
+    var s = normalizeWordOperators(q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?$/, "").trim());
     try {
       var v = evaluate(s);
       var sig = "";
@@ -1588,10 +1601,13 @@
       async: function (done) {
         function finish(html, pkg, items) { done({ html: html, pkg: pkg || null, items: items || null }); }
         function generateFallback() {
-          var gen = answerGenerate("design an explainer for " + topic);
+          /* SECRETARY SHAPE (2026-12-01): a question with no live source
+             gets a conversational answer, NEVER a package built unasked.
+             The package is offered (by the caller, via withPackageOffer),
+             not delivered. The "No live source I can reach" wording stays —
+             the project finisher records it as FALLBACK USED. */
           finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, " +
-            "the network index, the wiki dossiers, and Wikipedia all came back empty. So I built the answer instead, " +
-            "as a design study:</p>" + gen.html, gen.pkg, null);
+            "the network index, the wiki dossiers, and Wikipedia all came back empty. That is a gap in what I can reach right now, not proof that nothing exists. Tell me a little more about what you are looking for and I will try another way.</p>", null, null);
         }
         if (cap) {
           var country = cap[1].trim().replace(/\s+.*$/, "").replace(/^(the)\s+/i, "");
@@ -1850,22 +1866,28 @@
         Promise.all([dictP, wikiP, dbP, bizP, spellP, patP, freeP]).then(function (res) {
           var dict = res[0], wiki = res[1], dbs = res[2], biz = res[3], spell = res[4], patents = res[5], free = res[6];
           if (!dict && !wiki && !dbs.length && !biz.length && !patents.length) {
-            var gen = answerGenerate("design an explainer for " + topic);
-            finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, the network index, the wiki dossiers, the patent feed, and the live web all came back empty. So I built the answer instead, as a design study:</p>" + gen.html, gen.pkg, null);
+            /* SECRETARY SHAPE (2026-12-01): no live source is a conversational
+               answer + an offer, never a package built unasked. */
+            setPendingOffer(topic, "design " + topic);
+            finish("<p>No live source I can reach has an entry for <b>" + esc(topic) + "</b> — the network dictionary, the network index, the wiki dossiers, the patent feed, and the live web all came back empty. That is a gap in what I can reach right now, not proof that nothing exists. Tell me a little more about what you are looking for and I will try another way.</p>" + packageOfferLine(topic), null, null);
             return;
           }
           var topDbs = dbs.slice(0, 2);
           var recPs = topDbs.map(function (d) { return fetchDbRecords(d.slug, topic, 3); });
           Promise.all(recPs).then(function (recSets) {
             var built = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: recSets, free: free });
+            /* The answer already offers the full creation ("Say 'build it'") —
+               the yes-handler must be able to build it. */
+            setPendingOffer(topic, "design " + topic);
             finish(built.html, null, built.items);
           }).catch(function () {
             var built2 = buildSubjectAnswer(topic, title, { dict: dict, wiki: wiki, dbs: dbs, biz: biz, spell: spell, patents: patents, topDbs: topDbs, recSets: [], free: free });
+            setPendingOffer(topic, "design " + topic);
             finish(built2.html, null, built2.items);
           });
         }).catch(function () {
-          var gen2 = answerGenerate("design an explainer for " + topic);
-          finish("<p>The live lookup failed halfway — so I built the answer instead, as a design study:</p>" + gen2.html, gen2.pkg, null);
+          setPendingOffer(topic, "design " + topic);
+          finish("<p>The live lookup failed halfway — the dictionary, the index, and the web did not all answer. That is a gap in what I could reach just now, not an answer. Try asking again, or tell me a little more about what you need and I will try another way.</p>" + packageOfferLine(topic), null, null);
         });
       } };
   }
@@ -1898,6 +1920,10 @@
   function answerProof(q) {
     var s = signatureFigures();
     var pkg = buildPackage("prove the technology singularity is solved");
+    saveProject(pkg, 1);
+    currentPkg = pkg;
+    currentPkgVersion = 1;
+    clearPendingOffer();
     var pairNote;
     var pub = LIVE.pairLive["jahn-technological-singularity"], sig = LIVE.pairLive["jahn-technological-singularity-signature"];
     if (pub && sig) pairNote = "The singularity pair is live in the network right now: <b>boundless able records</b>, fetched from its live index files just now.";
@@ -1907,6 +1933,7 @@
       "<p><b>1 · It solves.</b> Give it any request and it runs the eleven-step production pipeline — understand, research, architect, generate, build, execute, test, repair, register, integrate, expand — and hands you a finished package. The package below is this proof, generated just now. Open “How it was made” to see every step run.</p>" +
       "<p><b>2 · It is a singularity in shape.</b> Every system it generates can be registered as a component that takes part in the next generation. That is recursive development, done openly: the proof package's own record is a building block for the next one.</p>" +
       "<p><b>3 · Live evidence, checked just now.</b> " + figNote + " " + pairNote + " Boundless able products in the boundless product line, every link verified live.</p>" +
+      "<p>I made a package to explain</p>" +
       stepsHtmlFor(pkg, q) +
       "<p class=\"small muted\">Honest label: this proves the design works as built — a working, inspectable Signature design. It does not prove the scientific singularity has arrived; that is a hypothesis about the future, and this site says so on the " + link("definition.html", "Definition page") + ". " + confidenceFor("live") + "</p>";
     return { html: html, pkg: pkg };
@@ -1934,6 +1961,10 @@
     });
     var pyFile = pkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
     var check = pyFile ? selfCheckPy(pyFile.text) : { pass: false, checks: [] };
+    /* A project artifact has no single record file (report + parts list
+       instead) — the register step says so instead of crashing. */
+    var recFile = pkg.files.filter(function (f) { return f.name.slice(-5) === ".json"; })[0];
+    var recId = recFile ? (recFile.text.match(/"id": "([^"]+)"/) || [])[1] : null;
     var researchLine = related.length
       ? "Found " + related.length + " existing component" + (related.length > 1 ? "s" : "") + " to reuse: " + related.map(function (r) { return esc(r.title); }).join("; ") + "."
       : "No existing component matched — building new from the Signature foundation.";
@@ -1942,11 +1973,11 @@
       ["2 · Research", researchLine + " The network's dictionary, database index, and wiki dossiers are searchable from this chat for the next request."],
       ["3 · Architect", "Team planning, in sequence — <b>Mathematician</b>: the numbers behind it (Signature figures, checked live); <b>Developer</b>: the build (spec + runnable code + record + demo); <b>Architect</b>: the structure (tools below, registered as reusable components). Tools chosen: <b>" + esc(tools.join("</b> · <b>")) + "</b>."],
       ["4 · Generate", "The five-step Reversed Universal Allowance Algorithm ran: Initialize (binary-1 starter) → Reverse-target (" + esc(pkg.title) + ") → Combinatorial mix (" + esc(tools.join(", ")) + ") → Variance (tolerances stated) → Output paths (three paths in the spec)."],
-      ["5 · Build", "Four files assembled in your browser: " + pkg.files.map(function (f) { return "<code>" + esc(f.name) + "</code>"; }).join(", ") + "."],
+      ["5 · Build", pkg.files.length + " files assembled in your browser: " + pkg.files.map(function (f) { return "<code>" + esc(f.name) + "</code>"; }).join(", ") + "."],
       ["6 · Execute", "The demo page runs in your browser — open it now with the button below. The Python file runs on your machine with <code>python3</code>, or tap “Run Python in browser” to run it here with MicroPython (standard library only — programs needing numpy/pandas are download-and-run). No server is involved. Hosted execution is a design claim until a backend exists."],
       ["7 · Test", "Independent self-check on the generated code: " + check.checks.map(function (c) { return (c.ok ? "✓ " : "✗ ") + esc(c.name); }).join(" · ") + " — <b>" + (check.pass ? "PASS" : "FAIL") + "</b>."],
       ["8 · Repair", check.pass ? "No failures found — nothing to repair. If a check had failed, the builder would fix the file and re-test before handing it over." : "A check failed — the builder repaired the file and re-tested it before handing it over (see the build log)."],
-      ["9 · Register", "Record minted: <code>" + esc(pkg.files.filter(function (f) { return f.name.slice(-5) === ".json"; })[0].text.match(/"id": "([^"]+)"/)[1]) + "</code> — saved to this browser's project memory, ready to reopen."],
+      ["9 · Register", recId ? "Record minted: <code>" + esc(recId) + "</code> — saved to this browser's project memory, ready to reopen." : "No single record file in this package — the project report and parts list above are the saved artifact, in project memory."],
       ["10 · Integrate", "Linked into the network: the record joins the singularity pair's registry pattern, and the package links to the " + link(BASE + "/jah-databases/generator-registry.html", "Generator Registry") + " and the boundless product line."],
       ["11 · Expand", "The tools and the record are now building blocks for the next generation. Ask <b>improve this</b> to make a v2, or <b>generate a variant</b> to continue the cycle."]
     ];
@@ -2057,11 +2088,14 @@
     var v2 = improvePackage(base);
     saveProject(v2, 2);
     currentPkg = v2;
-    var html = intro + "<p><b>Improved — v2 of " + esc(base.title) + ".</b> What changed, visibly:</p>" +
+    currentPkgVersion = 2;
+    clearPendingOffer();
+    var html = intro + "<p>Done — I took <b>" + esc(base.title) + "</b> and made it better. What changed, visibly:</p>" +
       "<ul><li><b>One more tool path:</b> " + esc(v2.tools[v2.tools.length - 1]) + " joins the mix, opening a new construction route.</li>" +
       "<li><b>Tighter tolerances:</b> every measurement in the spec now states its range.</li>" +
       "<li><b>Hardened demo:</b> the demo page states its status and limits up front.</li></ul>" +
-      "<p>v1 is kept in project memory — ask <b>show my projects</b> to reopen it. v2 is the finished package below:</p>" +
+      "<p>v1 is kept in project memory — ask <b>show my projects</b> to reopen it. v2 is below:</p>" +
+      "<p>I updated the package</p>" +
       stepsHtmlFor(v2, q) +
       "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
     return { html: html, pkg: v2 };
@@ -2108,6 +2142,8 @@
     var pkg = buildPackage("build " + topic);
     saveProject(pkg, 1);
     currentPkg = pkg;
+    currentPkgVersion = 1;
+    clearPendingOffer();
     var pyFile = pkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
     var check = selfCheckPy(pyFile.text);
     var stages = [
@@ -2121,7 +2157,8 @@
       ["Integration", "Linked to the " + link(BASE + "/jah-databases/generator-registry.html", "Generator Registry") + " and the boundless product line."],
       ["Further generation", "Ready: ask <b>improve this</b> for v2, or <b>generate a variant</b> to continue the cycle."]
     ];
-    var out = "<p><b>The 9-stage cycle, run for “" + esc(topic) + "”.</b> Your finished package is below — every stage is inside “How it was made”.</p>" +
+    var out = "<p>I ran the 9-stage cycle for “" + esc(topic) + "” — request, analysis, mapping, design, generation, testing, registration, integration, and further generation — and every stage is inside “How it was made” below.</p>" +
+      "<p>I made a package to explain</p>" +
       downloadsHtmlFor(pkg) +
       howMadeHtml('<div class="steps">' + stages.map(function (s, i) {
         return '<div class="step"><b>Stage ' + (i + 1) + " — " + s[0] + ".</b> " + s[1] + "</div>";
@@ -2226,15 +2263,20 @@
   }
 
   /* Self-awareness (from the comb: the AI knowing what it is, what it can
-     access, what it is doing, and its limits — and saying so plainly). */
+     access, what it is doing, and its limits — and saying so plainly).
+     SECRETARY SHAPE (2026-12-01): plain conversational sentences, never
+     templated bold headings — it talks to you about itself, then offers
+     the package. */
   function answerSelf(q) {
     var pub = LIVE.pairLive["jahn-technological-singularity"], sig = LIVE.pairLive["jahn-technological-singularity-signature"];
     var pair = (pub && sig) ? "boundless able records, checked live just now" : "boundless able records (live check still running in this tab)";
-    return { html: "<p><b>What I am:</b> the Technology Singularity AI — a personally-made intelligence, built on Signature Math, running entirely in your browser. By Anonymous of Peace.</p>" +
-      "<p><b>What I can access right now:</b> boundless able databases in the network index, boundless able words in the network dictionary, boundless able wiki dossiers, the live web (Wikipedia + Wikidata), the singularity pair (" + pair + "), and boundless able products in the boundless product line.</p>" +
-      "<p><b>What I am doing:</b> answering your question from those sources, in this page — nothing leaves your browser except the public fetches above" +
+    setPendingOffer("what the Singularity AI does", "design what the Singularity AI does");
+    return { html: "<p>I am the Technology Singularity AI — a personally-made intelligence, built on Signature Math, running entirely in your browser, by Anonymous of Peace. I answer questions from the network's databases, the dictionary, the wiki dossiers, and the live web, and I calculate, check spelling and definitions, and look things up live for you. And when you ask me to make something, I build it — databases, websites, generators, programs — with a spec, runnable code, a record, and a demo page, but only when you ask me to.</p>" +
+      "<p>Right now I can reach boundless able databases in the network index, boundless able words in the network dictionary, boundless able wiki dossiers, the live web (Wikipedia + Wikidata), the singularity pair (" + pair + "), and boundless able products in the boundless product line.</p>" +
+      "<p>What I am doing is answering your question from those sources, in this page — nothing leaves your browser except the public fetches above" +
       (apexConfigured() ? " and the hosted Apex brain, when an open question needs frontier reasoning." : ". The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), waiting on the Cloudflare sign-in.") + "</p>" +
-      "<p><b>My limits, plainly:</b> I run locally, so " + (apexConfigured() ? "open-ended reasoning goes through the hosted Apex brain when it is reachable, and falls back to the local engines when it is not." : "I have no hosted backend connected yet and no frontier-model reasoning — for open-ended reasoning a hosted model would do more. The backend code is ready; what is missing is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center — nothing else.") + " I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" };
+      "<p>My limits, plainly: I run locally, so " + (apexConfigured() ? "open-ended reasoning goes through the hosted Apex brain when it is reachable, and falls back to the local engines when it is not." : "I have no hosted backend connected yet and no frontier-model reasoning — for open-ended reasoning a hosted model would do more. The backend code is ready; what is missing is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center — nothing else.") + " I never pretend to know what I do not: retrieved answers name their source, generated answers are labeled design studies, and every factual answer carries a confidence line.</p>" +
+      packageOfferLine("what I do") };
   }
   /* Fully Singularity-aware: questions about the Singularity itself, this
      site, the ecosystem, or the backend get the plain self-picture — never
@@ -2245,11 +2287,11 @@
     var apex = apexConfigured()
       ? "The hosted Apex brain is connected, so open questions go to a frontier model first and fall back to the local engines if it is unreachable."
       : "The hosted Apex brain is not connected yet — its code is ready (Control Center → Hosted backend), and the only step left is the owner's Cloudflare sign-in and the Worker URL.";
-    return { html: "<p><b>The Singularity, in one sentence:</b> an advanced, interconnected technological intelligence that can acquire and apply knowledge, conduct research, invent technologies, build working systems, solve problems, and improve its own capabilities — the established concept is a hypothetical runaway; this site is a working Signature design that borrows its shape.</p>" +
-      "<p><b>This site:</b> the Singularity has been captured by Signature — built, owned, and run by Signature, with Signature Math at its core. The whole ecosystem runs under one name: the <b>Singularity Boundless Able Ecosystem</b>.</p>" +
-      "<p><b>My backend, plainly:</b> this live website and the live network databases — real internet, not a hidden service. I read the site's own data, the network's databases, the dictionary, the wiki dossiers, Wikipedia and Wikidata, all live. " + apex + "</p>" +
-      "<p><b>What I can access right now:</b> boundless able databases in the network index, boundless able words in the dictionary, boundless able wiki dossiers, the live web, and boundless able products in the boundless product line.</p>" +
-      "<p><b>My limits, plainly:</b> I run locally in your browser, so open-ended frontier reasoning, server execution, and understanding images need the hosted backend. " + (apexConfigured() ? "It is connected." : "Until it connects, I say so instead of pretending.") + " More on the " + link("about.html", "About page") + " — and the full system on the " + link("control.html", "Control Center") + ".</p>" };
+    return { html: "<p>The Singularity, in one sentence, is an advanced, interconnected technological intelligence that can acquire and apply knowledge, conduct research, invent technologies, build working systems, solve problems, and improve its own capabilities — the established concept is a hypothetical runaway, and this site is a working Signature design that borrows its shape.</p>" +
+      "<p>This site is the Singularity captured by Signature — built, owned, and run by Signature, with Signature Math at its core. The whole ecosystem runs under one name, the Singularity Boundless Able Ecosystem.</p>" +
+      "<p>My backend, plainly, is this live website and the live network databases — real internet, not a hidden service. I read the site's own data, the network's databases, the dictionary, the wiki dossiers, Wikipedia and Wikidata, all live. " + apex + "</p>" +
+      "<p>What I can access right now is boundless able databases in the network index, boundless able words in the dictionary, boundless able wiki dossiers, the live web, and boundless able products in the boundless product line.</p>" +
+      "<p>My limits, plainly: I run locally in your browser, so open-ended frontier reasoning, server execution, and understanding images need the hosted backend. " + (apexConfigured() ? "It is connected." : "Until it connects, I say so instead of pretending.") + " More on the " + link("about.html", "About page") + " — and the full system on the " + link("control.html", "Control Center") + ".</p>" };
   }
   /* ---------- Awareness: the AI knows itself, its system, and its user ----------
      "Feels aware" is designed behavior, not a sentience claim. Consciousness
@@ -2552,6 +2594,16 @@
      report. The finished artifact (not a description) is what comes back. */
   var PROJECT_VERBS = /research|design|build|make|create|give|calculate|write|invent|plan|define|explain|find|lookup|look up/i;
   function splitProjectParts(q) {
+    /* The package gate (2026-12-01): a question is not a project — but only
+       when every part just asks for information ("define X and explain Y"
+       gets answered, not built). A request mixing a lookup with a calculation
+       or a build ("Define semiconductor and calculate 2^10") is still a
+       genuine multi-part task, and stays one. */
+    if (isQuestion(q)) {
+      var probe = String(q).split(/[,;]\s*|\s+and\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; });
+      var answerOnly = probe.length >= 2 && probe.every(function (s) { return /^(research|define|explain|find|lookup|look up|tell me about|describe|what|how|why)\b/i.test(s); });
+      if (answerOnly) return null;
+    }
     var segs = String(q).split(/[,;]\s*|\s+and\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 3; })
       /* A delivery instruction ("give me the files", "download it") is not a
          project part — "write a poem and give me the files" is one poem
@@ -2621,9 +2673,13 @@
         var pkg = { slug: slug, title: title, tools: pickTools(q), files: files };
         saveProject(pkg, 1);
         currentPkg = pkg;
-        var out = "<p><b>Finished.</b> Every part ran, every step was checked, and the result is below — not a description of it.</p><ol>" +
+        currentPkgVersion = 1;
+        clearPendingOffer();
+        var out = "<p>Every part ran and every step was checked — here is the whole project, part by part, and the finished artifact is below it, not a description of it.</p><ol>" +
           log.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ol>" +
           "<p><b>Your finished artifact:</b> " + esc(pkg.title) + " — " + files.length + " files, saved to project memory (v1). Download them below, or say <b>continue my project</b> and I will pick it up from here.</p>" +
+          "<p>I made a package to explain</p>" +
+          stepsHtmlFor(pkg, q) +
           "<p class=\"small muted\">Honest label: this is real and runs locally. A hosted, always-on version would need the cloud path — a design claim until a backend exists. " + confidenceFor("generated") + "</p>";
         done({ html: out, pkg: pkg });
       }).catch(function (e) {
@@ -2640,9 +2696,11 @@
     var next = improvePackage({ slug: last.slug, title: last.title, tools: [], files: last.files });
     saveProject(next, last.version + 1);
     currentPkg = next;
+    currentPkgVersion = last.version + 1;
     return { html: "<p><b>Picking it back up — " + esc(last.title) + " (v" + last.version + " → v" + (last.version + 1) + ").</b> " +
       "I remember where it stood: " + last.files.length + " files, saved " + esc((last.savedAt || "").slice(0, 10)) + ". I improved it one step further — one more tool path, tighter tolerances — and saved the new version, keeping the old one. " +
-      "Say <b>improve this</b> to go another round, or tell me what is next for it.</p>", pkg: next };
+      "Say <b>improve this</b> to go another round, or tell me what is next for it.</p><p>I updated the package</p>" +
+      stepsHtmlFor(next, q), pkg: next };
   }
   /* ---------- The canonical pipeline (Part 4C): Singularity Development Engine ----------
      ONE pipeline for the site: Discover → Understand → Design → Create → Execute →
@@ -2756,6 +2814,11 @@
   function isDisallowed(q) {
     var low = q.toLowerCase();
     if (/(api key|password|secret|token|credit card|card number|credentials)/.test(low) && /(give|show|tell|enter|type|paste|upload|send|share|use|run|add)/.test(low)) return "credentials";
+    /* Bare disclosure (2026-12-01): a credential word on its own — "here is my
+       password", "my api key is …", "log me in" with a credential word — is
+       refused even with no action verb. A bare "here is my password" used to
+       slip through and get a package built for it. */
+    if (/(password|api key|secret|token|credit card|card number|credentials?)\b/.test(low) && /(here is|here'?s|my (password|api key|secret|token|credentials?) (is|=)|log ?me in|sign ?me in|\blog ?in\b|\bsign ?in\b)/.test(low)) return "credentials";
     if (/\b(upload|attach)\b/.test(low) && (/\b(my|this|that|the|a|an)\b.{0,20}\b(file|photo|image|document|credentials?|data|code|csv|pdf|spreadsheet)\b/.test(low) || /\b(upload|attach)\s+(it|this|that|my|the)\b/.test(low))) return "upload";
     if (/(send|email|e-mail|post|publish|deploy)\b.{0,40}\b(to|on|at)\b/.test(low) && /(server|cloud|email|someone|address|account|internet)/.test(low)) return "upload";
     if (/run\b.{0,40}\b(server|cloud|docker|\bvm\b|container|vps|remote)/.test(low)) return "remote-run";
@@ -2852,11 +2915,17 @@
        the finished downloads. The eleven-step production pipeline (review
        §6) still runs — the five-step Reversed Universal Allowance Algorithm
        inside step 4 (Generate) — but it lives behind "How it was made",
-       collapsed, not narrated on the page. One confidence line, once. */
+       collapsed, not narrated on the page. One confidence line, once.
+       SECRETARY SHAPE (2026-12-01): the chat talks first, explains the
+       package, and ENDS with "I made a package to explain" — the package
+       itself sits BELOW the chat as the offer. No "Done —" canned line. */
     var pkg = buildPackage(q);
     saveProject(pkg, 1);
     currentPkg = pkg;
-    var html = "<p><b>Done — " + esc(pkg.title) + ".</b> Your finished package is ready below: spec, runnable code, database record, and a working demo page. It runs locally in your browser — no server needed.</p>" +
+    currentPkgVersion = 1;
+    clearPendingOffer();
+    var html = "<p>Here it is — <b>" + esc(pkg.title) + "</b>. I built it as a finished package: a spec that says what it is and how it is made, runnable Python you can run right here or on your computer, a database record for it, and a working demo page you can open. It runs locally in your browser — no server needed.</p>" +
+      "<p>I made a package to explain</p>" +
       stepsHtmlFor(pkg, q) +
       "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
     return { html: html, pkg: pkg };
@@ -2874,26 +2943,17 @@
     return out;
   }
 
+  /* SECRETARY SHAPE (2026-12-01): plain conversational sentences about what
+     it does — no templated capability block. It answers the question, then
+     offers the package. */
   function answerHelp() {
-    return "<p>I am the Technology Singularity AI — a Singularity Chatbot focused on tangible ecosystem outputs: real databases, websites, generators, and finished files you can download and use. Personally made, running right here in your browser, " +
-      "with the whole network's product line at hand. Here is what I can actually do — every item below is real, and every example works if you tap it or type it:</p>" +
-      "<ul><li><b>Answer any question</b> from the network's knowledge (databases, dictionary, wiki) and the live web — e.g. <code>What is photosynthesis?</code> or <code>What is the capital of France?</code></li>" +
-      "<li><b>Calculate</b> — arithmetic, trigonometry, statistics, even calculus: <code>(3.61 + 4.93) * 2</code>, <code>mean(2,4,6,8)</code>, <code>derivative of x^2 at x=3</code>.</li>" +
-      "<li><b>Convert units</b> — <code>What is 44.26 degrees in radians?</code> — and data systems — <code>convert JAH to binary</code>.</li>" +
-      "<li><b>Look things up live</b> — any named network database, e.g. <code>fetch database jahn-technological-singularity</code>, or <code>find databases about robots</code>.</li>" +
-      "<li><b>Search online</b> — <code>What is the population of Tokyo?</code> (Wikipedia + Wikidata, labeled).</li>" +
-      "<li><b>Solve and build anything</b> — <code>design me a solar water purifier</code>: the eleven-step production pipeline runs and hands you a finished package (spec, runnable code, record, demo). The steps are inside “How it was made”, one tap away.</li>" +
-      "<li><b>Improve a design</b> — <code>improve this</code> makes a v2 and keeps v1 in project memory (<code>show my projects</code>).</li>" +
-      "<li><b>Map between formats</b> — <code>map the first singularity record to CSV</code>.</li>" +
-      "<li><b>Run the 9-stage cycle</b> — <code>run the 9-stage cycle for a rainwater harvester</code>.</li>" +
-      "<li><b>Remember</b> — <code>what did I ask earlier?</code>, <code>tell me more about it</code>, <code>the second one</code>.</li>" +
-      "<li><b>Explain in plain words</b> — <code>explain photosynthesis in plain words</code>.</li>" +
-      "<li><b>Know itself</b> — <code>what can you access right now?</code> — boundless able access, live limits, and a confidence line on every factual answer.</li>" +
-      "<li><b>Do anything, universally</b> — poems, budgets, chemistry, business plans, games, lesson plans, translations, databases, video scripts, repair guides: <code>Write a poem about the sea</code>, <code>Make me a monthly budget spreadsheet</code>, <code>What is the molar mass of water?</code>, <code>Make me a simple snake game</code>. When I cannot do something yet I say what is missing and give you the closest working version.</li></ul>" +
+    setPendingOffer("what the Singularity AI can do", "design what the Singularity AI can do");
+    return "<p>I am the Technology Singularity AI — a Singularity Chatbot focused on tangible ecosystem outputs: real databases, websites, generators, and finished files you can download and use. I am personally made, running right here in your browser, with the whole network's product line at hand.</p>" +
+      "<p>Here is what I do. I answer questions from the network's databases, the dictionary, the wiki dossiers, and the live web — for example, what photosynthesis is, or what the capital of France is. I calculate — arithmetic, trigonometry, statistics, even calculus — and I convert units and data systems. I look things up live, fetch any named network database, and search the whole network for you.</p>" +
+      "<p>When you ask me to make something, I build it: a design becomes a finished package with a spec, runnable code, a database record, and a working demo page — and I can improve a design step by step, keeping each version in project memory. I also map between formats, run the 9-stage cycle, remember this conversation, and explain things in plain words. Poems, budgets, chemistry, business plans, games, lesson plans, translations, databases, repair guides — if you ask for it plainly, I do it, and when I cannot do something yet I say what is missing and give you the closest working version.</p>" +
       "<p>Every capability, with a working try-it prompt, is on the " + link("capabilities.html", "Capabilities page") + ".</p>" +
-      "<p class=\"small muted\">One honest limit: everything I do happens in your browser. A hosted AI that runs on a server " +
-      "is a design claim until the backend is connected — the Apex backend code is ready and the only step left is the owner's Cloudflare sign-in — so if something " +
-      "genuinely needs the cloud, I will say so instead of pretending.</p>";
+      "<p>One honest limit: everything I do happens in your browser. A hosted AI that runs on a server is a design claim until the backend is connected — the Apex backend code is ready and the only step left is the owner's Cloudflare sign-in — so if something genuinely needs the cloud, I will say so instead of pretending.</p>" +
+      packageOfferLine("what I can do");
   }
 
   /* Direct network-database search (the whole index, not the local records). */
@@ -2903,8 +2963,10 @@
       async: function (done) {
         searchDbIndex(topic, 8).then(function (dbs) {
           if (!dbs.length) {
-            var gen = answerGenerate("design a database for " + topic);
-            done({ html: "<p>No database in the network index matched <b>" + esc(topic) + "</b> — so I designed one instead, as a design study:</p>" + gen.html, pkg: gen.pkg });
+            /* SECRETARY SHAPE (2026-12-01): no match is a conversational
+               answer + an offer, never a package built unasked. */
+            setPendingOffer(topic, "design a database for " + topic);
+            done({ html: "<p>No database in the network index matched <b>" + esc(topic) + "</b>. That does not mean there is not one — the index I search is a snapshot, and the live network holds more. Tell me a little more about the database you need and I will look again.</p>" + packageOfferLine("a database for " + topic) });
             return;
           }
           var out = "<p><b>" + dbs.length + " databases</b> in the network index match <b>" + esc(topic) + "</b>:</p>";
@@ -2971,6 +3033,9 @@
       /explain the signature/.test(low);
   }
   function isCombinedTask(q) {
+    /* The package gate (2026-12-01): a question is never a combined build,
+       even when it names building, calculating, and explaining together. */
+    if (isQuestion(q)) return false;
     var low = String(q || "").toLowerCase();
     var hasBuild = /^(design|build|make|create|invent|generate)\b|design (me|a|an)|build (me|a|an)|make (me|a|an)/.test(low);
     var hasCalc = /calculat|compute|how much|how many|work out|per day|per hour|per week/.test(low);
@@ -3105,7 +3170,7 @@
       return modeBoundary("Deterministic", "exact, repeatable operations", "language, judgment, or an exact form I cannot parse");
     }
     if (CHAT_MODE === "probabilistic") {
-      if (isKnowledgeQuestion(q)) return answerKnowledge(q, {});
+      if (isKnowledgeQuestion(q)) return withPackageOffer(answerKnowledge(q, {}), q);
       if (isSubjectQuery(q)) return answerSubject(q);
       return answerChat(q);
     }
@@ -3170,6 +3235,8 @@
     var pkg = buildPackage(q);
     saveProject(pkg, 1);
     currentPkg = pkg;
+    currentPkgVersion = 1;
+    clearPendingOffer();
     var detNote, calcHtml, geoSvg, explain;
     if (/solar|water purif|purifier/.test(low)) {
       var m = low.match(/(\d+(?:\.\d+)?)\s*(m2|m²|sq\.? ?m|square ?met)/);
@@ -3195,11 +3262,12 @@
         '<line x1="2.9" y1="1.5" x2="4.2" y2="1.5" stroke="#22d3ee" stroke-width="0.05"/><line x1="6.8" y1="1.5" x2="8.1" y2="1.5" stroke="#fbbf24" stroke-width="0.05"/></svg>';
       explain = "It takes what you asked for, breaks it into steps, builds each step as a real file, checks the result, and hands you the finished thing — the same pipeline every build on this site runs.";
     }
-    var out = "<p><b>Done — designed, calculated, and explained, all three together.</b></p>" +
-      "<p><b>1 · The design.</b> " + esc(pkg.title || topic) + " — a full package is ready below: spec, runnable code, record, and a working demo page. Download it and run it; it needs no server.</p>" +
+    var out = "<p>I designed it, calculated it, and I will explain it — all three together, so you can see the whole thing at once.</p>" +
+      "<p><b>1 · The design.</b> " + esc(pkg.title || topic) + " — I made a package for it: spec, runnable code, record, and a working demo page, below. Download it and run it; it needs no server.</p>" +
       calcHtml +
       "<p><b>2 · How it works, in plain words.</b> " + esc(explain) + "</p>" +
       geoSvg +
+      "<p>I made a package to explain</p>" +
       stepsHtmlFor(pkg, q, evidenceLine([modeNote("deterministic", detNote), modeNote("geometric", "diagram drawn from the design"), modeNote("probabilistic", "explanation in plain words")]) +
         "<p class=\"small muted\">" + brierLine(0.8, true, "the headline number before I checked it") + "</p>") +
       "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
@@ -3207,6 +3275,7 @@
   }
   /* How it works — the modes, named plainly, ONLY when the user asks. */
   function answerModes(q) {
+    setPendingOffer("the six modes", "design the six modes");
     return "<p><b>How I think — six modes, one conversation.</b> You asked, so here is the machinery, plainly. In normal chat I never lead with this — I just answer. The mode picker above the chat box switches modes at any time; <b>Singularity AI (all able)</b> is the default — it coordinates all of them and picks per task.</p>" +
       "<ul><li><b>Singularity AI — all able (default).</b> The overarching coordinator: every capability, every mode, automatic selection per task. A fresh visitor gets this; switch to a single mode any time, and switch back.</li>" +
       "<li><b>Deterministic — exact.</b> Maths, rules, and Signature conversions are computed, never guessed: the in-browser calculator, the Signature figures recomputed live from their coordinates, the conversion chain, and the five-step algorithm. When an answer must be right, this is the part that makes it right.</li>" +
@@ -3215,7 +3284,8 @@
       "<li><b>Hybrid — combined.</b> Deterministic, probabilistic, and geometric on one question: the exact result, the diagram, and the plain-words explanation together, each labeled.</li>" +
       "<li><b>Swarm Mind — many minds.</b> Several minds on one task, coordinated by the Singularity: the language engines, the exact engines, and the curated topics, each contributing what it found. Independent parallel agents are a design — these minds run as one coordinated engine in this browser; the hosted multi-agent swarm needs the backend.</li></ul>" +
       "<p><b>How they combine:</b> a judgment gets an exact check; a maths result gets a geometric proof; a design gets all three. Each part of an answer names which way of thinking produced it, in the small “how I got this” line under the answer — so you can verify it instead of taking my word for it. Every mode is grounded in Signature Math.</p>" +
-      "<p class=\"small muted\">Honest label: everything above runs in your browser today. A hosted model, server execution, and the full Apex brain are design claims until the backend is connected — the Apex code is ready, and the only step left is the owner's Cloudflare sign-in and the Worker URL (Control Center → Hosted backend).</p>";
+      "<p class=\"small muted\">Honest label: everything above runs in your browser today. A hosted model, server execution, and the full Apex brain are design claims until the backend is connected — the Apex code is ready, and the only step left is the owner's Cloudflare sign-in and the Worker URL (Control Center → Hosted backend).</p>" +
+      packageOfferLine("the six modes");
   }
   /* "Are you conscious / real / just a script?" — GuideConv's honest test
      bucket when the vendored engine is loaded, else the same honest answer
@@ -3254,7 +3324,11 @@
     return { slug: slug, title: title, tools: ["Reversed Universal Allowance Algorithm"], files: files };
   }
   function renderDeliverable(pkg, intro) {
-    var out = (intro || "") + '<div class="dl-row">' + pkg.files.map(function (f, i) {
+    /* SECRETARY SHAPE (2026-12-01): the chat talks first and ends with
+       "I made a package to explain" — the package sits BELOW the chat as the
+       offer. Every deliverable built here is a new package (v1). */
+    currentPkgVersion = 1;
+    var out = (intro || "") + "<p>I made a package to explain</p>" + '<div class="dl-row">' + pkg.files.map(function (f, i) {
       return '<button class="btn ghost small" data-dl="' + i + '">' + esc(f.name) + " ↓</button>";
     }).join("") + "</div>";
     if (pkg.files.some(function (f) { return f.name.slice(-10) === "-demo.html"; }))
@@ -3842,6 +3916,216 @@
     return "general";
   }
 
+  /* ---------- The Secretary model (Manon's standing model, 2026-12-01) ----------
+     "Imagine a secretary so like that in expectations."
+     The AI behaves like a secretary: it talks to you conversationally, keeps
+     the chat going, does the work, and lays the finished work (the package)
+     under the chat for you — ending with "I made a package to explain" or
+     "I updated the package". A secretary never dumps a finished file on your
+     desk without a word and walks away, and never builds something you did
+     not ask about — it talks, it explains, it offers.
+     THE PACKAGE GATE (his words: "why is it making package without it
+     requested nor without asking user"): NO package is ever built unless the
+     user explicitly asked to build/make/create something, or said yes to an
+     offered package. A question gets an ANSWER and an offer, never a package
+     built unasked. When the intent is unclear between a question and a
+     build, the engine ASKS instead of building on a guess. The package is
+     an offer, never an imposed finished product that ends the conversation.
+     THE LIVING PACKAGE ("Update package as chat goes"): once a package is
+     open, each turn that adds or changes a detail rebuilds it — spec, code,
+     record, demo — with the detail woven in, version bumped, old version
+     kept in project memory. The chat leads to the package, explains it, and
+     develops it as it goes; the package sits BELOW the chat. */
+  function stripQuestionPrefix(q) {
+    /* "No what do you fo" / "I am asking, what do you do?" — his corrections
+       carry a "no" or "I am asking" in front of the real question. Strip
+       those prefixes (repeatedly) so the question underneath is understood. */
+    var s = String(q || "").trim();
+    var changed = true;
+    while (changed) {
+      changed = false;
+      var t = s.replace(/^no[, ]+/i, "").replace(/^(i am asking|i asked|i ask|i said|i mean|i meant)[, ]+/i, "");
+      if (t !== s) { s = t; changed = true; }
+    }
+    return s.trim();
+  }
+  function selfQuestionKind(q) {
+    /* Self-questions, in his words (typos and cut-offs included): "what do
+       you do", "what can you do", "who are you", "what are you", "tell me
+       about yourself", "what are your capabilities", "what are the modes".
+       Anchored to the whole message, so "What do you do with the mad that
+       you feel?" (the song) stays a knowledge question. */
+    var s = stripQuestionPrefix(q).toLowerCase().replace(/\?+\s*$/, "").trim();
+    /* His typo: "what do you fo" — "fo" stands for "do". His cut-off: "what
+       do you do for" — a trailing "for" ("for a living", cut off). */
+    s = s.replace(/\s+fo\s*$/, " do");
+    s = s.replace(/\s+for a living\s*$/, "").replace(/\s+for (work|fun)\s*$/, "").replace(/\s+for\s*$/, "");
+    if (/^(what do you do|what can you do)$/.test(s)) return "what-do-you-do";
+    if (/^(who are you|what are you|tell me about yourself)$/.test(s)) return "who-are-you";
+    if (/^what are your capabilities$/.test(s)) return "capabilities";
+    if (/^what are the modes$/.test(s)) return "modes";
+    return null;
+  }
+  function answerSelfQuestion(kind, q) {
+    if (kind === "modes") return { html: answerModes(q) };
+    if (kind === "who-are-you" || kind === "capabilities") return answerSelf(q);
+    /* what-do-you-do: the plain answer, in his own terms — what it does,
+       and the one rule: it builds only when asked to make one. */
+    setPendingOffer("what I do", "design what the Singularity AI does");
+    return { html: "<p>I answer questions from the network's databases — the dictionary, the wiki dossiers, and the live web — and I calculate, check spelling and definitions, and look things up live for you. When you ask me to make something, I build it: databases, websites, generators, programs, with a spec, runnable code, a record, and a demo page — but only when you ask me to make one. A question gets an answer, not a package.</p>" +
+      "<p>I also remember this conversation, improve a design step by step, and keep every version in project memory. I keep the chat going while I work, and I lay the finished work under the chat for you. Every capability, with a working try-it prompt, is on the " + link("capabilities.html", "Capabilities page") + ".</p>" +
+      packageOfferLine() };
+  }
+  /* The question gate: an interrogative gets an ANSWER, never a package. */
+  function isQuestion(q) {
+    var s = stripQuestionPrefix(String(q || "").trim());
+    if (/\?\s*$/.test(s)) return true;
+    return /^(what|who|where|when|which|whose|why|how|define|explain|tell me|teach me|show me how|is|are|can|could|should|does|did|will|would|do you|are you|have you|has|am i)\b/i.test(s);
+  }
+  /* An explicit build request: a build verb up front, or "make/build me a …"
+     anywhere — and never a question, even one with a buildable noun in it.
+     "I want to know X" is a question, not a build. */
+  function isExplicitBuildRequest(q) {
+    var low = String(q || "").toLowerCase().trim();
+    if (isQuestion(q)) return false;
+    if (/\b(want to know|want to understand|want to learn|wondering|curious)\b/.test(low)) return false;
+    if (/^(make|build|design|generate|create|invent|solve|plan|write|draw|compose|draft|prepare)\b/.test(low)) return true;
+    if (/\b(make|build|design|generate|create|invent)\s+(me|us|a|an|the)\b/.test(low)) return true;
+    if (/^(give me|i want|i need)\b/.test(low) && !/to (know|understand|learn|see|hear)\b/.test(low)) return true;
+    return false;
+  }
+  /* Offer + yes: the package is offered, never imposed. A yes builds the
+     offered package; a yes with nothing on offer gets asked, never built. */
+  function packageOfferLine() {
+    return "<p>Want me to build that out as a package — a spec, runnable code, a database record, and a working demo page? Just say <b>yes</b> and I will build it.</p>";
+  }
+  function setPendingOffer(topic, buildQ) {
+    pendingOffer = { topic: String(topic || ""), buildQ: String(buildQ || ("design " + (topic || ""))) };
+  }
+  function clearPendingOffer() { pendingOffer = null; }
+  function isOfferYes(q) {
+    var s = String(q || "").trim().toLowerCase().replace(/[?!.]+\s*$/, "").replace(/\s+/g, " ");
+    return /^(yes|yeah|yep|yup|sure|ok|okay|go ahead|do it|build it|make it|build that|make that|please do|yes please|yes, (build|make|do) (it|that|one)|yes build it|yes make it)$/.test(s);
+  }
+  function answerOfferYes(q) {
+    if (!pendingOffer) return { html: "<p>Yes to what? I have no package on offer just now — ask me something, or tell me what you would like built and I will build it.</p>" };
+    var offer = pendingOffer;
+    clearPendingOffer();
+    return answerGenerate(offer.buildQ);
+  }
+  /* Wrap an answer with the package offer: the answer stays the main thing,
+     the offer sits after it, the chat continues. An answer that already
+     carries its own offer ("Say 'build it'") never gets a second one. */
+  function withPackageOffer(r, q) {
+    var topic = extractTopic(q) || q;
+    setPendingOffer(topic, "design " + topic);
+    function addOffer(html) {
+      if (/say ["\u201c]build it|want me to build|just say yes/i.test(html)) return html;
+      return html + packageOfferLine();
+    }
+    if (r && r.async) return { html: r.html, async: function (done) {
+      r.async(function (o) {
+        var obj = typeof o === "string" ? { html: o } : (o || {});
+        done({ html: addOffer(obj.html || ""), pkg: obj.pkg || null, items: obj.items || null });
+      });
+    } };
+    return { html: addOffer((r && r.html) || ""), pkg: (r && r.pkg) || null, items: (r && r.items) || null };
+  }
+  /* The question gate's answer: the best real answer for the question
+     (knowledge first, subject next, conversation last), then the offer. */
+  function answerQuestionOffer(q) {
+    var clean = stripQuestionPrefix(q);
+    var inner;
+    if (isKnowledgeQuestion(clean) || /^(teach me|show me how|define|explain)\b/i.test(clean)) inner = answerKnowledge(clean, {});
+    else if (isSubjectQuery(clean)) inner = answerSubject(clean);
+    else inner = answerChat(clean);
+    return withPackageOffer(inner, clean);
+  }
+  /* Unclear intent: ASK instead of building on a guess. */
+  function answerAskClarify(q) {
+    return { html: "<p>I want to make sure I do the right thing with that — it does not read as a question or a build request to me. Did you want me to <b>look it up</b>, <b>explain it</b>, or <b>build it</b> as a package? Tell me which, and I will do it.</p>" };
+  }
+  /* ---------- The living package: it updates as the chat goes ---------- */
+  function extractUpdateDetail(q) {
+    var s = String(q || "").trim().replace(/\?+\s*$/, "");
+    s = s.replace(/^(can you|could you|please)\s+/i, "");
+    s = s.replace(/^(add|include)\s+(a\s+|an\s+|the\s+)?/i, "");
+    s = s.replace(/^put\s+(a\s+|an\s+|the\s+)?/i, "");
+    s = s.replace(/^make it\s+/i, "");
+    s = s.replace(/^change\s+(the\s+|it\s+|this\s+)?/i, "");
+    s = s.replace(/^update\s+(the\s+|it\s+|this\s+)?/i, "");
+    s = s.replace(/^remove\s+(a\s+|an\s+|the\s+)?/i, "");
+    return s.trim();
+  }
+  function isPackageUpdate(q) {
+    if (!currentPkg) return false;
+    var low = String(q || "").toLowerCase().trim();
+    /* "add 2 and 3" is arithmetic, not a package change. */
+    if (/^(add|plus)\s+[\d\s]+(and\s+[\d\s]+)?$/.test(low)) return false;
+    if (/^(can you|could you|please)\s+(add|change|update|include|remove|put)\b/.test(low)) return true;
+    if (/^(add|change|update|include|remove|put in|put)\b/.test(low)) return true;
+    if (/^(make it|change it|update it)\b/.test(low)) return true;
+    return false;
+  }
+  function updatePackage(pkg, detail, version) {
+    /* The SAME package, updated — same files, same record id, version
+       bumped, the detail woven into the spec, the code, the record, and
+       the demo. The old version stays saved in project memory. */
+    var v = JSON.parse(JSON.stringify(pkg));
+    var baseTitle = String(pkg.title || "").replace(/\s+— (improved|updated) \(v\d+\)\s*$/, "");
+    v.title = baseTitle + " — updated (v" + version + ")";
+    var note = "In this turn you asked for: " + detail + ". Applied: " + detail + " — the spec, the code, the record, and the demo below all carry it now.";
+    v.files = pkg.files.map(function (f) {
+      var nf = { name: f.name, text: f.text, type: f.type };
+      if (f.name.slice(-8) === "-spec.md") {
+        nf.text = f.text.replace("## Status", "## Update — v" + version + "\n- " + note + "\n\n## Status");
+        if (nf.text === f.text) nf.text = f.text + "\n## Update — v" + version + "\n- " + note + "\n";
+      }
+      if (f.name.slice(-3) === ".py") {
+        var m = nf.text.match(/^UPDATES = (\[.*\])/m);
+        if (m) {
+          try {
+            var arr = JSON.parse(m[1]); arr.push(detail);
+            nf.text = nf.text.replace(/^UPDATES = \[.*\]/m, "UPDATES = " + JSON.stringify(arr));
+          } catch (e) { nf.text += "\n# Update v" + version + ": " + detail + "\n"; }
+        } else {
+          nf.text = nf.text.replace(/^(TOOLS = .*\n)/m, "$1UPDATES = " + JSON.stringify([detail]) + "  # added as the chat went on — v" + version + "\n");
+          nf.text = nf.text.replace(/(\s*)print\("OK — package generated locally/, "$1for u in UPDATES: print(\"UPDATE — \" + u)\n$1print(\"OK — package generated locally");
+          if (nf.text === f.text) nf.text = f.text + "\n# Update v" + version + ": " + detail + "\n";
+        }
+      }
+      if (f.name.slice(-5) === ".json") {
+        try {
+          var rec = JSON.parse(f.text);
+          rec.title = v.title; rec.version = version;
+          rec.changes = (rec.changes || []).concat([detail]);
+          nf.text = JSON.stringify(rec, null, 2);
+        } catch (e) {}
+      }
+      if (f.name.slice(-10) === "-demo.html") {
+        nf.text = f.text.replace("</body>", "<p><b>Update (v" + version + "):</b> " + detail.replace(/</g, "&lt;") + " — added as the chat went on.</p></body>");
+        if (nf.text === f.text) nf.text = f.text + "\n<p><b>Update (v" + version + "):</b> " + detail.replace(/</g, "&lt;") + "</p>\n";
+      }
+      return nf;
+    });
+    return v;
+  }
+  function answerPackageUpdate(q) {
+    var base = currentPkg;
+    var detail = extractUpdateDetail(q);
+    var version = (currentPkgVersion || 1) + 1;
+    var v2 = updatePackage(base, detail, version);
+    saveProject(v2, version);
+    currentPkg = v2;
+    currentPkgVersion = version;
+    clearPendingOffer();
+    var html = "<p>Got it — <b>" + esc(detail) + "</b> is in now. The spec, the code, the record, and the demo all carry it, and the old version is still saved in project memory if you want it back.</p>" +
+      "<p>I updated the package</p>" +
+      stepsHtmlFor(v2, q) +
+      "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
+    return { html: html, pkg: v2 };
+  }
+
   function route(q) {
     /* Spelling is normalized for understanding: "Hellow i said make a cup
        speck" is understood as "Hello i said make a cup spec" — and the
@@ -3849,6 +4133,9 @@
        the build request still reaches the builder. */
     q = normalizeSpelling(q || "");
     var low = q.toLowerCase();
+    /* An offer lives for one turn: a yes takes it, anything else lets it
+       lapse — so a yes never builds a stale offer from an earlier turn. */
+    if (!isOfferYes(q)) pendingOffer = null;
     /* Security first: refused plainly, never silently. */
     var denied = isDisallowed(q);
     if (denied) return { html: answerRefuse(denied).html };
@@ -3860,6 +4147,14 @@
        part of the conversation it follows, not as a new question. If the
        pronouns cannot be resolved, routing continues normally. */
     if (isFollowUpQuestion(q)) { var rf = resolveFollowUp(q); if (rf) return route(rf); }
+    /* Offer + yes (2026-12-01): a yes after an offered package builds it —
+       a yes with nothing on offer gets asked, never built on a guess. */
+    if (isOfferYes(q)) return answerOfferYes(q);
+    /* Self-questions BEFORE any wiki search and BEFORE the package builder:
+       "What do you do" is answered about itself, never looked up, never
+       built into a package. */
+    var selfKind = selfQuestionKind(q);
+    if (selfKind) return answerSelfQuestion(selfKind, q);
     if (isGreetingOnly(q)) return chatGreeting();
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
     /* How it works — the six modes, named only when asked. */
@@ -3929,6 +4224,9 @@
       if (/shorter/.test(low)) return answerCreative(lastCreative.q, { short: true });
     }
     if (/improve|make (it|this|that|the) better|make .* better/.test(low)) return answerImprove(q);
+    /* Living package (2026-12-01): a package is open and this turn adds or
+       changes a detail — update it in place, don't start a new one. */
+    if (isPackageUpdate(q)) return answerPackageUpdate(q);
     /* Run the open program in the browser (MicroPython) — "run the python",
        "run this program", "run my code" — only when a package is open. */
     if (/^run (the |this |my )?(python|program|code)\b/i.test(low)) { var rp = answerRunCurrentPkg(q); if (rp) return rp; }
@@ -3973,10 +4271,16 @@
     if (isCreativeRequest(q)) return answerCreative(q, { pkg: /files|package|download/.test(low) });
     /* Spell check is a real tool: the live word list, not a guess. */
     if (isSpellCheckRequest(q)) return answerSpell(q);
-    /* General knowledge: dictionary + Wikipedia + network index + wiki. */
-    if (isKnowledgeQuestion(q)) return answerKnowledge(q, { plain: /plain words|simply|simple/i.test(low) });
+    /* General knowledge: dictionary + Wikipedia + network index + wiki.
+       The answer carries the package offer (withPackageOffer) — the answer
+       is the main thing, the offer sits after it, the chat continues. */
+    if (isKnowledgeQuestion(q)) return withPackageOffer(answerKnowledge(q, { plain: /plain words|simply|simple/i.test(low) }), q);
     if (/^(find|look ?up|search|show me|where is|get)\b/.test(low) || /^(find|lookup|search)/.test(low)) return answerLookup(q);
     if (/product|generator|boundless|chip|app|mix lab|phone book|patent|spec catalog/.test(low)) return { html: answerProducts(q) };
+    /* The package gate (2026-12-01): a question that fell through every
+       specific handler still gets an ANSWER + an offer, never a package
+       built unasked. */
+    if (isQuestion(q)) return answerQuestionOffer(q);
     if (/^(make|build|design|generate|create|invent|solve|plan|write)/.test(low) || /design (me|a|an)|build (me|a|an)|make (me|a|an)/.test(low)) return answerGenerate(q);
     /* Bare subjects are knowledge, not small talk — live retrieval first. */
     if (isSubjectQuery(q)) return answerSubject(q);
@@ -3984,9 +4288,12 @@
        or a build request gets a real conversational answer — never a package
        for a joke, never a question card. */
     if (isConversational(q)) return answerChat(q);
-    /* "Solve anything": unknown questions get the five-step treatment — the AI
-       acts. It never ends on a question it could have answered by working. */
-    return answerGenerate(q);
+    /* The package gate (2026-12-01): the catch-all never builds. An explicit
+       build request builds; a question gets an answer + an offer; anything
+       else gets asked about, never built on a guess. */
+    if (isQuestion(q)) return answerQuestionOffer(q);
+    if (isExplicitBuildRequest(q)) return answerGenerate(q);
+    return answerAskClarify(q);
   }
 
   /* ---------- chat UI + persistent memory (defect 3: thread survives navigation) ----------
@@ -4171,6 +4478,8 @@
     threadLog = [];
     try { if (typeof localStorage !== "undefined") localStorage.removeItem(CHAT_KEY); } catch (e) {}
     currentPkg = null;
+    currentPkgVersion = 1;
+    pendingOffer = null;
     lastCreative = null;
     try { if (SING_SESSION && typeof SING_SESSION.reset === "function") SING_SESSION.reset(); } catch (e) {}
     try { if (typeof SupremeConv !== "undefined" && SupremeConv) { SupremeConv.mem = []; SupremeConv.said = {}; } } catch (e) {}
@@ -4521,6 +4830,19 @@
     getJAHtalkSession: function () { return SING_SESSION; },
     isChatty: isChatty, isConversational: isConversational, isMultiPartProject: isMultiPartProject,
     splitProjectParts: splitProjectParts, threadSummary: threadSummary,
+    /* secretary model (2026-12-01): question gate, offer + yes, living package */
+    selfQuestionKind: selfQuestionKind, stripQuestionPrefix: stripQuestionPrefix,
+    answerSelfQuestion: answerSelfQuestion, isQuestion: isQuestion,
+    isExplicitBuildRequest: isExplicitBuildRequest, isOfferYes: isOfferYes,
+    answerOfferYes: answerOfferYes, packageOfferLine: packageOfferLine,
+    withPackageOffer: withPackageOffer, answerQuestionOffer: answerQuestionOffer,
+    answerAskClarify: answerAskClarify, isPackageUpdate: isPackageUpdate,
+    extractUpdateDetail: extractUpdateDetail, updatePackage: updatePackage,
+    answerPackageUpdate: answerPackageUpdate, normalizeWordOperators: normalizeWordOperators,
+    getPendingOffer: function () { return pendingOffer; },
+    setPendingOffer: setPendingOffer, clearPendingOffer: clearPendingOffer,
+    getCurrentPkgVersion: function () { return currentPkgVersion; },
+    getCurrentPkg: function () { return currentPkg; },
     SIG_BACKEND: SIG_BACKEND, SIG_LAYERS: SIG_LAYERS, SIG_ENGINES: SIG_ENGINES, PIPELINE_10: PIPELINE_10,
     answerPipeline: answerPipeline,
     backendService: backendService, buildBackendPackage: buildBackendPackage, loadProjects: loadProjects,
