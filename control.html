@@ -41,7 +41,8 @@
       <div class="tabnav"><a href="index.html">Chat</a><a href="definition.html">Definition</a><a href="conversion.html">How it converts</a><a href="architecture.html">Architecture</a><a href="products.html">Product line</a><a class="active" href="control.html">Control Center</a><a href="capabilities.html">Capabilities</a><a href="archive.html">Archive</a></div>
       <h1>Master <span class="grad">Control Center</span></h1>
       <p class="sub">System-wide visibility for the Singularity: what is live, what is local, and what is still a
-      design claim. Statuses below are checked live from your browser when this page loads.</p>
+      design claim. The live board below is checked from your browser when this page loads; the module registry
+      beneath it is the single authoritative status list for this site.</p>
 
       <h2>Live status</h2>
       <div class="card" id="status-board"><p class="muted">Checking live status…</p></div>
@@ -105,29 +106,28 @@
         <tr><td>Signature Math — conversion archive (JAH-MATHDATA-)</td><td>boundless able</td><td><a href="https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json" target="_blank" rel="noopener">mathdata.json ↗</a></td></tr>
       </table>
 
-      <h2>The 18 modules — deployment status</h2>
-      <p class="small muted">Modules 1–8, 10, 13, 14, and 18 have working in-browser forms on this site. The rest are
-      proposed engineering modules from the specification; their presence in the spec does not mean they are deployed.</p>
+      <h2>The 18 modules — the single authoritative status registry</h2>
+      <p class="small muted">One registry, one status per module — this table is the only place on this site that states a module's status (updated 2026-12-04). Statuses: <b>Operational</b> — implemented, tested, and working in the browser on this site; <b>Partially operational</b> — works in part, with the missing part named in the row; <b>Planned</b> — not built yet; <b>Implemented</b> — code exists but not yet live; <b>Tested</b> — verified by the engine harness but not yet live; <b>Unavailable</b> — not available. Count: 16 Operational, 2 Partially operational, 0 Planned.</p>
       <table>
         <tr><th>#</th><th>Module</th><th>Status</th></tr>
-        <tr><td>1</td><td>Signature Identity and Geometry</td><td>Live — figures recomputed in the chat</td></tr>
-        <tr><td>2</td><td>Binary Mapping</td><td>Live — bitstring counted in the browser</td></tr>
-        <tr><td>3</td><td>Mathematical Measurement</td><td>Live — calculator + figure engine</td></tr>
-        <tr><td>4</td><td>Data Conversion</td><td>Live — boundless able records + live converters</td></tr>
-        <tr><td>5</td><td>Reversed Universal Allowance Algorithm</td><td>Live — five visible steps</td></tr>
-        <tr><td>6</td><td>Universal Mapping Engine</td><td>Live — request routing</td></tr>
-        <tr><td>7</td><td>Universal Technology Generation Engine</td><td>Live — package generation</td></tr>
-        <tr><td>8</td><td>Boundless Ecosystem Generator</td><td>Live — local generation + live generator links</td></tr>
-        <tr><td>9</td><td>Recursive Development Engine</td><td>Live — v1 → v2 in the chat, v1 kept in project memory</td></tr>
-        <tr><td>10</td><td>AI Orchestration Engine</td><td>Live — in-browser orchestration</td></tr>
-        <tr><td>11</td><td>Knowledge and Database Management</td><td>Live — archive + live lookup</td></tr>
-        <tr><td>12</td><td>Database Generation Engine</td><td>Live — record generation in packages</td></tr>
-        <tr><td>13</td><td>Technology Registry</td><td>Live — product line page</td></tr>
-        <tr><td>14</td><td>Search and Discovery Engine</td><td>Live — chat lookup + archive search</td></tr>
-        <tr><td>15</td><td>Integration and API Gateway</td><td>Design — live fetches used; no gateway service yet</td></tr>
-        <tr><td>16</td><td>Testing and Verification Engine</td><td>Live — 436 engine tests (2026-12-04); live page checks</td></tr>
-        <tr><td>17</td><td>Security, Identity, and Permission Manager</td><td>Live — no uploads, no keys asked for, destructive requests refused plainly</td></tr>
-        <tr><td>18</td><td>Master Control Center and Monitoring Interface</td><td>Live — this page</td></tr>
+        <tr><td>1</td><td>Signature Identity and Geometry</td><td>Operational — figures recomputed in the chat</td></tr>
+        <tr><td>2</td><td>Binary Mapping</td><td>Operational — bitstring counted in the browser</td></tr>
+        <tr><td>3</td><td>Mathematical Measurement</td><td>Operational — calculator + figure engine</td></tr>
+        <tr><td>4</td><td>Data Conversion</td><td>Operational — boundless able records + live converters</td></tr>
+        <tr><td>5</td><td>Reversed Universal Allowance Algorithm</td><td>Operational — five visible steps</td></tr>
+        <tr><td>6</td><td>Universal Mapping Engine</td><td>Operational — request routing</td></tr>
+        <tr><td>7</td><td>Universal Technology Generation Engine</td><td>Operational — package generation</td></tr>
+        <tr><td>8</td><td>Boundless Ecosystem Generator</td><td>Operational — local generation + live generator links</td></tr>
+        <tr><td>9</td><td>Recursive Development Engine</td><td>Operational — v1 → v2 in the chat, v1 kept in project memory</td></tr>
+        <tr><td>10</td><td>AI Orchestration Engine</td><td>Operational — in-browser orchestration</td></tr>
+        <tr><td>11</td><td>Knowledge and Database Management</td><td>Operational — archive + live lookup</td></tr>
+        <tr><td>12</td><td>Database Generation Engine</td><td>Operational — record generation in packages</td></tr>
+        <tr><td>13</td><td>Technology Registry</td><td>Operational — product line page</td></tr>
+        <tr><td>14</td><td>Search and Discovery Engine</td><td>Operational — chat lookup + archive search</td></tr>
+        <tr><td>15</td><td>Integration and API Gateway</td><td>Partially operational — live fetches used; no gateway service yet</td></tr>
+        <tr><td>16</td><td>Testing and Verification Engine</td><td>Operational — 436 engine tests (2026-12-04); live page checks</td></tr>
+        <tr><td>17</td><td>Security, Identity, and Permission Manager</td><td>Partially operational — security guards live (no uploads, no keys asked for, destructive requests refused); no identity or permission system — by design, this site has no sign-in</td></tr>
+        <tr><td>18</td><td>Master Control Center and Monitoring Interface</td><td>Operational — this page</td></tr>
       </table>
 
       <h2>Phases (§24)</h2>
