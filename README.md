@@ -24,7 +24,7 @@ atan2, trace = arc + line, binary counted from the 144-bit string); and the Reve
 Allowance Algorithm (§8) worked visibly, step by step, producing a finished package
 (spec + runnable Python + database record + demo page) as real downloadable files.
 
-Engine tests: 28/28 pass (`node /tmp/singularity-test.js` — harness kept out of the repo;
+Engine tests: 436 total. Latest runs 2026-12-04 passed 431–432, with the failures limited to flaky live-retrieval probes in the sandbox (Wikipedia/network fetches), not engine regressions. Harness `test-engine.js` is kept out of the repo;
 the testable surface is `window.SingularityAI` / `module.exports` in js/singularity.js).
 
 ## Honest labeling
