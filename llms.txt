@@ -21,6 +21,7 @@ demo page) as real downloadable files.
 - Product line: https://justinahiggins614-cmyk.github.io/technological-singularity/products.html
 - Control Center: https://justinahiggins614-cmyk.github.io/technological-singularity/control.html
 - Archive: https://justinahiggins614-cmyk.github.io/technological-singularity/archive.html
+- Singularity Generator (same public + Signature database pair): https://justinahiggins614-cmyk.github.io/technological-singularity/singularity-generator.html
 - Accessible (no JavaScript): https://justinahiggins614-cmyk.github.io/technological-singularity/accessible.html
 - Machine-readable index: https://justinahiggins614-cmyk.github.io/technological-singularity/api.json
 
