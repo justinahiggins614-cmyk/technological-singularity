@@ -13,6 +13,10 @@
 - control.html — Master Control Center with live status checks
 - archive.html — The Technological Singularity Database (boundless able records: JAH-NTSI- + JAH-NTSIS-)
 - accessible.html — Plain, no-JavaScript version for any reader and any public AI
+- singularity-generator.html — Singularity Generator: type a need, it reverses the need to requirements + acceptance tests, selects sub-generators scored from the same public + Signature database pair (64 + 64 records), and emits a downloadable buildable package (package JSON, plan text, standalone site HTML)
+- universal-singularity-generator.html — Universal Singularity Generator: same execution, one sub-generator selected per pipeline function (Need Reverser, Requirement Solver, Component Generator, Build Planner, Verifier, Registry Keeper) from its 108 + 108 record pair
+
+Generator + Worker tests: `node tests/test-generators-and-worker.mjs` (no network; upstream fetch mocked).
 
 ## The AI (js/singularity.js)
 

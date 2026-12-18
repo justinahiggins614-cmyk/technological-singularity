@@ -4,7 +4,7 @@
 <meta name="description" content="Universal Singularity Generator: endless generators in one, reverses a need to a solved buildable output, same public and Signature database pair, design claim labeled. By Anonymous of Peace.">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
-</head><body><canvas id="stars" aria-hidden="true"></canvas><div class="shell">
+</head><body data-generator-mode="universal" data-generator-data="data/universal-singularity-generator"><canvas id="stars" aria-hidden="true"></canvas><div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Site navigation">
 <a class="logo" href="index.html">◆ THE TECHNOLOGICAL<br>SINGULARITY<span>Singularity future · by Anonymous of Peace</span></a>
 <a class="side-link" href="index.html"><span class="dot"></span>✦ New chat</a>
@@ -27,20 +27,18 @@
 <li>Signature database, 108 sub-generator records: <a href="data/universal-singularity-generator/signature-records.json">signature-records.json</a></li>
 <li>Plain version: <a href="universal-singularity-generator-accessible.html">universal-singularity-generator-accessible.html</a></li>
 </ul>
-<label>Need <input id="q" type="text" placeholder="your need, plain words"></label>
+<label>Need <input id="q" type="text" placeholder="your need, plain words" maxlength="500"></label>
 <button type="button" id="gen">Reverse need to solved output</button>
-<p id="out" aria-live="polite"></p>
+<button type="button" id="dl-package" disabled>Download package (.json)</button>
+<button type="button" id="dl-plan" disabled>Download plan (.txt)</button>
+<button type="button" id="dl-site" disabled>Download site (.html)</button>
+<button type="button" id="copy-plan" disabled>Copy plan</button>
+<p id="gen-status" aria-live="polite">Loading the same public + Signature database pair, then the generator runs here in your browser.</p>
+<pre id="out" aria-live="polite" style="white-space:pre-wrap"></pre>
 <h2>Archive — same database pair</h2>
 <p id="status">Loading the same public records…</p>
 <div id="records"></div>
 <p><a href="index.html">Back to Ask the Singularity</a></p>
 </div></div></div>
-<script>
-document.getElementById('gen').addEventListener('click',function(){var q=document.getElementById('q').value.trim()||'your need';var bad=['bioweapon','explosive weapon','ballistic weapon','malware exploit','ransomware'].some(function(b){return q.toLowerCase().includes(b)});document.getElementById('out').textContent=bad?'Boundary screened. Safe alternative: safety, prevention, and lawful-help plan for: '+q:'Solved, buildable output for: '+q+' — outcome test, reverse requirements, sub-generators assigned (Need Reverser, Requirement Solver, Component Generator, Build Planner, Verifier, Registry Keeper), build steps, tests, package: public + Signature databases, website, AI, generator, files, accessible version.';});
-fetch('data/universal-singularity-generator/public-records.json').then(function(r){return r.json()}).then(function(rows){
- document.getElementById('status').textContent=rows.length+' public records loaded from the same database pair. Signature edition linked above, same records set.';
- var box=document.getElementById('records');
- rows.forEach(function(x){var a=document.createElement('article');var h=document.createElement('h3');h.textContent=x.title+' · '+x.id;var p=document.createElement('p');p.textContent=x.description;a.appendChild(h);a.appendChild(p);box.appendChild(a);});
-}).catch(function(e){document.getElementById('status').textContent='Records are linked above as public-records.json and signature-records.json.';});
-var mb=document.getElementById('menu-btn');if(mb)mb.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open')});
-</script></body></html>
+<script src="js/singularity-generator-core.js"></script>
+<script src="js/singularity-generator-page.js"></script></body></html>

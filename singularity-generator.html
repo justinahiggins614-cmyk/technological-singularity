@@ -4,7 +4,7 @@
 <meta name="description" content="Singularity Generator: one generator alone is the singularity, design claim labeled, generating boundless able things from the same public and Signature database pair. By Anonymous of Peace.">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
-</head><body><canvas id="stars" aria-hidden="true"></canvas><div class="shell">
+</head><body data-generator-mode="singularity" data-generator-data="data/singularity-generator"><canvas id="stars" aria-hidden="true"></canvas><div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Site navigation">
 <a class="logo" href="index.html">◆ THE TECHNOLOGICAL<br>SINGULARITY<span>Singularity future · by Anonymous of Peace</span></a>
 <a class="side-link" href="index.html"><span class="dot"></span>✦ New chat</a>
@@ -27,20 +27,18 @@
 <li>Signature database, 64 records: <a href="data/singularity-generator/signature-records.json">signature-records.json</a></li>
 <li>Plain version: <a href="singularity-generator-accessible.html">singularity-generator-accessible.html</a></li>
 </ul>
-<label>Need <input id="q" type="text" placeholder="what should it generate?"></label>
-<button type="button" id="gen">Generate</button>
-<p id="out" aria-live="polite"></p>
+<label>Need <input id="q" type="text" placeholder="your need, plain words" maxlength="500"></label>
+<button type="button" id="gen">Generate solved package</button>
+<button type="button" id="dl-package" disabled>Download package (.json)</button>
+<button type="button" id="dl-plan" disabled>Download plan (.txt)</button>
+<button type="button" id="dl-site" disabled>Download site (.html)</button>
+<button type="button" id="copy-plan" disabled>Copy plan</button>
+<p id="gen-status" aria-live="polite">Loading the same public + Signature database pair, then the generator runs here in your browser.</p>
+<pre id="out" aria-live="polite" style="white-space:pre-wrap"></pre>
 <h2>Archive — same database pair</h2>
 <p id="status">Loading the same public records…</p>
 <div id="records"></div>
 <p><a href="index.html">Back to Ask the Singularity</a></p>
 </div></div></div>
-<script>
-document.getElementById('gen').addEventListener('click',function(){var q=document.getElementById('q').value.trim()||'boundless able things';document.getElementById('out').textContent='Generated able set for: '+q+' — database, website, AI, generator, files, accessible version, from the same public + Signature database pair.';});
-fetch('data/singularity-generator/public-records.json').then(function(r){return r.json()}).then(function(rows){
- document.getElementById('status').textContent=rows.length+' public records loaded from the same database pair. Signature edition linked above, same records set.';
- var box=document.getElementById('records');
- rows.forEach(function(x){var a=document.createElement('article');var h=document.createElement('h3');h.textContent=x.title+' · '+x.id;var p=document.createElement('p');p.textContent=x.description;a.appendChild(h);a.appendChild(p);box.appendChild(a);});
-}).catch(function(e){document.getElementById('status').textContent='Records are linked above as public-records.json and signature-records.json.';});
-var mb=document.getElementById('menu-btn');if(mb)mb.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open')});
-</script></body></html>
+<script src="js/singularity-generator-core.js"></script>
+<script src="js/singularity-generator-page.js"></script></body></html>

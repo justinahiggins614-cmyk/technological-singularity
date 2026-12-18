@@ -74,8 +74,21 @@ only as an encrypted Worker secret.
   path answered it. Deterministic work (calculation, lookup, conversion,
   generation) never leaves the browser — it is exact here, and stays here.
 - The Worker rate-limits per IP (20 requests/minute) so one abuser cannot
-  burn the Groq allowance; the Worker CORS allowlist defaults to this
-  site's origin only.
+  burn the Groq allowance. Rate note: the counter is per Worker isolate, so
+  it is abuse damping, not a global hard limit — several isolates can each
+  allow 20/minute. For a hard global limit add a Cloudflare Rate Limiting
+  rule in front of `/chat`. 429 responses carry `Retry-After` and
+  `X-RateLimit-Limit/Remaining/Reset` headers.
+- CORS is exact-origin only: the request `Origin` and each
+  `ALLOWED_ORIGINS` entry are normalized (scheme + host + non-default port)
+  and must match exactly; prefix lookalikes get no
+  `Access-Control-Allow-Origin` header, and their preflight is refused.
+  Defaults to this site's origin only.
+- `POST /chat` input is validated before anything is forwarded: JSON
+  content type, 128 KiB body limit (413 past it), at most 64 messages,
+  8,000 chars per message / 64,000 total, roles system/user/assistant/tool
+  only, bounded model/tool/tool-call shapes, unknown top-level fields
+  rejected. Tests: `node tests/test-generators-and-worker.mjs`.
 
 ## If it stops working
 
