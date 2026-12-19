@@ -6,13 +6,17 @@
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="q" autocomplete="off" placeholder="Talk to the Singularity… try: 12*8, convert 5 km to miles, generate a garden planner" aria-label="Message"><button type="button" id="mic">🎤</button><button>Send</button></form>
 <label><input type="checkbox" id="voice"> Speak replies</label></main>
+<script src="brain.js"></script>
 <script>
 const log=document.getElementById('log'),q=document.getElementById('q');
 const defs={"technological singularity":"A hypothetical point where accelerating intelligence and technology change faster than prior models can predict.","recursive self improvement":"A system improves itself, then the improved system improves itself again, potentially compounding.","agi":"Artificial general intelligence: broad human-level cognitive ability across domains, not yet established.","superintelligence":"Intelligence far beyond human level in relevant domains; a design/theoretical concept here.","alignment":"Making a system's goals and behavior reliably match intended human values and instructions.","signature":"Canonical grid: 12×12 = 144 cells, 13 ones, 131 zeros."};
 function add(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;log.appendChild(d);d.scrollIntoView();if(!me&&document.getElementById('voice').checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0,500)))}}
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click()}
+const brain=(window.SingularityBrain?SingularityBrain.create('singularity-brain-v1'):null);
 function reply(s){s=s.trim();const low=s.toLowerCase();
- if(/^(help|hi|hello)/.test(low))return "I can do math, conversions, definitions, and generate a buildable package from a need. Try: generate a recipe organizer. Everything stays on this device.";
+ if(low==='backend')return "Backend status, honest: local conversational brain + deterministic tools run on this phone now. The Apex cloud brain is code-ready (backend/worker.js) but not deployed — it needs the owner's Cloudflare sign-in and an encrypted key secret. No key is in this app, and I will not fake a cloud answer.";
+ if(/^help$/.test(low))return "Here is what I can actually do on this phone: talk it through with you, math, conversions, definitions, remember notes, search same-origin databases when online, and generate a buildable package from a need. Try: generate a recipe organizer — or just tell me what is going on.";
+ const bt=brain?brain.talk(s):null; if(bt)return bt;
  if(/^[\d\s+\-*/().%]+$/.test(s)&&/\d/.test(s)){try{return s+" = "+Function('"use strict";return('+s+')')()}catch(e){return "That math did not parse."}}
  let m=low.match(/convert\s+([\d.]+)\s*(km|miles?|kg|lb|f|c)\s+to\s+(km|miles?|kg|lb|f|c)/);
  if(m){let v=+m[1],a=m[2],b=m[3],r=null;if(a=='km'&&b.startsWith('mile'))r=v*0.621371;if(a.startsWith('mile')&&b=='km')r=v*1.60934;if(a=='kg'&&b=='lb')r=v*2.20462;if(a=='lb'&&b=='kg')r=v/2.20462;if(a=='f'&&b=='c')r=(v-32)*5/9;if(a=='c'&&b=='f')r=v*9/5+32;if(r!=null)return v+" "+a+" = "+r.toFixed(4)+" "+b}
@@ -23,14 +27,14 @@ function reply(s){s=s.trim();const low=s.toLowerCase();
  if(low=='download package'){const p=localStorage.getItem('singularity-last-package');if(p){dl('singularity-package.txt',p);return "Package downloaded."}return "Generate something first."}
  if(low.startsWith('remember ')){localStorage.setItem('singularity-memory',s.slice(9));return "Remembered on this device only."}
  if(low=='what do you remember')return localStorage.getItem('singularity-memory')||"Nothing stored yet.";
- return "Understood: "+s+"\nNext step: I can define it, calculate it, or generate a buildable package. Say 'generate "+s+"' and I will."}
+ return "I do not have a real answer for \""+s+"\" from what is on this phone, and I would rather say so than template you. I can look it up if you type 'online "+s+"', or build it if you type 'generate "+s+"' — or tell me more about it and we will think it through."}
 function ask(t){add(t,1);add(reply(t))}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();if(q.value){ask(q.value);q.value=''}};
 document.getElementById('mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return add("Voice input is not supported in this browser. Typing works fully.");const r=new R();r.onresult=e=>{q.value=e.results[0][0].transcript;document.getElementById('f').requestSubmit()};r.start()};
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;document.getElementById('install').hidden=false});
 document.getElementById('install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice}};
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
-add("I am the Singularity, downloadable, online and offline. Talk to me — math, definitions, conversions, or 'generate …' a need into a buildable package.");
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').then(r=>r.update&&r.update());
+add("Hey — I am the Singularity AI, on your phone, online and offline. Talk to me like a person, ask me anything, or tell me what to build. Type 'backend' for the honest cloud status.");
 </script>
 <script>
 /* Online+offline, phone storage (IndexedDB), publish-ready build v2 */

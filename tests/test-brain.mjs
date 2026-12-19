@@ -1,0 +1,25 @@
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const B = require("../js/brain.js");
+let pass = 0, fail = 0;
+function check(name, cond, extra) { if (cond) { pass++; console.log("PASS " + name); } else { fail++; console.log("FAIL " + name + " :: " + extra); } }
+const b = B.create(null);
+check("hi greets as Singularity AI boundless able", /Singularity AI/.test(b.talk("Hi")) && /boundless able/.test(b.talk("hello")));
+const b2 = B.create(null);
+check("the cat fragment in context", /cat/.test(b2.talk("The cat")));
+check("sick cat care + question", /vet|sick cat/.test(b2.talk("my cat is sick")));
+check("not eating follow-up uses context", /your cat/.test(b2.talk("not eating")));
+check("thanks not canned template", !/Tracked|Understood/.test(b2.talk("thank you")));
+check("bye remembers topic", /your cat/.test(b2.talk("goodbye")));
+check("are you ai honest", /not conscious/.test(b2.talk("are you an ai")));
+check("tired feeling specific", /tired/.test(b2.talk("I am tired today")));
+check("opinion labeled view", /view/.test(b2.talk("what do you think about music")));
+check("interesting fact, no package offer", !/package/.test(b2.talk("tell me something interesting")));
+check("garden plan conversational", /sun and space/.test(b2.talk("I need help planning my garden")));
+check("plan follow-up context", /small space/.test(b2.talk("small space")));
+check("definition returns null to engine", b2.talk("what is recursive self improvement") === null);
+check("math returns null", b2.talk("12*8") === null);
+check("build returns null", b2.talk("make me a cup") === null);
+check("unclear returns null", b2.talk("just some random words here now") === null);
+console.log(pass + " passed, " + fail + " failed");
+process.exit(fail ? 1 : 0);

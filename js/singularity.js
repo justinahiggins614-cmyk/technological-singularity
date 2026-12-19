@@ -94,6 +94,21 @@
   var currentPkg = null;
   var currentPkgVersion = 1; /* living package: the version of currentPkg (1 = first build) */
   var pendingOffer = null; /* the package on offer: { topic, buildQ } — valid for one turn, then it lapses */
+  /* Conversational brain (js/brain.js): context, topic, mood, last question.
+     Answers what was actually said; explicit tools return null to route(). */
+  var BRAIN = null;
+  function brainTalk(q) {
+    try {
+      if (!BRAIN) {
+        var B = (typeof SingularityBrain !== "undefined" && SingularityBrain) ||
+          (typeof window !== "undefined" && window.SingularityBrain) || null;
+        if (!B && typeof require === "function") { try { B = require("./brain.js"); } catch (e) {} }
+        if (!B) return null;
+        BRAIN = B.create("singularity-brain-v1");
+      }
+      return BRAIN.talk(q);
+    } catch (e) { return null; }
+  }
 
   /* ---------- small helpers ---------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -4155,7 +4170,7 @@
        built into a package. */
     var selfKind = selfQuestionKind(q);
     if (selfKind) return answerSelfQuestion(selfKind, q);
-    if (isGreetingOnly(q)) return chatGreeting();
+    if (isGreetingOnly(q)) { var bg = (CHAT_MODE === "singularity" || CHAT_MODE === "probabilistic") ? brainTalk(q) : null; return bg ? { html: "<p>" + esc(bg) + "</p>" } : chatGreeting(); }
     if (/^help$/.test(low) || /what can you do|how do you work/.test(low)) return { html: answerHelp() };
     /* How it works — the six modes, named only when asked. */
     if (/how do you (think|reason)|your (reasoning )?modes|what are the modes|three modes|how did you (get|figure|work) (that|this|it) out|explain your (thinking|reasoning)/.test(low)) return { html: answerModes(q) };
@@ -4169,6 +4184,11 @@
       var mres = routeMode(q, low);
       if (mres) return mres;
     }
+    /* Conversational brain first for actual talk: fragments, feelings,
+       thanks/bye, pet, opinions, plans — context-aware, never canned.
+       It returns null for tools/knowledge/builds, which route below. */
+    var brainAns = (CHAT_MODE === "singularity" || CHAT_MODE === "probabilistic") ? brainTalk(q) : null;
+    if (brainAns) return { html: "<p>" + esc(brainAns) + "</p>" };
     /* Open conversation first: greetings, jokes, opinions, feelings, boredom —
        these are chat, not lookups and not build requests. */
     if (isChatty(q)) return answerChat(q);
@@ -4223,7 +4243,7 @@
       if (/longer|more|another (verse|stanza|paragraph|scene)|extra/.test(low)) return answerCreative(lastCreative.q, { extra: true });
       if (/shorter/.test(low)) return answerCreative(lastCreative.q, { short: true });
     }
-    if (/improve|make (it|this|that|the) better|make .* better/.test(low)) return answerImprove(q);
+    if (/\bimprove\b|make (it|this|that|the) better|make .* better/.test(low) && !isQuestion(q)) return answerImprove(q);
     /* Living package (2026-12-01): a package is open and this turn adds or
        changes a detail — update it in place, don't start a new one. */
     if (isPackageUpdate(q)) return answerPackageUpdate(q);
@@ -4482,6 +4502,7 @@
     pendingOffer = null;
     lastCreative = null;
     try { if (SING_SESSION && typeof SING_SESSION.reset === "function") SING_SESSION.reset(); } catch (e) {}
+    try { if (BRAIN && BRAIN.reset) BRAIN.reset(); } catch (e) {}
     try { if (typeof SupremeConv !== "undefined" && SupremeConv) { SupremeConv.mem = []; SupremeConv.said = {}; } } catch (e) {}
     try { if (typeof GuideConv !== "undefined" && GuideConv && typeof GuideConv.reset === "function") GuideConv.reset(); } catch (e) {}
   }
