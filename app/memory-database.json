@@ -1,0 +1,17 @@
+{
+  "system": "singularity",
+  "version": 1,
+  "fields": [
+    "identity/preferences",
+    "projects/goals",
+    "needs/requests",
+    "generated packages",
+    "deterministic results",
+    "sources/coverage",
+    "corrections/patches",
+    "open questions"
+  ],
+  "patch": "patch memory field: text",
+  "export": "Export my data",
+  "separate": true
+}
