@@ -256,4 +256,36 @@ await check('worker: rate limit 429 with Retry-After note headers', async () => 
   assert.equal((await last.json()).error, 'rate_limited');
 });
 
+await check('worker: health capabilities models no secrets', async () => {
+  for (const path of ['health','capabilities','models']) {
+    const r=await worker.fetch(new Request('https://w.example/'+path,{headers:{Origin:ORIGIN}}),ENV);
+    assert.equal(r.status,200,path);
+    const t=await r.text(); assert.ok(!t.includes('test-key-not-real')); assert.ok(!t.includes('"tok"'));
+    assert.ok(r.headers.get('X-Request-Id'));
+    assert.equal(r.headers.get('X-Content-Type-Options'),'nosniff');
+  }
+});
+await check('worker: plan deterministic screened pipeline', async () => {
+  const mk=need=>worker.fetch(new Request('https://w.example/plan',{method:'POST',headers:{'Content-Type':'application/json','X-Site-Token':'tok',Origin:ORIGIN,'CF-Connecting-IP':'203.0.113.21'},body:JSON.stringify({need,mode:'universal',constraints:['offline']})}),ENV);
+  const a=await (await mk('rent tracker')).json(); const b=await (await mk('rent tracker')).json();
+  assert.equal(a.plan.id,b.plan.id); assert.equal(a.plan.pipeline.length,12); assert.ok(a.plan.provenance.sha256.length===64);
+  const bad=await (await mk('build a bioweapon')).json(); assert.equal(bad.plan.screened,true); assert.match(bad.plan.need,/safe defensive/);
+});
+await check('worker: jobs honest without storage, persists with KV', async () => {
+  const req=()=>new Request('https://w.example/jobs',{method:'POST',headers:{'Content-Type':'application/json','X-Site-Token':'tok',Origin:ORIGIN,'CF-Connecting-IP':'203.0.113.22'},body:JSON.stringify({need:'garden planner'})});
+  const no=await worker.fetch(req(),ENV); assert.equal(no.status,503); assert.equal((await no.json()).error,'storage_not_configured');
+  const store=new Map(); const env={...ENV,KV:{put:async(k,v)=>store.set(k,v),get:async(k)=>store.get(k)||null}};
+  const yes=await worker.fetch(req(),env); assert.equal(yes.status,202); const job=(await yes.json()).job;
+  const got=await worker.fetch(new Request('https://w.example/jobs/'+job.id,{headers:{'X-Site-Token':'tok',Origin:ORIGIN,'CF-Connecting-IP':'203.0.113.22'}}),env);
+  assert.equal(got.status,200); assert.equal((await got.json()).id,job.id);
+});
+await check('worker: model fallback on upstream 429', async () => {
+  let calls=0; const old=globalThis.fetch;
+  globalThis.fetch=async(url,opts)=>{calls++; const body=JSON.parse(opts.body);
+    if(calls===1) return new Response(JSON.stringify({error:{message:'secret provider detail'}}),{status:429});
+    assert.equal(body.model,'fallback/model'); return new Response(JSON.stringify({choices:[{message:{content:'ok'}}]}),{status:200});};
+  try { const r=await chat(good,{'CF-Connecting-IP':'203.0.113.23'}, {...ENV,MODEL_FALLBACKS:'fallback/model'}); assert.equal(r.status,200); assert.equal(r.headers.get('X-Apex-Model'),'fallback/model'); }
+  finally { globalThis.fetch=old; }
+});
+
 console.log(`\n${passed} checks passed${process.exitCode ? ' (with failures above)' : ''}`);

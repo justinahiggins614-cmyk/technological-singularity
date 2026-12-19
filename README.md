@@ -18,6 +18,8 @@
 
 Generator + Worker tests: `node tests/test-generators-and-worker.mjs` (no network; upstream fetch mocked).
 
+Backend Apex 2.1 code (`backend/worker.js`, deploy-ready, not live until owner Cloudflare sign-in): `/health`, `/capabilities`, `/models`, `/version`, deterministic `POST /plan`, optional KV/Queue/D1 `POST /jobs` + `GET /jobs/:id`, hardened `POST /chat` with timeout/model fallback. See `backend/DEPLOY.md`, `backend/wrangler.toml.example`, `backend/schema.sql`. No secrets baked.
+
 ## The AI (js/singularity.js)
 
 Runs entirely in the browser. Real work: a real expression evaluator; live fetches of the

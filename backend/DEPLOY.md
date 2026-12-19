@@ -122,3 +122,17 @@ site deploy. With no backend configured the status is "upgrade ready
 when the cloud connects" — never faked. To ship a newer version, bump
 it in `backend/worker.js` (`CLOUD_VERSIONS`) and in `js/apex-2.0.js`
 (`AI_VERSIONS`), redeploy both, and the sites will report the upgrade.
+
+
+## Apex 2.1 backend endpoints (code ready, deploy is owner's)
+
+- `GET /health` — configured booleans only, never secret values; endpoints and limits.
+- `GET /capabilities` — does now / client-side / queued owner deploy / design-claim-only.
+- `GET /models` — default and configured fallback models.
+- `GET /version` — per-AI upgrade channel.
+- `POST /plan` — deterministic need reversal: outcome, constraints, requirements, acceptance tests, 12-stage pipeline, SHA-256 provenance, boundary screen. Site token + rate limit.
+- `POST /jobs` — same plan as a job. Persists only if KV (`KV`), Queue (`JOBS`), or D1 (`DB` + `backend/schema.sql`) is bound; otherwise honest `503 storage_not_configured` with the plan, never fake-saved.
+- `GET /jobs/:id` — reads a KV-persisted job. Queue consumer marks `plan_ready`.
+- `POST /chat` — Groq proxy, exact-origin CORS, constant-time site-token compare, 128 KiB cap, strict validation, 25s upstream timeout, optional `MODEL_FALLBACKS` comma list tried on 429/5xx/timeout, sanitized upstream errors, request-id/security headers.
+
+Optional bindings are in `backend/wrangler.toml.example`. D1 schema is `backend/schema.sql`. R2 (`ARTIFACTS`) and Workers AI (`AI`) are detected in `/health` but not required; artifact upload and Workers-AI inference stay queued until owner binds them and chooses models/retention. Accounts, per-user cloud memory, global rate limiting, and autonomous deployment are not faked — they need owner deploy plus auth/retention decisions.

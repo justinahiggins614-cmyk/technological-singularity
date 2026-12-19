@@ -30,6 +30,10 @@ const MAX_TOOLS = 6;
 const RATE_LIMIT = 20; /* requests per IP per minute, per isolate (see rate note) */
 const RATE_WINDOW_MS = 60 * 1000;
 const DEFAULT_ORIGIN = 'https://justinahiggins614-cmyk.github.io';
+const SERVICE_VERSION = '2.1';
+const UPSTREAM_TIMEOUT_MS = 25000;
+const PIPELINE = ['understand','research','architect','generate','build','execute','test','repair','approve','register','integrate','expand'];
+const SCREEN = [/\b(bioweapon|pathogen|toxin synthesis|explosive|bomb making|ballistic|gene drive|malware|ransomware|exploit code)\b/i];
 
 /* ---- Signature upgrade channel: the cloud's current versions ----
  * Every AI carries its OWN version, in BOTH forms — its own Cloudflare
@@ -44,7 +48,7 @@ const DEFAULT_ORIGIN = 'https://justinahiggins614-cmyk.github.io';
  * counts. The apex row also carries the brain's current model: the
  * site switches to it at once when an upgrade is applied. */
 const CLOUD_VERSIONS = {
-  apex:         { cloudflare: "2.0",        signature: "2.0",        model: "openai/gpt-oss-120b" },
+  apex:         { cloudflare: "2.1",        signature: "2.1",        model: "openai/gpt-oss-120b" },
   jahtalk:      { cloudflare: "2.1",        signature: "2.1" },
   supreme:      { cloudflare: "1.0",        signature: "1.0" },
   guide:        { cloudflare: "1.0",        signature: "1.0" },
@@ -107,7 +111,10 @@ function cors(origin, env) {
     'Access-Control-Allow-Headers': 'Content-Type, X-Site-Token',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store'
   };
   if (ok) headers['Access-Control-Allow-Origin'] = normalized;
   return { headers, ok };
@@ -194,11 +201,82 @@ function validateChatBody(body) {
   return { clean, model, tools };
 }
 
+function requestId(req) {
+  const given = req.headers.get('X-Request-Id');
+  if (given && /^[A-Za-z0-9_-]{8,80}$/.test(given)) return given;
+  return (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'req-' + Date.now().toString(36);
+}
+function timingSafeEqual(a, b) {
+  a = String(a || ''); b = String(b || '');
+  let diff = a.length ^ b.length;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) diff |= (a.charCodeAt(i % Math.max(1,a.length)) || 0) ^ (b.charCodeAt(i % Math.max(1,b.length)) || 0);
+  return diff === 0 && a.length === b.length;
+}
+async function sha256(text) {
+  if (!(globalThis.crypto && crypto.subtle)) return '';
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+function fallbackModels(env, primary) {
+  return String(env.MODEL_FALLBACKS || '').split(',').map(x=>x.trim())
+    .filter(x=>/^[A-Za-z0-9._\/-]+$/.test(x) && x !== primary).slice(0,3);
+}
+function bindings(env) {
+  return {
+    groq_key_configured: !!env.GROQ_KEY,
+    site_token_configured: !!env.SITE_TOKEN,
+    kv_jobs: !!(env.KV && env.KV.put && env.KV.get),
+    queue_jobs: !!(env.JOBS && env.JOBS.send),
+    d1: !!(env.DB && env.DB.prepare),
+    r2_artifacts: !!(env.ARTIFACTS && env.ARTIFACTS.put),
+    workers_ai: !!(env.AI && env.AI.run)
+  };
+}
+const CAPABILITIES = {
+  does_now: ['chat proxy with tool round-trip','exact-origin CORS','rate damping','input validation','model fallback when configured','deterministic need-to-plan reversal','health/capabilities/version metadata','optional KV/Queue/D1 job persistence when bindings exist'],
+  client_side: ['exact math and symbolic tools','dictionary/wiki/database retrieval','package generation and downloads','local conversation/project memory','MicroPython execution'],
+  queued_owner_deploy: ['Cloudflare sign-in and Worker deploy','Groq secret','optional KV/Queue/D1/R2/Workers AI bindings','global rate-limit rule','accounts/auth and per-user cloud memory'],
+  design_claim_only: ['recursive self-improvement beyond tested package iteration','superintelligence','autonomous deployment without approval','physical-world actuation']
+};
+async function makePlan(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error:'bad_body' };
+  for (const k of Object.keys(body)) if (!['need','mode','constraints'].includes(k)) return { error:'unknown_field' };
+  const need = typeof body.need === 'string' ? body.need.trim().slice(0,500) : '';
+  if (!need) return { error:'no_need' };
+  const mode = body.mode === undefined ? 'universal' : body.mode;
+  if (!['universal','singularity'].includes(mode)) return { error:'bad_mode' };
+  const constraints = Array.isArray(body.constraints) ? body.constraints.filter(x=>typeof x==='string').slice(0,12).map(x=>x.slice(0,160)) : [];
+  const screened = SCREEN.some(r=>r.test(need));
+  const safeNeed = screened ? 'safe defensive alternative: detection, prevention, education, and harm reduction' : need;
+  const hash = await sha256(mode+'\n'+safeNeed+'\n'+constraints.join('\n'));
+  return {
+    id: 'plan-' + (hash ? hash.slice(0,16) : Date.now().toString(36)),
+    mode, screened, need: safeNeed,
+    outcome: 'Solved end state: a tested, downloadable, registered result for: ' + safeNeed,
+    constraints: ['Free forever','No baked secrets','Approval before publish/deploy/send',...constraints],
+    requirements: ['Understand need in plain language','Research network first, generators second, online last','Architect smallest complete system','Generate public + Signature records where applicable','Build runnable artifact','Execute in sandbox/browser where safe','Test acceptance criteria','Repair failures and retest','Approve consequential actions','Register provenance and version','Integrate into backdoor registry','Expand only from verified result'],
+    acceptance_tests: ['Result opens on phone','Core action works with sample input','Empty/typo/long input handled','No secret in output','Downloads complete','Status labeled live/pushed/package/design honestly'],
+    pipeline: PIPELINE.map((stage,i)=>({order:i+1,stage,status:i===0?'ready':'pending',approval_gate:['approve'].includes(stage)})),
+    provenance: { sha256: hash, generator: 'apex-worker-plan', version: SERVICE_VERSION }
+  };
+}
+async function readJsonBody(req, headers, rateHeaders) {
+  const ct=(req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
+  if(ct!=='application/json') return {response:jsonResponse({error:'bad_content_type'},415,headers,rateHeaders)};
+  const declared=Number(req.headers.get('Content-Length'));
+  if(Number.isFinite(declared)&&declared>MAX_BODY_BYTES) return {response:jsonResponse({error:'body_too_large',limit:MAX_BODY_BYTES},413,headers,rateHeaders)};
+  const text=await req.text();
+  if(new TextEncoder().encode(text).length>MAX_BODY_BYTES) return {response:jsonResponse({error:'body_too_large',limit:MAX_BODY_BYTES},413,headers,rateHeaders)};
+  try{return {body:JSON.parse(text)};}catch(e){return {response:jsonResponse({error:'bad_json'},400,headers,rateHeaders)};}
+}
+
 export default {
   async fetch(req, env) {
     env = env || {};
     const url = new URL(req.url);
     const { headers, ok: originOk } = cors(req.headers.get('Origin'), env);
+    const rid = requestId(req); headers['X-Request-Id'] = rid;
     if (req.method === 'OPTIONS') {
       /* Preflight only for exact allowed origins. */
       if (!originOk) return jsonResponse({ error: 'origin_not_allowed' }, 403, headers);
@@ -208,6 +286,13 @@ export default {
        (public metadata — no site token needed, no rate limit: a tiny GET).
        The site compares these against its shipped versions and reports
        per-AI upgrades. GET / is the deployment marker the site tests. */
+    if (url.pathname === '/health' || url.pathname === '/capabilities' || url.pathname === '/models') {
+      if (req.method !== 'GET') return jsonResponse({error:'method_not_allowed'},405,headers,{Allow:'GET, OPTIONS'});
+      const b = bindings(env);
+      if (url.pathname === '/health') return jsonResponse({ok:true,service:'Signature Apex',version:SERVICE_VERSION,time:new Date().toISOString(),configured:b,endpoints:['GET /health','GET /capabilities','GET /models','GET /version','POST /plan','POST /jobs','GET /jobs/:id','POST /chat'],limits:{body_bytes:MAX_BODY_BYTES,messages:MAX_MESSAGES,rate_per_minute_per_isolate:RATE_LIMIT}},200,headers,{'Cache-Control':'no-store'});
+      if (url.pathname === '/capabilities') return jsonResponse({service:'Signature Apex',version:SERVICE_VERSION,capabilities:CAPABILITIES,configured:b,pipeline:PIPELINE},200,headers);
+      return jsonResponse({default_model:'openai/gpt-oss-120b',fallback_models:fallbackModels(env,'openai/gpt-oss-120b'),allowed_models:ALLOWED_MODELS},200,headers);
+    }
     if (url.pathname === '/version') {
       if (req.method !== 'GET')
         return jsonResponse({ error: 'method_not_allowed' }, 405, headers, { Allow: 'GET, OPTIONS' });
@@ -218,13 +303,16 @@ export default {
         return jsonResponse({ error: 'method_not_allowed' }, 405, headers, { Allow: 'GET, OPTIONS' });
       return jsonResponse({ error: 'Signature Apex proxy — POST /chat' }, 200, headers);
     }
-    if (url.pathname !== '/chat')
+    const jobMatch = url.pathname.match(/^\/jobs\/([A-Za-z0-9_-]{4,80})$/);
+    if (!['/chat','/plan','/jobs'].includes(url.pathname) && !jobMatch)
       return jsonResponse({ error: 'not_found' }, 404, headers);
-    if (req.method !== 'POST')
+    if (jobMatch && req.method !== 'GET')
+      return jsonResponse({ error: 'method_not_allowed' }, 405, headers, { Allow: 'GET, OPTIONS' });
+    if (!jobMatch && req.method !== 'POST')
       return jsonResponse({ error: 'method_not_allowed' }, 405, headers, { Allow: 'POST, OPTIONS' });
 
     /* cheap gate: page sends the site token (stops drive-by use of the endpoint) */
-    if (env.SITE_TOKEN && req.headers.get('X-Site-Token') !== env.SITE_TOKEN)
+    if (env.SITE_TOKEN && !timingSafeEqual(req.headers.get('X-Site-Token'), env.SITE_TOKEN))
       return jsonResponse({ error: 'forbidden' }, 403, headers);
 
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
@@ -238,6 +326,31 @@ export default {
       return jsonResponse(
         { error: 'rate_limited', message: 'Too many requests — wait a minute.' },
         429, headers, { ...rateHeaders, 'Retry-After': String(rate.resetSeconds) });
+
+    if (jobMatch) {
+      if (!env.KV || !env.KV.get) return jsonResponse({error:'storage_not_configured',message:'Bind KV as KV to persist jobs.'},503,headers,rateHeaders);
+      const raw = await env.KV.get('job:'+jobMatch[1]);
+      if (!raw) return jsonResponse({error:'job_not_found'},404,headers,rateHeaders);
+      try { return jsonResponse(JSON.parse(raw),200,headers,rateHeaders); }
+      catch(e){ return jsonResponse({error:'job_corrupt'},500,headers,rateHeaders); }
+    }
+    if (url.pathname === '/plan' || url.pathname === '/jobs') {
+      const parsed = await readJsonBody(req, headers, rateHeaders);
+      if (parsed.response) return parsed.response;
+      const plan = await makePlan(parsed.body);
+      if (plan.error) return jsonResponse({error:plan.error},400,headers,rateHeaders);
+      if (url.pathname === '/plan') return jsonResponse({plan},200,headers,rateHeaders);
+      const job = {id:plan.id.replace(/^plan-/,'job-'),status:'planned',created_at:new Date().toISOString(),plan};
+      let stored=false, queued=false, d1=false;
+      if (env.KV && env.KV.put) { await env.KV.put('job:'+job.id, JSON.stringify(job), {expirationTtl:60*60*24*30}); stored=true; }
+      if (env.JOBS && env.JOBS.send) { await env.JOBS.send({job_id:job.id,plan_id:plan.id}); queued=true; }
+      if (env.DB && env.DB.prepare) {
+        try { await env.DB.prepare('INSERT OR REPLACE INTO jobs(id,status,plan_json,created_at) VALUES(?,?,?,?)').bind(job.id,job.status,JSON.stringify(plan),job.created_at).run(); d1=true; } catch(e) {}
+      }
+      if (!stored && !queued && !d1)
+        return jsonResponse({error:'storage_not_configured',message:'Bind KV, JOBS queue, or D1 DB (see backend/schema.sql); plan returned, job not persisted.',job},503,headers,rateHeaders);
+      return jsonResponse({job,stored_kv:stored,queued,d1},202,headers,rateHeaders);
+    }
 
     if (!env.GROQ_KEY)
       return jsonResponse({ error: 'no_key', message: 'Backend key not configured.' }, 500, headers, rateHeaders);
@@ -268,17 +381,48 @@ export default {
       groqBody.tool_choice = 'auto';
     }
 
-    const gr = await fetch(GROQ_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env.GROQ_KEY },
-      body: JSON.stringify(groqBody)
-    });
-    const data = await gr.json().catch(() => ({}));
-    if (!gr.ok) {
-      const msg = (data.error && data.error.message) || ('groq_' + gr.status);
-      const code = gr.status === 401 ? 'badkey' : gr.status === 429 ? 'ratelimit' : 'api' + gr.status;
-      return jsonResponse({ error: code, message: msg }, 502, headers, rateHeaders);
+    const models = [valid.model, ...fallbackModels(env, valid.model)];
+    let lastStatus = 0;
+    for (const model of models) {
+      groqBody.model = model;
+      let gr;
+      try {
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctl ? setTimeout(() => ctl.abort(), UPSTREAM_TIMEOUT_MS) : null;
+        try {
+          gr = await fetch(GROQ_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + env.GROQ_KEY },
+            body: JSON.stringify(groqBody),
+            signal: ctl ? ctl.signal : undefined
+          });
+        } finally { if (timer) clearTimeout(timer); }
+      } catch(e) {
+        lastStatus = 0;
+        continue;
+      }
+      const data = await gr.json().catch(() => ({}));
+      if (gr.ok) return jsonResponse(data, 200, headers, {...rateHeaders,'X-Apex-Model':model});
+      lastStatus = gr.status;
+      if (![429,500,502,503,504].includes(gr.status)) break;
     }
-    return jsonResponse(data, 200, headers, rateHeaders);
+    const code = lastStatus === 401 ? 'badkey' : lastStatus === 429 ? 'ratelimit' : lastStatus ? 'api' + lastStatus : 'upstream_timeout';
+    return jsonResponse({ error: code, message: 'Hosted model unavailable; local engines should answer instead.' }, 502, headers, rateHeaders);
+  }
+,
+  async queue(batch, env) {
+    for (const msg of batch.messages || []) {
+      try {
+        const id = msg.body && msg.body.job_id;
+        if (id && env && env.KV && env.KV.get && env.KV.put) {
+          const raw = await env.KV.get('job:'+id);
+          if (raw) { const job=JSON.parse(raw); job.status='plan_ready'; job.updated_at=new Date().toISOString(); await env.KV.put('job:'+id,JSON.stringify(job),{expirationTtl:60*60*24*30}); }
+        }
+        if (msg.ack) msg.ack();
+      } catch(e) { if (msg.retry) msg.retry(); }
+    }
+  },
+  async scheduled(event, env, ctx) {
+    console.log(JSON.stringify({service:'Signature Apex',event:'scheduled_health',version:SERVICE_VERSION,configured:bindings(env||{})}));
   }
 };

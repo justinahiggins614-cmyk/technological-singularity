@@ -43,7 +43,7 @@
      data sets — never inventory counts. Wired statuses are from the
      models re-check, 2026-11-30. */
   var AI_VERSIONS = [
-    { id: "apex", name: "Apex 2.0 — hosted brain", cloudflare: "2.0", signature: "2.0", wired: "BLOCKED — needs Cloudflare sign-in", note: "The frontier-model brain (Groq gpt-oss-120b via the Worker)." },
+    { id: "apex", name: "Apex 2.1 — hosted brain", cloudflare: "2.1", signature: "2.1", wired: "BLOCKED — needs Cloudflare sign-in", note: "The frontier-model brain (Groq gpt-oss-120b via the Worker)." },
     { id: "jahtalk", name: "JAHtalk v2.1 — conversational core", cloudflare: "2.1", signature: "2.1", wired: "LIVE", note: "The in-browser conversational core." },
     { id: "supreme", name: "SupremeConv — Llama Standard 1.0", cloudflare: "1.0", signature: "1.0", wired: "WIRED — called in localChatAnswer after JAHtalk", note: "Safe math, live dictionary lookup, #Role locking, multi-turn memory." },
     { id: "guide", name: "GuideConv — honest identity handler", cloudflare: "1.0", signature: "1.0", wired: "LIVE", note: "Answers 'are you conscious / real / just a script?' honestly." },
@@ -464,6 +464,27 @@
       .catch(function () { return { ok: false, reason: "netfail" }; });
   }
 
+  function backendJson(path, options) {
+    if (!useBackend()) return Promise.reject(new Error("no_backend"));
+    options = options || {};
+    var headers = { "X-Site-Token": siteToken() };
+    if (options.body) headers["Content-Type"] = "application/json";
+    return withTimeout(fetch(backend().replace(/\/$/, "") + path, {
+      method: options.method || "GET", headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    }), TIMEOUT_MS).then(function(r){
+      return r.json().then(function(d){
+        if (!r.ok) { var e=new Error((d&&d.error)||("api"+r.status)); e.data=d; throw e; }
+        return d;
+      });
+    });
+  }
+  function fetchHealth(){ return backendJson("/health"); }
+  function fetchCapabilities(){ return backendJson("/capabilities"); }
+  function planNeed(need, mode, constraints){ return backendJson("/plan",{method:"POST",body:{need:String(need||""),mode:mode||"universal",constraints:constraints||[]}}); }
+  function createJob(need, mode, constraints){ return backendJson("/jobs",{method:"POST",body:{need:String(need||""),mode:mode||"universal",constraints:constraints||[]}}); }
+  function getJob(id){ return backendJson("/jobs/"+encodeURIComponent(String(id||""))); }
+
   function errText(e) {
     var m = (e && e.message) || "";
     if (m === "no_backend") return "No backend is connected yet — the owner signs in to Cloudflare and pastes the Worker URL in the Control Center.";
@@ -473,6 +494,8 @@
     if (m === "no_key") return "The backend has no key configured yet — the owner needs to add GROQ_KEY in the Worker settings.";
     if (m === "ratelimit" || m === "rate_limited") return "Groq rate limit hit (free tier busy). Wait a minute and try again — the local engines still work.";
     if (m === "netfail") return "This browser could not reach the backend — check the connection, or the local engines answered instead.";
+    if (m === "storage_not_configured") return "The backend plan was made, but job storage is not bound yet — bind KV, a Queue, or D1 in Cloudflare.";
+    if (m === "upstream_timeout") return "The hosted model timed out — the local engines answered instead.";
     if (m.indexOf("api") === 0) return "Groq returned error " + m.slice(3) + ". The local engines answered instead.";
     return "The hosted brain did not answer (" + (m || "unknown") + ") — the local engines answered instead.";
   }
@@ -496,7 +519,12 @@
     checkUpgrades: checkUpgrades,
     applyUpgrades: applyUpgrades,
     upgradeStatus: upgradeStatus,
-    cloudModel: cloudModel
+    cloudModel: cloudModel,
+    fetchHealth: fetchHealth,
+    fetchCapabilities: fetchCapabilities,
+    planNeed: planNeed,
+    createJob: createJob,
+    getJob: getJob
   };
 
   if (typeof window !== "undefined") window.ApexClient = ApexClient;

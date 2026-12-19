@@ -1,0 +1,37 @@
+# Copy to wrangler.toml only in owner's Cloudflare account. No secrets in this file.
+name = "singularity-apex"
+main = "worker.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://justinahiggins614-cmyk.github.io"
+# MODEL_FALLBACKS = "provider/model-a,provider/model-b"
+
+# Secrets (dashboard or wrangler secret put): GROQ_KEY, SITE_TOKEN
+
+# Optional bindings — uncomment after creating each resource:
+# [[kv_namespaces]]
+# binding = "KV"
+# id = "REPLACE_WITH_KV_ID"
+#
+# [[queues.producers]]
+# binding = "JOBS"
+# queue = "singularity-jobs"
+# [[queues.consumers]]
+# queue = "singularity-jobs"
+#
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "singularity-apex"
+# database_id = "REPLACE_WITH_D1_ID"
+#
+# [[r2_buckets]]
+# binding = "ARTIFACTS"
+# bucket_name = "singularity-artifacts"
+#
+# [ai]
+# binding = "AI"
+#
+# [triggers]
+# crons = ["0 * * * *"]
