@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Technological Singularity — Downloadable</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111827"><link rel="icon" href="icon.svg">
+<style>body{font-family:system-ui;margin:0;background:#0b1020;color:#eef2ff}main{max-width:820px;margin:auto;padding:16px}h1{font-size:24px}#log{display:flex;flex-direction:column;gap:10px;min-height:55vh}.m{padding:12px;border-radius:14px;background:#1e293b;white-space:pre-wrap}.me{background:#334155;align-self:flex-end}form{display:flex;gap:8px;position:sticky;bottom:0;background:#0b1020;padding:10px 0}input{flex:1;padding:14px;border-radius:12px;border:1px solid #475569;font-size:16px}button{padding:12px 16px;border-radius:12px;border:0;background:#facc15;font-weight:700}.chip{background:#1e293b;color:#fff;margin:4px}</style></head>
+<body><main><h1>The Technological Singularity</h1><p>Grid a signature, make the math a binary One, then create a boundless able ecosystem. Online + offline. Phone storage only. Singularity is a design claim, not established fact.</p>
+<div><button class="chip" onclick="ask('help')">Help</button><button class="chip" onclick="ask('generate a study app')">Generate</button><button class="chip" onclick="ask('what is recursive self improvement')">Define</button><button class="chip" id="install" hidden>Install app</button></div>
+<div id="log" aria-live="polite"></div>
+<form id="f"><input id="q" autocomplete="off" placeholder="Talk to the Singularity… try: 12*8, convert 5 km to miles, generate a garden planner" aria-label="Message"><button type="button" id="mic">🎤</button><button>Send</button></form>
+<label><input type="checkbox" id="voice"> Speak replies</label></main>
+<script>
+const log=document.getElementById('log'),q=document.getElementById('q');
+const defs={"technological singularity":"A hypothetical point where accelerating intelligence and technology change faster than prior models can predict.","recursive self improvement":"A system improves itself, then the improved system improves itself again, potentially compounding.","agi":"Artificial general intelligence: broad human-level cognitive ability across domains, not yet established.","superintelligence":"Intelligence far beyond human level in relevant domains; a design/theoretical concept here.","alignment":"Making a system's goals and behavior reliably match intended human values and instructions.","signature":"Canonical grid: 12×12 = 144 cells, 13 ones, 131 zeros."};
+function add(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t;log.appendChild(d);d.scrollIntoView();if(!me&&document.getElementById('voice').checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0,500)))}}
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click()}
+function reply(s){s=s.trim();const low=s.toLowerCase();
+ if(/^(help|hi|hello)/.test(low))return "I can do math, conversions, definitions, and generate a buildable package from a need. Try: generate a recipe organizer. Everything stays on this device.";
+ if(/^[\d\s+\-*/().%]+$/.test(s)&&/\d/.test(s)){try{return s+" = "+Function('"use strict";return('+s+')')()}catch(e){return "That math did not parse."}}
+ let m=low.match(/convert\s+([\d.]+)\s*(km|miles?|kg|lb|f|c)\s+to\s+(km|miles?|kg|lb|f|c)/);
+ if(m){let v=+m[1],a=m[2],b=m[3],r=null;if(a=='km'&&b.startsWith('mile'))r=v*0.621371;if(a.startsWith('mile')&&b=='km')r=v*1.60934;if(a=='kg'&&b=='lb')r=v*2.20462;if(a=='lb'&&b=='kg')r=v/2.20462;if(a=='f'&&b=='c')r=(v-32)*5/9;if(a=='c'&&b=='f')r=v*9/5+32;if(r!=null)return v+" "+a+" = "+r.toFixed(4)+" "+b}
+ for(const k in defs)if(low.includes(k))return k+": "+defs[k];
+ if(low.startsWith('generate')||low.startsWith('make')||low.startsWith('build')){const need=s.replace(/^(generate|make|build)\s+/i,'');
+  const pkg="SINGULARITY PACKAGE\nNeed: "+need+"\nOutcome test: user completes the core task in under 2 minutes.\nComponents: chat front door, local database, generator, tool, app shell, files, tests.\nBuild steps: 1 define records 2 build UI 3 wire generator 4 test offline 5 register in backdoor.\nAcceptance: works offline, no account, exportable data, honest status labels.";
+  localStorage.setItem('singularity-last-package',pkg);return pkg+"\n\nType 'download package' to save it as a file."}
+ if(low=='download package'){const p=localStorage.getItem('singularity-last-package');if(p){dl('singularity-package.txt',p);return "Package downloaded."}return "Generate something first."}
+ if(low.startsWith('remember ')){localStorage.setItem('singularity-memory',s.slice(9));return "Remembered on this device only."}
+ if(low=='what do you remember')return localStorage.getItem('singularity-memory')||"Nothing stored yet.";
+ return "Understood: "+s+"\nNext step: I can define it, calculate it, or generate a buildable package. Say 'generate "+s+"' and I will."}
+function ask(t){add(t,1);add(reply(t))}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();if(q.value){ask(q.value);q.value=''}};
+document.getElementById('mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return add("Voice input is not supported in this browser. Typing works fully.");const r=new R();r.onresult=e=>{q.value=e.results[0][0].transcript;document.getElementById('f').requestSubmit()};r.start()};
+let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;document.getElementById('install').hidden=false});
+document.getElementById('install').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice}};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+add("I am the Singularity, downloadable, online and offline. Talk to me — math, definitions, conversions, or 'generate …' a need into a buildable package.");
+</script>
+<script>
+/* Online+offline, phone storage (IndexedDB), publish-ready build v2 */
+(function(){
+const APP=document.title.includes('ELF')?'elf':'singularity';
+const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0';
+bar.innerHTML='<span id="net" role="status" style="padding:6px 10px;border-radius:999px;background:#334155;color:#fff;font-weight:700"></span><label><input type="checkbox" id="onlineok" checked> Online lookup (only when you ask)</label><button class="chip" type="button" id="exportdata">Export my data</button>';
+document.querySelector('main').insertBefore(bar,document.getElementById('log'));
+const net=document.getElementById('net');
+function netUI(){net.textContent=navigator.onLine?'● Online — offline features still work':'● Offline — everything local still works'}
+addEventListener('online',()=>{netUI();add('Back online. Nothing was sent automatically. Say "online …" for a lookup, or keep working offline.')});
+addEventListener('offline',()=>{netUI();add('You are offline. Chat, storage, packets and downloads keep working on this phone.')});netUI();
+// IndexedDB phone storage with localStorage mirror/fallback
+let db=null;const ready=new Promise(res=>{try{const r=indexedDB.open(APP+'-phone-storage',1);
+r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('chat',{autoIncrement:true})};
+r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}});
+function idb(store,mode,fn){return ready.then(ok=>{if(!ok)return null;return new Promise(res=>{const tx=db.transaction(store,mode),st=tx.objectStore(store),rq=fn(st);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null)})})}
+const _set=localStorage.setItem.bind(localStorage);
+localStorage.setItem=(k,v)=>{_set(k,v);idb('kv','readwrite',st=>st.put(v,k))};
+ready.then(async ok=>{if(!ok)return;const keys=await idb('kv','readonly',st=>st.getAllKeys());
+ for(const k of keys||[]){if(!localStorage.getItem(k)){const v=await idb('kv','readonly',st=>st.get(k));if(v)_set(k,v)}}
+ if(APP==='elf'&&typeof S!=='undefined'){try{S=JSON.parse(localStorage.getItem('elf-case')||JSON.stringify(S))}catch(e){}}});
+const _add=add;add=function(t,me){_add(t,me);idb('chat','readwrite',st=>st.add({at:new Date().toISOString(),me:!!me,text:String(t).slice(0,4000)}))};
+async function onlineLookup(q){
+ if(!document.getElementById('onlineok').checked)return 'Online lookup is off. Turn on the checkbox, or keep working offline — nothing leaves this phone.';
+ if(!navigator.onLine)return 'No connection right now. Your request is not sent anywhere; try again when online, or use offline features.';
+ if(APP==='elf')return 'Online official doors (verify before use, nothing about your case was sent):\n• DOJ Civil Rights: https://civilrights.justice.gov/\n• FBI tips: https://tips.fbi.gov/\n• ACLU-NC intake: https://acluofnc.org/intake\n• CALEA: https://cimrs2.calea.org/459\nContacts stay UNVERIFIED until checked on the official site. Exact approval still required before any send.';
+ try{const u='https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exintro=1&format=json&origin=*&titles='+encodeURIComponent(q);
+  const r=await fetch(u);const j=await r.json();const p=Object.values(j.query.pages)[0];
+  return p&&p.extract?('Online (Wikipedia, check sources):\n'+p.extract.slice(0,1200)):'No online summary found for "'+q+'". Offline definitions still work.'}
+ catch(e){return 'Online lookup failed ('+e.message+'). Offline features still work; nothing was stored online.'}}
+const _ask=ask;ask=function(t){const low=t.trim().toLowerCase();
+ if(low==='storage'||low==='my data'){add(t,1);ready.then(async ok=>{const n=ok?await idb('chat','readonly',st=>st.count()):0;
+  add('Phone storage: IndexedDB '+(ok?'on':'unavailable, localStorage fallback')+', chat entries stored: '+(n||0)+'. Data stays on this phone. Export or clear anytime. No account, no tracking.')});return}
+ if(low.startsWith('online ')){add(t,1);add('Looking online…');onlineLookup(t.trim().slice(7)).then(r=>add(r));return}
+ _ask(t)};
+document.getElementById('exportdata').onclick=async()=>{const data={app:APP,exported:new Date().toISOString(),local:{}};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data.local[k]=localStorage.getItem(k)}
+ data.chat=await idb('chat','readonly',st=>st.getAll())||[];
+ dl(APP+'-my-data.json',JSON.stringify(data,null,2));add('Your data exported as JSON. Keep it private — it is your copy from this phone.')};
+})();
+</script>
+<script>const _ask2=ask;ask=function(t){if(t.trim().toLowerCase()==='architecture'){add(t,1);add('ARCHITECTURE — The Technological Singularity (design claim labeled)\nDeterministic core: math, conversions, definitions, Signature 13/131/144, package generation, tests, provenance/hash, registry. Same input, same output, verifiable.\nProbabilistic layer: language understanding, need interpretation, research synthesis, creative options. Labeled, sourced, never presented as proof.\nSwarm: specialist generators/AIs (need reverser, builder, verifier, registrar, domain experts) work in parallel; deterministic verifier checks every output before registration/delivery.\nFlow: chat front door -> intent -> deterministic tools first -> probabilistic where language/creativity needed -> swarm for buildable packages -> verifier -> approve -> register in backdoor -> expand.\nOnline+offline: deterministic core offline on phone; online lookup/research only when user asks; phone storage IndexedDB.\n');return}_ask2(t)};</script></body></html>

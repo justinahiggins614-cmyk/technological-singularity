@@ -1,0 +1,6 @@
+ARCHITECTURE — The Technological Singularity (design claim labeled)
+Deterministic core: math, conversions, definitions, Signature 13/131/144, package generation, tests, provenance/hash, registry. Same input, same output, verifiable.
+Probabilistic layer: language understanding, need interpretation, research synthesis, creative options. Labeled, sourced, never presented as proof.
+Swarm: specialist generators/AIs (need reverser, builder, verifier, registrar, domain experts) work in parallel; deterministic verifier checks every output before registration/delivery.
+Flow: chat front door -> intent -> deterministic tools first -> probabilistic where language/creativity needed -> swarm for buildable packages -> verifier -> approve -> register in backdoor -> expand.
+Online+offline: deterministic core offline on phone; online lookup/research only when user asks; phone storage IndexedDB.
