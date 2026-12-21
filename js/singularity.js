@@ -545,6 +545,13 @@
     s = spellReplace(s, /\bsignata\b/gi, "signature");
     s = spellReplace(s, /\bboubless\b/gi, "boundless");
     s = spellReplace(s, /\bdatabeas\b/gi, "databases");
+    s = spellReplace(s, /\bdatabse\b/gi, "database");
+    s = spellReplace(s, /\bdatabeses\b/gi, "databases");
+    s = spellReplace(s, /\brecursve\b/gi, "recursive");
+    s = spellReplace(s, /\bimprovment\b/gi, "improvement");
+    s = spellReplace(s, /\bsemiconducters?\b/gi, "semiconductor");
+    s = spellReplace(s, /\btriangels?\b/gi, "triangle");
+    s = spellReplace(s, /\bcirkel\b/gi, "circle");
     s = spellReplace(s, /\bvese\b/gi, "visa");
     s = spellReplace(s, /\bpoam\b/gi, "poem");
     s = spellReplace(s, /\bwrit\b/gi, "write");
@@ -603,6 +610,12 @@
       return fetchJSONOrNull(WIKI_OPENSEARCH + encodeURIComponent(String(title).trim())).then(function (os) {
         var resolved = os && os[1] && os[1][0];
         if (!resolved) return null;
+        /* Entity sanity: a one-word lookup must not land on an unrelated
+           entity ("databse" -> a music album). Require a shared stem. */
+        var want = String(title).toLowerCase().replace(/[^a-z0-9 ]/g,"").split(/\s+/).filter(Boolean);
+        var got = resolved.toLowerCase();
+        var sane = want.some(function(w){ return w.length>=4 && got.indexOf(w.slice(0, Math.max(4, w.length-2)))>=0; });
+        if (!sane && want.length<=2) return null;
         return fetchJSONOrNull(WIKI_SUMMARY + encodeURIComponent(resolved.replace(/\s+/g, "_"))).then(fromSummary);
       });
     });
@@ -1637,7 +1650,8 @@
      wiki subjects, all live; if none of them has it, generate an answer. */
   function answerKnowledge(q, opts) {
     opts = opts || {};
-    var topic = extractTopic(q);
+    q = normalizeSpelling(q || "");
+    var topic = extractTopic(q).replace(/^(a|an|the)\s+/i, "");
     var plain = opts.plain || /plain words|simply|simple/i.test(q);
     var detail = !!opts.detail;
     var cap = q.match(/capital of\s+([a-z][a-z\s]*)/i);
@@ -2623,7 +2637,15 @@
   }
   /* The honest fallback, in the AI's own words: no answer it cannot give,
      no question back. Three rotating variants, so it never reads canned. */
+  var IN_CHAT_FALLBACK = false;
   function localChatAnswerFallback(q) {
+    /* Unify entry paths: answerChat/localChatAnswer must not dead-end on
+       prompts route() answers well (knowledge, math, shape, creative, make). */
+    if (!IN_CHAT_FALLBACK && (isKnowledgeQuestion(q) || /triangle|circle|poem|haiku|percent|\d\s*[-+*/x]\s*\d/i.test(q) || /^(make|build|create|write|draft)\b/i.test(q))) {
+      IN_CHAT_FALLBACK = true;
+      try { var rr = route(q); IN_CHAT_FALLBACK = false; if (rr && (rr.html || rr.async)) return rr; }
+      catch (e) { IN_CHAT_FALLBACK = false; }
+    }
     var variants = [
       "I don't have a real answer for that one, and I'd rather say so than make one up. What I can answer from is the network, the dictionary, the wiki, and the live web — and I can build you a finished package when a package is the answer. The question itself was about " + q.slice(0, 120) + ".",
       "That one is outside what I can answer from here. I answer from the network, the dictionary, the wiki, and the live web, and I build finished packages — nothing beyond that, and I'd rather say so than pretend otherwise. The question itself was about " + q.slice(0, 120) + ".",

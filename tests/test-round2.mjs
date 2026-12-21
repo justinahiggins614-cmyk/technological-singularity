@@ -1,0 +1,15 @@
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const A = require("../js/singularity.js");
+let pass=0, fail=0;
+const check=(n,c,x)=>{ if(c){pass++;console.log("PASS "+n);} else {fail++;console.log("FAIL "+n+" :: "+x);} };
+check("spell databse->database", A.normalizeSpelling("what is a databse")==="what is a database", A.normalizeSpelling("what is a databse"));
+const strip=h=>String(h||"").replace(/<[^>]+>/g," ");
+let r=A.answerChat("Triangles times circle");
+check("answerChat triangles real math, no dead-end", /339/.test(strip(r.html)) && !/don't have a real answer/.test(strip(r.html)), strip(r.html).slice(0,200));
+r=A.answerChat("write me a poem about my dog");
+check("answerChat poem written", /poem about/i.test(strip(r.html)), strip(r.html).slice(0,200));
+r=A.localChatAnswer("Triangles times circle");
+check("localChatAnswer triangles unified", /Triangle area/.test(strip(r.html)), strip(r.html).slice(0,200));
+await new Promise(res=>{ const k=A.answerKnowledge("what is a databse",{}); k.async(o=>{ check("databse answers database not album", /database is an organized/i.test(strip(o.html)) && !/album/i.test(strip(o.html)), strip(o.html).slice(0,200)); res(); }); });
+console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
