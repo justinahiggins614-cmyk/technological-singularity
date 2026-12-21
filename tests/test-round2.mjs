@@ -12,4 +12,8 @@ check("answerChat poem written", /poem about/i.test(strip(r.html)), strip(r.html
 r=A.localChatAnswer("Triangles times circle");
 check("localChatAnswer triangles unified", /Triangle area/.test(strip(r.html)), strip(r.html).slice(0,200));
 await new Promise(res=>{ const k=A.answerKnowledge("what is a databse",{}); k.async(o=>{ check("databse answers database not album", /database is an organized/i.test(strip(o.html)) && !/album/i.test(strip(o.html)), strip(o.html).slice(0,200)); res(); }); });
+for (const [q,pat] of [['circle radius 5 area',/78\.54/],['square root of 144',/= 12/],['what is 15% of 240',/= 36/],['hypotenuse of 3 and 4',/= 5/],['average of 4 8 15 16',/10\.75/],['prime numbers under 20',/2, 3, 5, 7/],['bye',/right here/],['no thanks',/right here/],['asdf qwerty',/did not parse/],['',/I am here/]]) {
+  const rr=A.route(q); check('stress '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer/.test(strip(rr.html)), strip(rr.html).slice(0,160));
+}
+check('stress input cap', String(A.route('x'.repeat(100000)).html).length < 6000, '');
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

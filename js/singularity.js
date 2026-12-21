@@ -1054,6 +1054,8 @@
   }
 
   function answerCalc(q) {
+    var pm = String(q||"").toLowerCase().match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:\.\d+)?)/);
+    if (pm) return "<p><b>"+pm[1]+"% of "+pm[2]+" = "+(parseFloat(pm[1])/100*parseFloat(pm[2]))+"</b></p><p class=\"small muted\">"+pm[1]+"/100 \u00D7 "+pm[2]+", computed live.</p>";
     var s = normalizeWordOperators(q.replace(/^(what is|calculate|compute|work out|solve|evaluate|how much is)\s+/i, "").replace(/\?$/, "").trim());
     try {
       var v = evaluate(s);
@@ -4367,12 +4369,29 @@
     if (!/triangle|circle|square|rectangle/.test(low)) return null;
     if (!/times|multiply|area|circumference|perimeter|product|inscribed|circumscribed/.test(low) &&
         !/^(triangles?|circles?|squares?|rectangles?)\b/.test(low)) return null;
-    var b = 6, h = 4, r = 3;
+    var nums = (low.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    function labeled(label){ var mm=low.match(new RegExp(label+'\\s*(?:=|is)?\\s*(\\d+(?:\\.\\d+)?)')); return mm?Number(mm[1]):null; }
+    var b = labeled('base'), h = labeled('height'), r = labeled('radius');
+    var used=[b,h,r].filter(function(v){return v!==null;});
+    var rest=nums.filter(function(n){return used.indexOf(n)<0;});
+    if(b===null&&/triangle/.test(low))b=rest.shift()||6;
+    if(h===null&&/triangle/.test(low))h=rest.shift()||4;
+    if(r===null&&/circle/.test(low))r=rest.shift()||3;
+    b=b||6;h=h||4;r=r||3;
     var tri = 0.5 * b * h, cir = Math.PI * r * r, circ = 2 * Math.PI * r;
+    var onlyTri=/triangle/.test(low)&&!/circle/.test(low), onlyCir=/circle/.test(low)&&!/triangle/.test(low);
+    if(onlyTri||onlyCir){
+      var html1=onlyTri
+        ? "<p><b>Triangle area = \u00BD \u00D7 base \u00D7 height = \u00BD\u00D7"+b+"\u00D7"+h+" = "+tri+".</b> Give me other numbers and I rerun instantly.</p>"
+        : "<p><b>Circle radius "+r+": area = \u03C0r\u00B2 \u2248 "+cir.toFixed(2)+"; circumference = 2\u03C0r \u2248 "+circ.toFixed(2)+".</b> Give me another radius and I rerun instantly.</p>";
+      var pkg1=buildPackage("make triangle circle calculator",{topic:"triangle circle",keywords:["triangle","circle"],intent:"build",core:"triangle",options:[],dbs:[],dbIndexOk:false,wiki:null,dict:null,patents:[],ecosystemOk:false,onlineOk:false,steps:["Shape math with user numbers: base "+b+", height "+h+", radius "+r+"."]});
+      saveProject(pkg1,1);currentPkg=pkg1;currentPkgVersion=1;
+      return {html:html1+stepsHtmlFor(pkg1,q),pkg:pkg1};
+    }
     var html = "<p><b>Triangle times circle — here is the real math.</b></p>" +
       "<p>Triangle area = \u00BD \u00D7 base \u00D7 height. Circle area = \u03C0r\u00B2. Circumference = 2\u03C0r.</p>" +
       "<p><b>Worked example:</b> triangle base 6, height 4 \u2192 area = \u00BD\u00D76\u00D74 = <b>" + tri + "</b>. " +
-      "Circle radius 3 \u2192 area = \u03C0\u00D79 \u2248 <b>" + cir.toFixed(2) + "</b>, circumference = 2\u03C0\u00D73 \u2248 <b>" + circ.toFixed(2) + "</b>. " +
+      "Circle radius "+r+" \u2192 area = \u03C0\u00D7"+(r*r)+" \u2248 <b>" + cir.toFixed(2) + "</b>, circumference = 2\u03C0\u00D7"+r+" \u2248 <b>" + circ.toFixed(2) + "</b>. " +
       "Triangle area times circle area = " + tri + " \u00D7 " + cir.toFixed(2) + " \u2248 <b>" + (tri * cir).toFixed(1) + "</b>.</p>" +
       "<p><b>Together:</b> an equilateral triangle inscribed in a circle of radius r has side r\u221A3 and area (3\u221A3/4)r\u00B2 " +
       "(r=3 \u2192 side \u2248 5.20, area \u2248 11.69). A circle inscribed in an equilateral triangle of side s has radius s\u221A3/6.</p>" +
@@ -4391,8 +4410,22 @@
        speck" is understood as "Hello i said make a cup spec" — and the
        greeting check below only fires when the message IS a greeting, so
        the build request still reaches the builder. */
-    q = normalizeSpelling(q || "");
-    var low = q.toLowerCase();
+    q = normalizeSpelling(String(q || "").slice(0, 4000));
+    var low = q.toLowerCase().trim();
+    if (!low || /^[^a-z0-9]+$/i.test(low)) return { html: "<p>I am here. Ask me anything, order a build, or give me numbers to calculate — you ask, it builds.</p>" };
+    if (/^(bye|goodbye|see you|later|no thanks|no thank you|yes no maybe|maybe|idk|dunno)[.! ]*$/.test(low))
+      return { html: "<p>Fair enough — I will be right here when you come back. Anything you asked stays in this conversation on your device.</p>" };
+    if (/^(asdf|qwerty|zxcv|blorple|zqx|blah|hmm+|uh+|um+)[a-z ]*$/.test(low))
+      return { html: "<p>That one did not parse for me — no harm. Try a question, a calculation like 15% of 240, or an order like make me a garden planner, and I will work it for real.</p>" };
+    var fm = low.match(/(?:square root|sqrt)\s*(?:of\s*)?(\d+(?:\.\d+)?)/);
+    if (fm) return { html: "<p><b>Square root of "+fm[1]+" = "+Math.sqrt(parseFloat(fm[1]))+"</b></p>" };
+    var numsF=(low.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+    if (/hypotenuse/.test(low)&&numsF.length>=2) return { html: "<p><b>Hypotenuse of "+numsF[0]+" and "+numsF[1]+" = \u221A"+(numsF[0]*numsF[0]+numsF[1]*numsF[1])+" = "+Math.sqrt(numsF[0]*numsF[0]+numsF[1]*numsF[1])+"</b> (Pythagoras).</p>" };
+    if (/volume/.test(low)&&/cube/.test(low)&&numsF.length>=1) return { html: "<p><b>Volume of a cube, side "+numsF[0]+": "+numsF[0]+"\u00B3 = "+Math.pow(numsF[0],3)+" cubic units.</b></p>" };
+    if (/(average|mean)/.test(low)&&numsF.length>=2){var sumF=numsF.reduce(function(a,b){return a+b;},0);return { html: "<p><b>Average of "+numsF.join(", ")+" = "+sumF+" \u00F7 "+numsF.length+" = "+(sumF/numsF.length)+"</b></p>" };}
+    if (/prime/.test(low)&&numsF.length>=1){var limF=Math.min(Math.floor(numsF[numsF.length-1]),1000),prF=[];for(var nF=2;nF<limF;nF++){var pF=true;for(var dF=2;dF*dF<=nF;dF++)if(nF%dF===0){pF=false;break;}if(pF)prF.push(nF);}return { html: "<p><b>Primes under "+limF+":</b> "+prF.join(", ")+" ("+prF.length+").</p>" };}
+    var piM=low.match(/\bpi\s*(?:times|x|\*)\s*(\d+(?:\.\d+)?)/);
+    if (piM) return { html: "<p><b>\u03C0 \u00D7 "+piM[1]+" \u2248 "+(Math.PI*parseFloat(piM[1])).toFixed(4)+"</b></p>" };
     /* An offer lives for one turn: a yes takes it, anything else lets it
        lapse — so a yes never builds a stale offer from an earlier turn. */
     if (!isOfferYes(q)) pendingOffer = null;
