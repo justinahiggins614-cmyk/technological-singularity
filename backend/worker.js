@@ -254,7 +254,7 @@ async function makePlan(body) {
     id: 'plan-' + (hash ? hash.slice(0,16) : Date.now().toString(36)),
     mode, screened, need: safeNeed,
     outcome: 'Solved end state: a tested, downloadable, registered result for: ' + safeNeed,
-    constraints: ['Free forever','No baked secrets','Approval before publish/deploy/send',...constraints],
+    constraints: ['Free to use','No baked secrets','Approval before publish/deploy/send',...constraints],
     requirements: ['Understand need in plain language','Research network first, generators second, online last','Architect smallest complete system','Generate public + Signature records where applicable','Build runnable artifact','Execute in sandbox/browser where safe','Test acceptance criteria','Repair failures and retest','Approve consequential actions','Register provenance and version','Integrate into backdoor registry','Expand only from verified result'],
     acceptance_tests: ['Result opens on phone','Core action works with sample input','Empty/typo/long input handled','No secret in output','Downloads complete','Status labeled live/pushed/package/design honestly'],
     pipeline: PIPELINE.map((stage,i)=>({order:i+1,stage,status:i===0?'ready':'pending',approval_gate:['approve'].includes(stage)})),

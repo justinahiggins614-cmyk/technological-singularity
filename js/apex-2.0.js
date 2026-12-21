@@ -252,7 +252,7 @@
       "If tools fail, say so plainly and answer from what you know, labeled as such. " +
       "Never invent a fact, a source, or a citation. Opinions are labeled as opinions. " +
       "Never claim to be Muse, ChatGPT, Gemini, Claude, Grok, or any other company's model. " +
-      "Everything here is free forever; nothing here costs the user money.";
+      "Everything here is free to use; no payment needed to use this.";
   }
 
   var TOOLS = [

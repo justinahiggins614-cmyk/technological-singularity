@@ -1,7 +1,7 @@
 App name: The Technological Singularity
 Short description (<=80 chars): Talk to the Singularity. Generate buildable packages, online or offline.
 Full description:
-Chat-first Singularity app. Type or speak a need and get a buildable package: outcome test, components, build steps, acceptance tests, downloadable files. Math, conversions and definitions built in. Works offline; optional online lookup only when you ask. Your data stays on your phone (IndexedDB), exportable anytime. No account, no tracking, free forever. Singularity is a design claim, not established fact.
+Chat-first Singularity app. Type or speak a need and get a buildable package: outcome test, components, build steps, acceptance tests, downloadable files. Math, conversions and definitions built in. Works offline; optional online lookup only when you ask. Your data stays on your phone (IndexedDB), exportable anytime. No account, no tracking, free to use. Singularity is a design claim, not established fact.
 Category: Productivity
 Price: Free, no ads, no in-app purchases
 Author: Anonymous of Peace

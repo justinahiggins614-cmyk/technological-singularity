@@ -1225,7 +1225,7 @@
      A whole new live-answer category: current weather + a 3-day forecast for
      any named place, via Open-Meteo's free geocoding + forecast APIs (both
      keyless, CORS-open). Free tier is NON-COMMERCIAL only — this network is
-     free forever, so it fits — and the data is CC BY 4.0, so every weather
+     free to use, so it fits — and the data is CC BY 4.0, so every weather
      answer carries the attribution line. Cached one hour per place. */
   var WMO = { 0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle", 53: "Drizzle", 55: "Dense drizzle", 56: "Light freezing drizzle", 57: "Dense freezing drizzle", 61: "Slight rain", 63: "Rain", 65: "Heavy rain", 66: "Light freezing rain", 67: "Heavy freezing rain", 71: "Slight snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Slight rain showers", 81: "Rain showers", 82: "Violent rain showers", 85: "Slight snow showers", 86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail" };
   function wmoDescription(code) { return WMO[code] || "Weather code " + code; }

@@ -42,7 +42,7 @@ await check('universal reversal: outcome, constraints, requirements, tests', () 
     { mode: 'universal', records: uniPub, signatureRecords: uniSig });
   assert.equal(r.domain, 'food');
   assert.match(r.outcome, /Solved end state/);
-  assert.ok(r.constraints.some(c => /Free forever/.test(c)));
+  assert.ok(r.constraints.some(c => /Free to use/.test(c)));
   assert.ok(r.constraints.some(c => /offline/i.test(c)));
   assert.ok(r.constraints.some(c => /No sign-in/.test(c)));
   assert.ok(r.requirements.length >= 6);

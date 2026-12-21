@@ -181,7 +181,7 @@
       for (var i = 0; i < arguments.length; i++) if (low.indexOf(arguments[i]) >= 0) return true;
       return false;
     }
-    if (has('free', 'no cost', 'no money')) out.push('Free forever: no payments, no upsells, no dark patterns.');
+    if (has('free', 'no cost', 'no money')) out.push('Free to use: no payment needed to use this, no upsells, no dark patterns.');
     if (has('offline', 'no internet')) out.push('Works offline after first load; no network call is required for core use.');
     if (has('phone', 'mobile', 'android', 'iphone')) out.push('Phone-first: every control reachable and tappable on a small screen.');
     if (has('accessible', 'screen reader', 'plain version', 'no javascript')) out.push('Accessible plain version included: readable with no JavaScript and no login.');
