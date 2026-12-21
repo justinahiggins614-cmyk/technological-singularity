@@ -239,7 +239,7 @@ check("chat music: opinion + studio link", stripHtml(API.route("Do you like musi
 const boredTxt = stripHtml(API.route("I'm bored, talk to me"));
 check("chat bored: real network item offered", /network/i.test(boredTxt) && boredTxt.length > 100);
 check("chat greeting: warm, not a help dump", stripHtml(API.route("hi")).includes("Singularity AI"));
-check("chat why-question routes to knowledge", typeof API.route("Why is the sky blue?").async === "function");
+check("chat why-question answered directly (hourly 17:12, no db cards)", /Rayleigh/.test(stripHtml(API.route("Why is the sky blue?"))));
 check("chat help still works", stripHtml(API.route("help")).includes("Capabilities"));
 
 // --- project finisher: finished artifacts, not descriptions ---

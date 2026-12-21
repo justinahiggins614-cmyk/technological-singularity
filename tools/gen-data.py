@@ -32,7 +32,8 @@ for slug in ("jahn-technological-singularity", "jahn-technological-singularity-s
             "edition": r.get("edition", "public" if "signature" not in slug else "signature"),
             "src": r.get("src", "public-harvest"),
             "db": slug,
-            "db_url": f"https://justinahiggins614-cmyk.github.io/jah-databases/db/{slug}/",
+            "db_url": "https://justinahiggins614-cmyk.github.io/jah-databases/",  # db/{slug}/ shard-pending (404); index serves
+            "db_status": "shard-pending — db page not serving yet; jah-databases index serves",
         })
 archive.sort(key=lambda r: (r["edition"] != "public", r["id"]))
 with open(os.path.join(OUT, "archive.json"), "w") as f:

@@ -52,13 +52,15 @@
 "prefix": "JAH-NTSI-",
 "records": "boundless able",
 "slug": "jahn-technological-singularity",
-"url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/"
+"url": "https://justinahiggins614-cmyk.github.io/jah-databases/",
+"status": "shard-pending — the db/jahn-technological-singularity/ page is not serving yet; the jah-databases index above serves (verified 200, 2026-12-21)"
 },
 {
 "prefix": "JAH-NTSIS-",
 "records": "boundless able",
 "slug": "jahn-technological-singularity-signature",
-"url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
+"url": "https://justinahiggins614-cmyk.github.io/jah-databases/",
+"status": "shard-pending — the db/jahn-technological-singularity-signature/ page is not serving yet; the jah-databases index above serves (verified 200, 2026-12-21)"
 }
 ],
 "description": "A working personally-made Technology Singularity AI with access to the boundless product line. Calculates, looks up live, converts, and works problems step by step with the Reversed Universal Allowance Algorithm, within its stated limits — entirely in the browser. Local brain today; cloud LLM queued (Cloudflare), key encrypted server-side.",

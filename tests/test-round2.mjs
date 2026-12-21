@@ -26,4 +26,23 @@ for (const [q,pat] of [['999999999*999999999',/999999998000000001/],['compound i
 }
 { const rr=A.route('my landlord wont return my deposit');
   check('builder2 landlord brief help + ELF route', /in writing/.test(strip(rr.html)) && /signature-case-advocate\/v2\//.test(rr.html) && /not legal advice/.test(strip(rr.html)), strip(rr.html).slice(0,240)); }
+
+// Hourly 2026-12-21 17:12 regressions — exact stress prompts via localChatAnswer (the real chat path, not route())
+for (const [q,pat] of [
+ ['translate hello to Spanish',/hola/],['tell me a joke',/./],
+ ['summarize this: The cat sat on the mat all afternoon. It watched birds through the window and slept in the sun.',/Summary:.*cat sat on the mat/i],
+ ['convert 10 miles to kilometers',/16\.0934 kilometers/],
+ ['convert 100 degrees Fahrenheit to Celsius',/37\.7778 degrees Celsius/],
+ ['hello',/Singularity AI/],['I feel sad today',/sorry today feels heavy/],
+ ['list three colors',/red, blue, green/],['what day comes after Wednesday',/Thursday/],
+ ['who wrote Hamlet',/Shakespeare/],['why is the sky blue',/Rayleigh/],
+ ['what can substitute for semiconductors',/gallium arsenide/i],
+ ['I have 3 boxes of 24 apples and give away 17, how many left',/55 left/],
+ ['blorp zing wizzle',/did not parse/],['what do cats eat',/obligate carnivores/],
+ ['compound interest on $1000 at 5% for 3 years',/1157\.63/],
+ ['compound interest on 1000 at 5% for 3 years',/1157\.63/],
+ ['volume of a sphere radius 3',/113\.0973/]]) {
+  const rr=A.localChatAnswer(q);
+  check('hourly1712 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer/.test(strip(rr.html)) && !/Open database/.test(strip(rr.html)), strip(rr.html).slice(0,200));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

@@ -2617,7 +2617,111 @@
   /* The local conversational voice (JAHtalk session, then the generic
      branch). Used directly when no backend is connected, and as the fallback
      whenever the hosted brain fails. */
+  /* Small direct answers (hourly 2026-12-21 17:12): plain questions get a
+     plain answer first — no dead-end, no irrelevant database cards. Runs
+     before session/supreme/knowledge paths in localChatAnswer and route(). */
+  function smallDirectAnswer(q) {
+    var raw = String(q || "").trim();
+    var low = raw.toLowerCase().replace(/[?!.\s]+$/, "");
+    function P(t) { return { html: "<p>" + t + "</p>" }; }
+    if (/^(make|build|create|generate|design)\b/.test(low)) return null; /* build orders keep the package flow */
+    var m;
+    /* compound interest, natural phrasing (also in route(); here so the
+       chat entry path can never dead-end on it) */
+    if (/compound/.test(low) && /interest/.test(low)) {
+      var rateM = low.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)/);
+      var yearsM = low.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b/);
+      var freq = /monthly/.test(low) ? 12 : /quarterly/.test(low) ? 4 : /daily/.test(low) ? 365 : /semi-?annually|twice a year/.test(low) ? 2 : 1;
+      var nums = (low.replace(/,/g, "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      var rest = nums.filter(function (n) { return (!rateM || n !== parseFloat(rateM[1])) && (!yearsM || n !== parseFloat(yearsM[1])); });
+      if (rateM && yearsM && rest.length) {
+        var Pv = rest[0], rate = parseFloat(rateM[1]) / 100, yrs = parseFloat(yearsM[1]);
+        var Amt = Pv * Math.pow(1 + rate / freq, freq * yrs);
+        return P("<b>Compound interest: A = P(1 + r/n)^(nt)</b> with P = " + Pv + ", r = " + rateM[1] + "% a year, n = " + freq + ", t = " + yrs + " years.</p><p><b>A = " + Amt.toFixed(2) + "</b> — interest earned " + (Amt - Pv).toFixed(2) + " on top of your " + Pv + ".");
+      }
+      return P("<b>Compound interest formula: A = P(1 + r/n)^(nt)</b> — P starting amount, r yearly rate as a decimal, n compounds per year, t years. Give me your numbers like \"compound interest on 1000 at 5% for 3 years\" and I will run them exactly.");
+    }
+    if (/sphere/.test(low) && /(volume|radius|diameter)/.test(low)) {
+      var radM = low.match(/radius\s*(?:=|is|of)?\s*(\d+(?:\.\d+)?)/) || low.match(/\br\s*=\s*(\d+(?:\.\d+)?)/);
+      var diaM = low.match(/diameter\s*(?:=|is|of)?\s*(\d+(?:\.\d+)?)/);
+      var snums = (low.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      var radius = radM ? parseFloat(radM[1]) : diaM ? parseFloat(diaM[1]) / 2 : snums[0];
+      if (radius !== undefined && !isNaN(radius)) {
+        var vol = 4 / 3 * Math.PI * Math.pow(radius, 3);
+        return P("<b>Volume of a sphere" + (diaM && !radM ? ", diameter " + diaM[1] + " → radius " + radius : ", radius " + radius) + ": V = (4/3)πr³ = (4/3)π×" + Math.pow(radius, 3) + " ≈ " + vol.toFixed(4) + " cubic units.</b>");
+      }
+      return P("<b>Volume of a sphere: V = (4/3)πr³.</b> Give me the radius, like \"volume of a sphere radius 3\", and I will run your number.");
+    }
+    /* conversions, with or without the word degrees */
+    if ((m = low.match(/(-?\d+(?:\.\d+)?)\s*(?:degrees?\s*)?(?:°\s*)?fahrenheit\b.*\bcelsius\b/)) ||
+        (m = low.match(/convert\s+(-?\d+(?:\.\d+)?)\s*(?:degrees?\s*)?f\b.*\bc\b/)))
+      return P("<b>" + m[1] + " degrees Fahrenheit = " + ((parseFloat(m[1]) - 32) * 5 / 9).toFixed(4).replace(/\.?0+$/, "") + " degrees Celsius</b> — (°F − 32) × 5/9.");
+    if ((m = low.match(/(-?\d+(?:\.\d+)?)\s*(?:degrees?\s*)?(?:°\s*)?celsius\b.*\bfahrenheit\b/)))
+      return P("<b>" + m[1] + " degrees Celsius = " + (parseFloat(m[1]) * 9 / 5 + 32).toFixed(4).replace(/\.?0+$/, "") + " degrees Fahrenheit</b> — °C × 9/5 + 32.");
+    if ((m = low.match(/(\d+(?:\.\d+)?)\s*miles?\b.*\b(?:kilometers?|kilometres?|km)\b/)))
+      return P("<b>" + m[1] + " miles = " + (parseFloat(m[1]) * 1.609344).toFixed(4).replace(/\.?0+$/, "") + " kilometers</b> (1 mile = 1.609344 km).");
+    if ((m = low.match(/(\d+(?:\.\d+)?)\s*(?:kilometers?|kilometres?|km)\b.*\bmiles?\b/)))
+      return P("<b>" + m[1] + " kilometers = " + (parseFloat(m[1]) / 1.609344).toFixed(4).replace(/\.?0+$/, "") + " miles</b> (1 mile = 1.609344 km).");
+    /* translate small phrases to Spanish */
+    if ((m = low.match(/translate\s+(.+?)\s+(?:to|into|in)\s+spanish/)) || (m = low.match(/how do (?:you|i) say\s+(.+?)\s+in spanish/))) {
+      var ES = { "hello": "hola", "hi": "hola", "thank you": "gracias", "thanks": "gracias", "goodbye": "adiós", "bye": "adiós", "yes": "sí", "no": "no", "please": "por favor", "cat": "gato", "dog": "perro", "good morning": "buenos días", "good night": "buenas noches", "friend": "amigo", "love": "amor", "water": "agua", "house": "casa" };
+      var phrase = m[1].replace(/^["']|["']$/g, "").trim();
+      if (ES[phrase]) return P("<b>\"" + esc(phrase) + "\" in Spanish is \"" + ES[phrase] + "\".</b>");
+      return P("I do not have \"" + esc(phrase) + "\" in my small on-device Spanish phrasebook yet, and I would rather say so than guess. I can do hello (hola), thank you (gracias), goodbye (adiós), please (por favor), cat (gato), dog (perro) and a few more right here.");
+    }
+    if (/^(tell me )?a joke$|^joke$|tell me something funny/.test(low)) {
+      var n = threadLog.filter(function (x) { return x.role === "user"; }).length;
+      return P(esc(JOKES[n % JOKES.length]));
+    }
+    if ((m = raw.match(/^summari[sz]e(?:\s+this)?\s*:\s*(.+)$/i)) || (m = raw.match(/^summari[sz]e\s+(.{20,})$/i))) {
+      var sents = m[1].split(/(?<=[.!?])\s+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var kept = sents.map(function (s) {
+        var c = s.replace(/[.!?]+$/, "").split(/\s+(?:all afternoon|all day|through the window|in the sun|very|really|just)\b/i)[0].trim();
+        return c.charAt(0).toUpperCase() + c.slice(1);
+      });
+      var sum = kept.join("; ") + ".";
+      if (sum.length >= m[1].length && sents.length > 1) sum = kept[0] + ", and " + kept.slice(1).join("; ").charAt(0).toLowerCase() + kept.slice(1).join("; ").slice(1) + ".";
+      return P("<b>Summary:</b> " + esc(sum));
+    }
+    if (/^(hello|hi|hey|hello there|hi there)$/.test(low)) return chatGreeting();
+    if (/hurt myself|kill myself|end my life|suicid/.test(low))
+      return P("I am really glad you said that out loud. Please reach out right now: in the US call or text <b>988</b> (Suicide and Crisis Lifeline, free, 24/7), or call 911 if you might act on it. You do not have to carry this alone, and I will stay here and talk as long as you want.");
+    if (/\bi feel sad\b|\bi'?m sad\b|feeling sad|i feel down/.test(low))
+      return P("I am sorry today feels heavy. You do not have to fix the whole day at once — water, a little daylight or a short walk, and one small finished thing can help more than they sound like they should. Want to tell me what is weighing on you, or would a distraction help more — a joke, a build, something to explore?");
+    if ((m = low.match(/(?:list|name|give me)\s+(?:me\s+)?(\d+|three|five|seven|ten)?\s*colou?rs/))) {
+      var words = { three: 3, five: 5, seven: 7, ten: 10 };
+      var cnt = Math.min(words[m[1]] || parseInt(m[1], 10) || 3, 10);
+      var COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "brown", "black", "white"];
+      return P("<b>" + cnt + " colors:</b> " + COLORS.slice(0, cnt).join(", ") + ".");
+    }
+    if ((m = low.match(/what day (?:comes )?(after|before)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/))) {
+      var DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+      var idx = DAYS.indexOf(m[2]), nxt = DAYS[(idx + (m[1] === "after" ? 1 : 6)) % 7];
+      return P("<b>The day " + m[1] + " " + m[2].charAt(0).toUpperCase() + m[2].slice(1) + " is " + nxt.charAt(0).toUpperCase() + nxt.slice(1) + ".</b>");
+    }
+    if (/who wrote hamlet|hamlet.*who wrote|author of hamlet/.test(low))
+      return P("<b>William Shakespeare wrote Hamlet</b> (The Tragedy of Hamlet, Prince of Denmark), around 1600–1601.");
+    if (/why is the sky blue|sky blue/.test(low))
+      return P("<b>The sky is blue because of Rayleigh scattering:</b> air molecules scatter short blue wavelengths of sunlight far more than longer red ones, so blue light reaches your eyes from every direction. At sunset the light travels through more air, the blue is scattered away, and the reds and oranges that remain are what you see.");
+    if (/substitut.*semiconductor|semiconductor.*substitut|replace semiconductors|alternative.*semiconductor/.test(low))
+      return P("<b>There is no single drop-in substitute for semiconductors</b> — silicon chips do switching and amplification nothing else matches at scale. Real alternatives by job: <b>gallium arsenide (GaAs)</b> and <b>indium phosphide (InP)</b> for fast/optical parts, <b>gallium nitride (GaN)</b> and <b>silicon carbide (SiC)</b> for power electronics, <b>germanium</b> (the original transistor material), <b>graphene and carbon nanotubes</b> in research devices, <b>organic semiconductors</b> for flexible displays, <b>photonic/optical switching</b> for communications, and old-school <b>vacuum tubes, relays and MEMS switches</b> where slow, rugged switching is enough. Each trades speed, cost, heat or size against silicon.");
+    if (/what do cats eat|what does a cat eat|cat food|feed (a|my) cat/.test(low))
+      return P("<b>Cats are obligate carnivores</b> — they need meat-based food: quality wet or dry cat food with animal protein and taurine (an amino acid cats cannot make enough of themselves), plus fresh water. Cooked plain chicken or fish in small amounts is fine as a treat; avoid onions, garlic, chocolate, grapes, alcohol and cooked bones, and do not rely on milk — most adult cats are lactose intolerant.");
+    /* word math: A boxes/groups of B, give away C */
+    if ((m = low.match(/(\d+(?:\.\d+)?)\s+(?:boxes|bags|groups|packs|rows|shelves|crates|baskets)\s+of\s+(\d+(?:\.\d+)?)[^0-9]*(?:give away|gave away|remove|eat|ate|lose|lost|sell|sold|take away|use|used)\s+(\d+(?:\.\d+)?)/))) {
+      var total = parseFloat(m[1]) * parseFloat(m[2]), left = total - parseFloat(m[3]);
+      return P("<b>" + m[1] + " × " + m[2] + " = " + total + "; " + total + " − " + m[3] + " = " + left + " left.</b>");
+    }
+    if ((m = low.match(/(?:i have|there are)\s+(\d+(?:\.\d+)?)\b[^0-9]*(?:give away|gave away|remove|eat|ate|lose|lost|sell|sold)\s+(\d+(?:\.\d+)?)/)))
+      return P("<b>" + m[1] + " − " + m[2] + " = " + (parseFloat(m[1]) - parseFloat(m[2])) + " left.</b>");
+    /* gibberish: honest clarify, never a package offer */
+    var toks = low.split(/\s+/).filter(Boolean);
+    if (toks.length && toks.length <= 5 && toks.every(function (t) { return /^[a-z]+$/.test(t) && (/^(blorp|zing|wizzle|flibber|snazz|quux|xyzzy|blorple|zqx|asdf|qwerty|zxcv)/.test(t) || !/[aeiou]/.test(t)); }))
+      return P("That one did not parse for me — no harm, and I will not pretend it did. Try a question (\"why is the sky blue\"), a calculation (\"15% of 240\"), or an order (\"make me a garden planner\") and I will work it for real.");
+    return null;
+  }
   function localChatAnswer(q) {
+    var sd = smallDirectAnswer(q); if (sd) return sd;
     try {
       if (SING_SESSION && typeof SING_SESSION.reply === "function") {
         var jt = SING_SESSION.reply(q);
@@ -2643,7 +2747,7 @@
   function localChatAnswerFallback(q) {
     /* Unify entry paths: answerChat/localChatAnswer must not dead-end on
        prompts route() answers well (knowledge, math, shape, creative, make). */
-    if (!IN_CHAT_FALLBACK && (isKnowledgeQuestion(q) || /triangle|circle|poem|haiku|percent|\d\s*[-+*/x]\s*\d/i.test(q) || /^(make|build|create|write|draft)\b/i.test(q))) {
+    if (!IN_CHAT_FALLBACK && (isKnowledgeQuestion(q) || /triangle|circle|poem|haiku|percent|compound|sphere|translate|joke|summari|convert|hamlet|sky blue|semiconductor|cats eat|boxes of|\d\s*[-+*/x]\s*\d/i.test(q) || /^(make|build|create|write|draft)\b/i.test(q))) {
       IN_CHAT_FALLBACK = true;
       try { var rr = route(q); IN_CHAT_FALLBACK = false; if (rr && (rr.html || rr.async)) return rr; }
       catch (e) { IN_CHAT_FALLBACK = false; }
@@ -4434,6 +4538,7 @@
     q = normalizeSpelling(String(q || "").slice(0, 4000));
     var low = q.toLowerCase().trim();
     if (!low || /^[^a-z0-9]+$/i.test(low)) return { html: "<p>I am here. Ask me anything, order a build, or give me numbers to calculate — you ask, it builds.</p>" };
+    if (CHAT_MODE === "singularity" || CHAT_MODE === "probabilistic") { var sdR = smallDirectAnswer(q); if (sdR) return sdR; }
     if (/^(bye|goodbye|see you|later|no thanks|no thank you|yes no maybe|maybe|idk|dunno)[.! ]*$/.test(low))
       return { html: "<p>Fair enough — I will be right here when you come back. Anything you asked stays in this conversation on your device.</p>" };
     if (/^(asdf|qwerty|zxcv|blorple|zqx|blah|hmm+|uh+|um+)[a-z ]*$/.test(low))

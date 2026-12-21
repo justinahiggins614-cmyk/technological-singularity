@@ -52,7 +52,6 @@ is for the SQL mirror, not the chat.
 ## Source foundation
 
 Signature Math: https://justinahiggins614-cmyk.github.io/signature-math/
-Database pair: https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity/
-and https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/
+Database pair: jahn-technological-singularity and jahn-technological-singularity-signature — db pages shard-pending (not serving yet); serving index: https://justinahiggins614-cmyk.github.io/jah-databases/
 
 - Universal Singularity Generator (endless generators in one, need reversed to solved buildable output, same public + Signature database pair): https://justinahiggins614-cmyk.github.io/technological-singularity/universal-singularity-generator.html
