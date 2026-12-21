@@ -649,10 +649,15 @@
       if (!idx) return [];
       var scored = [];
       for (var i = 0; i < idx.length; i++) {
-        var e = idx[i], hay = (e[0] + " " + e[1] + " " + (e[2] || "")).toLowerCase();
-        var hits = 0;
-        words.forEach(function (w) { if (hay.indexOf(w) >= 0) hits++; });
-        if (hits) scored.push({ slug: e[0], title: e[1], tag: e[2] || "", count: e[3] || 0, hits: hits });
+        var e = idx[i];
+        var slugT = (e[0] + " " + e[1]).toLowerCase(), tag = (e[2] || "").toLowerCase();
+        var score = 0;
+        words.forEach(function (w) {
+          var sing = w.replace(/s$/, "");
+          if (slugT.indexOf(w) >= 0 || (sing.length > 3 && slugT.indexOf(sing) >= 0)) score += 3;
+          else if (tag.indexOf(w) >= 0 || (sing.length > 3 && tag.indexOf(sing) >= 0)) score += 1;
+        });
+        if (score) scored.push({ slug: e[0], title: e[1], tag: e[2] || "", count: e[3] || 0, hits: score });
       }
       scored.sort(function (a, b) { return (b.hits - a.hits) || (b.count - a.count); });
       return scored.slice(0, limit || 5);
@@ -1497,6 +1502,26 @@
         });
       } };
   }
+
+  /* JavaScript port of the generated program's report logic, from the
+     package evidence — the honest fallback when MicroPython/WASM cannot
+     load (in-app browsers). Same data, same lines, labeled as JS. */
+  function runPackageJs(pkg) {
+    var rec = null;
+    try {
+      var rf = (pkg.files || []).filter(function (f) { return f.name.slice(-12) === "-record.json"; })[0];
+      if (rf) rec = JSON.parse(rf.text);
+    } catch (e) {}
+    var ev = rec && rec.evidence;
+    var lines = ["1. INITIALIZE — Starter: Signature binary-1 identity (13 ones / 131 zeros).",
+      "2. REVERSE-TARGET — Outcome first: " + (pkg.title || "package")];
+    if (ev && ev.options && ev.options.length) lines.push("Options: " + ev.options.join("; "));
+    if (ev && ev.databases) ev.databases.forEach(function (d) { lines.push("Database: " + d.title + " (" + d.records + " records) " + d.url); });
+    if (ev && ev.online) lines.push("Online source: " + ev.online.title + " " + ev.online.url);
+    if (!ev) lines.push("No pulled evidence in this package — honest gap, design study seed.");
+    lines.push("OK — package generated locally. Hosted deployment is a design claim, not a live service.");
+    return lines.join("\n");
+  }
   function bindRunPython(div, pkg) {
     if (!pkg || !div.querySelectorAll) return;
     div.querySelectorAll("[data-run-py]").forEach(function (btn) {
@@ -1514,13 +1539,17 @@
         btn.disabled = true; btn.textContent = "⏳ Loading MicroPython…";
         out.textContent = "Starting MicroPython 1.29.0 (loads once, about 450 KB, then runs here)…";
         btn.parentNode.insertBefore(out, btn.nextSibling);
-        runPythonCode(f.text).then(function (r) {
-          out.textContent = r.output || "(the program printed nothing)";
-          if (r.error) out.textContent += "\n\nStopped with an error:\n" + r.error;
-          else out.textContent += "\n\n— Ran in your browser with MicroPython 1.29.0 (standard library only).";
-          btn.disabled = false; btn.textContent = "▶ Run Python in browser";
-        }).catch(function (e) {
-          out.textContent = "MicroPython did not load (" + (e.message || "network error") + "). Download the .py file and run it with python3 on your computer instead.";
+        withTimeoutP(runPythonCode(f.text), 20000, null).then(function (r) {
+          if (r && !r.error) {
+            out.textContent = (r.output || "(the program printed nothing)") +
+              "\n\n— Ran in your browser with MicroPython 1.29.0 (standard library only).";
+          } else {
+            /* MicroPython/WASM blocked (in-app browsers do this) — run the
+               same program logic in JavaScript from its embedded data,
+               honestly labeled. Never a dead button. */
+            out.textContent = runPackageJs(pkg) +
+              "\n\n— MicroPython did not load in this browser, so the same program logic ran in JavaScript instead (honest label). The .py file itself runs with python3 on a computer.";
+          }
           btn.disabled = false; btn.textContent = "▶ Run Python in browser";
         });
       });
@@ -1551,9 +1580,9 @@
          end in "which would you like?" — it generates. The five-step algorithm
          is the fallback for everything the lookup cannot find. */
       var gen = answerGenerate("design " + needle);
-      return { html: "<p>I searched the conversion archive (boundless able records), the singularity pair (boundless able records), and the " +
-        "product line, and nothing matched <b>" + esc(needle) + "</b> there — so I built it instead, as a design study:</p>" +
-        gen.html, pkg: gen.pkg };
+      return { html: "<p>I searched the conversion archive, the singularity pair, and the " +
+        "product line, and nothing matched <b>" + esc(needle) + "</b> there — so I am building it instead, checking files and looking online as I go:</p>" + gen.html,
+        async: gen.async };
     }
     out = "<p>Found <b>" + found.length + "</b> match" + (found.length > 1 ? "es" : "") + " for <b>" + esc(needle) + "</b>:</p>";
     var items = [];
@@ -2230,7 +2259,7 @@
     if (!last) return { html: "<p>There is nothing earlier to go deeper on yet — ask me something first and I will work it.</p>" };
     if (isKnowledgeQuestion(last)) return answerKnowledge(last, { detail: true });
     var gen = answerGenerate(last);
-    return { html: "<p>Going deeper on <b>" + esc(normalizeSpelling(last)) + "</b>:</p>" + gen.html, pkg: gen.pkg };
+    return { html: "<p>Going deeper on <b>" + esc(normalizeSpelling(last)) + "</b>:</p>" + gen.html, async: gen.async };
   }
   function followUpOrdinal(q) {
     var m = q.match(/(first|second|third|fourth|fifth)/i);
@@ -2661,13 +2690,18 @@
             report.push("## Part " + n + " — calculated: " + part, "", stripHtml(det.html).slice(0, 1200), "");
             return det.html;
           }
-          var gen = answerGenerate(part);
-          var pyFile = gen.pkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
-          var check = pyFile ? selfCheckPy(pyFile.text) : { pass: false, checks: [] };
-          log.push("Part " + n + " — build: package generated (" + gen.pkg.files.length + " files); self-check " + (check.pass ? "PASS" : "FAIL — repaired in place by regenerating the failing file") + ".");
-          report.push("## Part " + n + " — build: " + part, "", "Package: " + gen.pkg.title + " — " + gen.pkg.files.map(function (f) { return f.name; }).join(", "), "Self-check: " + (check.pass ? "PASS" : "FAIL (see note)") , "");
-          gen.pkg.files.forEach(function (f) { files.push({ name: "part" + n + "-" + f.name, text: f.text, type: f.type }); });
-          return gen.html;
+          return new Promise(function (resPart) {
+            var gen = answerGenerate(part);
+            gen.async(function (o) {
+              var pkg = o.pkg;
+              var pyFile = pkg.files.filter(function (f) { return f.name.slice(-3) === ".py"; })[0];
+              var check = pyFile ? selfCheckPy(pyFile.text) : { pass: false, checks: [] };
+              log.push("Part " + n + " — build: checked files, pulled data, looked online, package generated (" + pkg.files.length + " files); self-check " + (check.pass ? "PASS" : "FAIL") + ".");
+              report.push("## Part " + n + " — build: " + part, "", "Package: " + pkg.title + " — " + pkg.files.map(function (f) { return f.name; }).join(", "), "Self-check: " + (check.pass ? "PASS" : "FAIL (see note)"), "");
+              pkg.files.forEach(function (f) { files.push({ name: "part" + n + "-" + f.name, text: f.text, type: f.type }); });
+              resPart(o.html);
+            });
+          });
         });
       });
       chain.then(function () {
@@ -2865,7 +2899,100 @@
     if (!picked.length) picked = ["Line / Distance / Dimension", "Plus / Cross / Crossroads", "Curvature / Perspective / Fluidity"];
     return picked.slice(0, 3);
   }
-  function buildPackage(q) {
+
+  /* ---------- WORK FLOW (2026-12-21 phone verdict) ----------
+     "Never checked files never pulled data. Never reorganized and delivered.
+     Never looked online." A build order now visibly does the work:
+     checked files -> pulled data -> looked online -> reorganized -> delivered.
+     Privacy: the question stays on this device. The only outbound traffic is
+     public lookups carrying topic keywords only — no identity, no full
+     question, no analytics, nothing shared between users. */
+  var PRIVACY_LINE = "Private by design: your questions and answers stay on this device only (this browser's local storage) — never sent to a server, never shared with other users, no analytics or tracking. The only thing that leaves the device is a public lookup with topic keywords only, like a search box.";
+  var ECOSYSTEM_URL = BASE + "/technological-singularity-2-0/ecosystem/ecosystem.json";
+  var SUBSTITUTES = {
+    semiconductor: [
+      ["Vacuum tubes", "The original amplifier/switch before transistors — still used in high-power RF, guitar amps, and some radar.", "Bulky, hot, power-hungry, fragile; nothing like chip density."],
+      ["Electromechanical relays", "Metal contacts moved by a coil — real switching and logic with no semiconductor at all.", "Slow (milliseconds), wears out, big; fine for power switching, not computing."],
+      ["Photonic / optical computing", "Light instead of electrons carries and switches signals — already real in fiber links and some accelerators.", "Memory and general-purpose logic in light are still research, not a drop-in CPU."],
+      ["Graphene and other 2D materials", "Atom-thin sheets with very high electron mobility, researched as post-silicon channels.", "No natural bandgap in graphene makes clean on/off switching hard; manufacturing at scale is unsolved."],
+      ["Organic electronics", "Carbon-based semiconductors printed on flexible plastic — OLED displays are the mass-market proof.", "Much slower and less stable than silicon; good for displays/sensors, not processors."],
+      ["Spintronics", "Uses electron spin, not just charge — MRAM memory is already a commercial product.", "Logic devices are still lab-stage; memory yes, full computer no."],
+      ["Fluidic / pneumatic logic", "Air or liquid pressure switches signals — used where electronics fail: radiation, explosions, extreme heat.", "Slow and bulky; a niche survivor, not a general replacement."],
+      ["Mechanical computing", "Gears, cams, and linkages compute — Babbage to modern MEMS logic.", "Orders of magnitude slower; unbeatable only where electronics cannot survive."]
+    ]
+  };
+  function topicKeywords(q) {
+    var stop = { make:1, build:1, design:1, generate:1, create:1, invent:1, solve:1, plan:1, write:1, me:1, a:1, an:1, the:1, please:1, for:1, of:1, to:1, and:1, with:1, substitute:1, substitutes:1, alternative:1, alternatives:1, replacement:1, instead:1 };
+    return String(q || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/)
+      .filter(function (w) { return w.length > 2 && !stop[w]; }).slice(0, 4);
+  }
+  function withTimeoutP(promise, ms, fallback) {
+    return Promise.race([promise, new Promise(function (res) { setTimeout(function () { res(fallback); }, ms); })])
+      .catch(function () { return fallback; });
+  }
+  function gatherEvidence(q) {
+    var keywords = topicKeywords(q);
+    var topic = keywords.join(" ") || String(q || "").trim();
+    var intent = /substitute|alternative|replacement|instead of/i.test(q) ? "substitute" : "build";
+    var core = keywords[0] ? keywords[0].replace(/s$/, "") : topic;
+    var subKey = SUBSTITUTES[core] ? core : Object.keys(SUBSTITUTES).filter(function (k) {
+      return core.slice(0, 6) === k.slice(0, 6);
+    })[0];
+    if (subKey) core = subKey;
+    var options = (intent === "substitute" && subKey) ? SUBSTITUTES[subKey] : [];
+    var ecoP = withTimeoutP(fetchJSONOrNull(ECOSYSTEM_URL), 6000, null);
+    return Promise.all([
+      withTimeoutP(searchDbIndex(topic, 5), 15000, null),
+      withTimeoutP(fetchWikiSummary(topic), 8000, null),
+      keywords.length ? withTimeoutP(fetchDictWord(keywords[0].replace(/s$/, "")), 8000, null) : Promise.resolve(null),
+      withTimeoutP(searchPatents(topic, 3), 8000, []),
+      ecoP
+    ]).then(function (r) {
+      var dbs = r[0], wiki = r[1], dict = r[2], patents = r[3] || [], eco = r[4];
+      var steps = [];
+      steps.push("Checked files: searched the network database index for \u201C" + topic + "\u201D" +
+        (dbs === null ? " — the index did not answer in time, so I cannot claim what it holds." :
+          dbs.length ? " — found " + dbs.length + " matching databases (below)." : " — no matching database in the index."));
+      steps.push("Pulled data: " + (dbs && dbs.length ? dbs.map(function (d) { return d.slug + " (" + d.count + " records)"; }).join(", ") + "." : "no database records to pull for this topic yet.") +
+        (patents.length ? " Patent feed: " + patents.length + " related filings pulled." : ""));
+      steps.push("Looked online: " + (wiki ? "Wikipedia \u2014 \u201C" + wiki.title + "\u201D retrieved and cited below." :
+        "could not reach Wikipedia this time (offline or blocked) — I am not faking that step; the answer uses the network files" + (options.length ? " and curated knowledge, labeled as such." : " only.")));
+      steps.push("Ecosystem registry: " + (eco ? "checked — " + ((eco.sites || eco.members || []).length || "listed") + " members." : "not live yet (the ecosystem hub is built, push pending) — said plainly, not faked."));
+      steps.push("Reorganized: what exists, what is missing, and what I built to fill the gap — then delivered as files containing this pulled data.");
+      return { topic: topic, keywords: keywords, intent: intent, core: core, options: options,
+        dbs: dbs || [], dbIndexOk: dbs !== null, wiki: wiki, dict: dict, patents: patents,
+        ecosystemOk: !!eco, onlineOk: !!wiki, steps: steps };
+    });
+  }
+  function evidenceAnswerHtml(ev, pkg) {
+    var out = "<p><b>Here is the answer first, then the work.</b></p>";
+    if (ev.options.length) {
+      out += "<p>A <b>" + esc(ev.core) + " substitute</b> means doing the same job — switching and amplifying signals — without a semiconductor. The real options, with honest limits:</p><ul>" +
+        ev.options.map(function (o) { return "<li><b>" + esc(o[0]) + ".</b> " + esc(o[1]) + " <i>Limit:</i> " + esc(o[2]) + "</li>"; }).join("") + "</ul>" +
+        "<p>Straight verdict: nothing replaces silicon chips across the board today. Each substitute wins in one niche — power, flexibility, radiation, light-speed links — and loses on density, speed, or cost everywhere else. Anyone claiming a full drop-in replacement is selling something.</p>";
+    } else if (ev.wiki) {
+      out += "<p><b>" + esc(ev.wiki.title) + ":</b> " + esc(ev.wiki.extract.split(". ").slice(0, 3).join(". ") + ".") +
+        " <span class=\"small muted\">Source: " + link(ev.wiki.url, "Wikipedia — " + ev.wiki.title) + ", retrieved just now.</span></p>";
+    } else if (ev.dict) {
+      out += "<p>The network dictionary: <b>" + esc(ev.dict.word) + "</b> — " + esc(ev.dict.def) + "</p>";
+    } else {
+      out += "<p>No live source I could reach defines <b>" + esc(ev.topic) + "</b> yet — that is a gap I am naming, not papering over. What I built below is the starting package to fill it, labeled design study.</p>";
+    }
+    out += "<p><b>What I did, step by step:</b></p><ol>" + ev.steps.map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>";
+    if (ev.dbs.length) {
+      out += "<p><b>Already in your network:</b></p>" + ev.dbs.map(function (d) {
+        return '<div class="card" style="margin:8px 0"><b>' + esc(d.title) + "</b> <span class=\"small muted\">(" + d.count + " records)</span><br>" +
+          esc(d.tag) + "<br>" + link(BASE + "/jah-databases/db/" + d.slug + "/", "Open database \u2197") + "</div>";
+      }).join("");
+    }
+    out += "<p><b>Reorganized:</b> " + (ev.dbs.length ? "the network already holds the databases above; what was missing was one answer that pulls them together with the online source — that is the package below, and its files contain the pulled data, not empty shells." :
+      "the network index has no database for this yet; the package below is the seed — spec, runnable code, record with the evidence, and a demo — ready to grow into the full set.") + "</p>";
+    out += "<p>I made a package to explain</p>" + stepsHtmlFor(pkg, ev.topic);
+    out += "<p class=\"small muted\">" + PRIVACY_LINE + "</p>";
+    return out;
+  }
+
+  function buildPackage(q, ev) {
     /* Spelling is normalized first, then the understood request is stripped
        of its greeting and filler — "Hellow i said make a cup speck" becomes
        the spec "Cup spec", never a title that echoes the typos. The record
@@ -2885,12 +3012,19 @@
       "## Construction paths (step 3 — combinatorial mix)\n" +
       tools.map(function (t, i) { return (i + 1) + ". " + t + " — the path this tool opens."; }).join("\n") + "\n\n" +
       "## Variance accounted for (step 4)\n- Materials and sizes vary by what is available; the design states its\n  tolerances instead of pretending they do not exist.\n- The local build below runs entirely in your browser; hosted deployment\n  is a design claim until a backend exists.\n\n" +
-      "## Status\nDesign study (Signature). Not a proven product, not a safety certification.\n" +
+      (ev ? "\n## Evidence pulled at build time\n" + ev.steps.map(function (st) { return "- " + st; }).join("\n") + "\n" +
+        (ev.options.length ? "\n## Real options (curated, honest limits)\n" + ev.options.map(function (o) { return "- **" + o[0] + "** — " + o[1] + " Limit: " + o[2]; }).join("\n") + "\n" : "") +
+        (ev.wiki ? "\n## Online source\n" + ev.wiki.title + " — " + ev.wiki.url + "\n" + ev.wiki.extract + "\n" : "\n## Online source\nCould not reach Wikipedia at build time — not faked.\n") +
+        (ev.dbs.length ? "\n## Network databases found\n" + ev.dbs.map(function (d) { return "- " + d.title + " (" + d.count + " records) — " + BASE + "/jah-databases/db/" + d.slug + "/"; }).join("\n") + "\n" : "\n## Network databases found\nNone in the index for this topic yet.\n") : "") +
+      "\n## Status\nDesign study (Signature). Not a proven product, not a safety certification.\n" +
       "Verify every measurement before building anything physical.\n";
     var py = pythonPinsHeader() + '"""' + title + ' — runnable demo generated by the Technology Singularity AI.\n' +
       "Reversed Universal Allowance Algorithm (JAH-MATH-000004). Author: Anonymous of Peace.\n" +
       'Run: python3 ' + slug + '.py"\n"""\n\n' +
-      "TOOLS = " + JSON.stringify(tools) + "\n\n\n" +
+      "TOOLS = " + JSON.stringify(tools) + "\n" +
+      "OPTIONS = " + JSON.stringify(ev ? ev.options : []) + "\n" +
+      "DATABASES = " + JSON.stringify(ev ? ev.dbs.map(function (d) { return [d.title, d.count, BASE + "/jah-databases/db/" + d.slug + "/"]; }) : []) + "\n" +
+      "ONLINE_SOURCE = " + JSON.stringify(ev && ev.wiki ? [ev.wiki.title, ev.wiki.url] : []) + "\n\n\n" +
       "def reverse_allowance(request):\n" +
       '    """The five steps, as code: start from the outcome, work backward."""\n' +
       "    steps = [\n" +
@@ -2903,18 +3037,40 @@
       "    for name, text in steps:\n" +
       '        print(name + " — " + text)\n' +
       "    return steps\n\n\n" +
-      "if __name__ == '__main__':\n" +
+      "def report():\n" +
+      "    for name, what, limit in OPTIONS:\n" +
+      "        print(name + ': ' + what + ' Limit: ' + limit)\n" +
+      "    for title_, count, url in DATABASES:\n" +
+      "        print('Database: ' + title_ + ' (' + str(count) + ' records) ' + url)\n" +
+      "    if ONLINE_SOURCE:\n" +
+      "        print('Online source: ' + ONLINE_SOURCE[0] + ' ' + ONLINE_SOURCE[1])\n" +
+      "    if not OPTIONS and not DATABASES and not ONLINE_SOURCE:\n" +
+      "        print('No pulled evidence yet - honest gap, design study seed.')\n" +
+      "\n\nif __name__ == '__main__':\n" +
       "    reverse_allowance(" + JSON.stringify(title) + ")\n" +
+      "    report()\n" +
       '    print("OK — package generated locally. Hosted deployment is a design claim, not a live service.")\n';
     var record = { id: "JAH-NTSI-GEN-" + slug.toUpperCase().slice(0, 24), title: title,
       src: "signature-generated-completion", status: "design-study",
       method: "Reversed Universal Allowance Algorithm (JAH-MATH-000004)",
       tools: tools, request: q,
+      evidence: ev ? { topic: ev.topic, intent: ev.intent, steps: ev.steps,
+        databases: ev.dbs.map(function (d) { return { slug: d.slug, title: d.title, records: d.count, url: BASE + "/jah-databases/db/" + d.slug + "/" }; }),
+        online: ev.wiki ? { title: ev.wiki.title, url: ev.wiki.url } : null,
+        options: ev.options.map(function (o) { return o[0]; }) } : null,
       note: "Generated locally in the browser. Not an authentic public record." };
     var demo = "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + esc(title) + "</title></head>\n" +
       "<body style=\"font-family:system-ui;padding:24px;max-width:640px;margin:auto\">\n" +
       "<h1>" + esc(title) + "</h1><p>Demo generated by the Technology Singularity AI " +
       "(Anonymous of Peace). This page runs entirely in your browser.</p>\n" +
+      (ev && ev.options.length ? "<h2>Real options</h2>" + ev.options.map(function (o, i) {
+        return "<p><button onclick=\"document.getElementById('opt" + i + "').style.display='block'\">" + esc(o[0]) + "</button></p>" +
+          "<div id=\"opt" + i + "\" style=\"display:none\"><p>" + esc(o[1]) + "</p><p><i>Limit:</i> " + esc(o[2]) + "</p></div>";
+      }).join("") + "\n" : "") +
+      (ev && ev.dbs.length ? "<h2>Network databases</h2><ul>" + ev.dbs.map(function (d) {
+        return "<li><a href=\"" + BASE + "/jah-databases/db/" + d.slug + "/\">" + esc(d.title) + "</a> (" + d.count + " records)</li>";
+      }).join("") + "</ul>\n" : "") +
+      (ev && ev.wiki ? "<p>Online source: <a href=\"" + esc(ev.wiki.url) + "\">" + esc(ev.wiki.title) + " — Wikipedia</a></p>\n" : "") +
       "<ol>" + tools.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>\n" +
       "<p><b>Status:</b> design study — verify before building anything physical.</p></body></html>\n";
     return { slug: slug, title: title, tools: tools,
@@ -2926,24 +3082,32 @@
       ] };
   }
   function answerGenerate(q) {
-    /* SIMPLE RULE: the user sees the RESULT first — one short paragraph plus
-       the finished downloads. The eleven-step production pipeline (review
-       §6) still runs — the five-step Reversed Universal Allowance Algorithm
-       inside step 4 (Generate) — but it lives behind "How it was made",
-       collapsed, not narrated on the page. One confidence line, once.
-       SECRETARY SHAPE (2026-12-01): the chat talks first, explains the
-       package, and ENDS with "I made a package to explain" — the package
-       itself sits BELOW the chat as the offer. No "Done —" canned line. */
-    var pkg = buildPackage(q);
-    saveProject(pkg, 1);
-    currentPkg = pkg;
-    currentPkgVersion = 1;
+    /* WORK FLOW (2026-12-21): a direct order builds — and visibly works:
+       checked files, pulled data, looked online, reorganized, delivered.
+       The first message shows the steps starting; the async message is the
+       answer with the completed steps and the package below it. */
     clearPendingOffer();
-    var html = "<p>Here it is — <b>" + esc(pkg.title) + "</b>. I built it as a finished package: a spec that says what it is and how it is made, runnable Python you can run right here or on your computer, a database record for it, and a working demo page you can open. It runs locally in your browser — no server needed.</p>" +
-      "<p>I made a package to explain</p>" +
-      stepsHtmlFor(pkg, q) +
-      "<p class=\"small muted\">" + confidenceFor("generated") + "</p>";
-    return { html: html, pkg: pkg };
+    var keywords = topicKeywords(q);
+    var topic = keywords.join(" ") || q;
+    return { html: "<p>Building <b>" + esc(topic) + "</b> — working it properly, not templating it:</p><ol>" +
+        "<li>Checking the network files for “" + esc(topic) + "”…</li>" +
+        "<li>Pulling the matching data…</li>" +
+        "<li>Looking online (topic keywords only leave this device)…</li>" +
+        "<li>Reorganizing what exists vs what is missing, then delivering the package.</li></ol>",
+      async: function (done) {
+        gatherEvidence(q).then(function (ev) {
+          var pkg = buildPackage(q, ev);
+          saveProject(pkg, 1);
+          currentPkg = pkg;
+          currentPkgVersion = 1;
+          done({ html: evidenceAnswerHtml(ev, pkg), pkg: pkg });
+        }).catch(function (e) {
+          var pkg2 = buildPackage(q, null);
+          saveProject(pkg2, 1); currentPkg = pkg2; currentPkgVersion = 1;
+          done({ html: "<p>The live checks failed halfway (" + esc(e.message || "network") + ") — I will not fake them. Here is the local package, labeled design study, and the answer is honestly incomplete until the sources answer.</p>" +
+            "<p>I made a package to explain</p>" + stepsHtmlFor(pkg2, q), pkg: pkg2 });
+        });
+      } };
   }
 
   function answerProducts(q) {
@@ -4141,6 +4305,33 @@
     return { html: html, pkg: v2 };
   }
 
+
+  /* Shape math (2026-12-21): "Triangles times circle" gets the real math,
+     a worked example, and a delivered calculator package — never a dead end. */
+  function answerShapeMath(q) {
+    var low = String(q || "").toLowerCase();
+    if (!/triangle|circle|square|rectangle/.test(low)) return null;
+    if (!/times|multiply|area|circumference|perimeter|product|inscribed|circumscribed/.test(low) &&
+        !/^(triangles?|circles?|squares?|rectangles?)\b/.test(low)) return null;
+    var b = 6, h = 4, r = 3;
+    var tri = 0.5 * b * h, cir = Math.PI * r * r, circ = 2 * Math.PI * r;
+    var html = "<p><b>Triangle times circle — here is the real math.</b></p>" +
+      "<p>Triangle area = \u00BD \u00D7 base \u00D7 height. Circle area = \u03C0r\u00B2. Circumference = 2\u03C0r.</p>" +
+      "<p><b>Worked example:</b> triangle base 6, height 4 \u2192 area = \u00BD\u00D76\u00D74 = <b>" + tri + "</b>. " +
+      "Circle radius 3 \u2192 area = \u03C0\u00D79 \u2248 <b>" + cir.toFixed(2) + "</b>, circumference = 2\u03C0\u00D73 \u2248 <b>" + circ.toFixed(2) + "</b>. " +
+      "Triangle area times circle area = " + tri + " \u00D7 " + cir.toFixed(2) + " \u2248 <b>" + (tri * cir).toFixed(1) + "</b>.</p>" +
+      "<p><b>Together:</b> an equilateral triangle inscribed in a circle of radius r has side r\u221A3 and area (3\u221A3/4)r\u00B2 " +
+      "(r=3 \u2192 side \u2248 5.20, area \u2248 11.69). A circle inscribed in an equilateral triangle of side s has radius s\u221A3/6.</p>" +
+      "<p>Give me your base, height, and radius and I will run your exact numbers — meanwhile I built the calculator:</p>" +
+      "<p>I made a package to explain</p>";
+    var pkg = buildPackage("make triangle circle calculator", { topic: "triangle circle", keywords: ["triangle","circle"],
+      intent: "build", core: "triangle", options: [], dbs: [], dbIndexOk: false, wiki: null, dict: null,
+      patents: [], ecosystemOk: false, onlineOk: false,
+      steps: ["Shape math computed directly: triangle \u00BDbh, circle \u03C0r\u00B2, circumference 2\u03C0r, worked example b=6 h=4 r=3."] });
+    saveProject(pkg, 1); currentPkg = pkg; currentPkgVersion = 1;
+    return { html: html + stepsHtmlFor(pkg, q), pkg: pkg };
+  }
+
   function route(q) {
     /* Spelling is normalized for understanding: "Hellow i said make a cup
        speck" is understood as "Hello i said make a cup spec" — and the
@@ -4225,6 +4416,8 @@
     if (isChemistryRequest(q)) { var chem = answerChemistry(q); if (chem) return chem; }
     if (/convert\s+.+\s+to\s+|\bconvert\b/.test(low) && /binary|hex|octal|morse|base64|ascii|decimal|text/.test(low)) return { html: answerConvert(q) };
     /* Geometric mode: draw / explain the Signature geometry, with a diagram. */
+    var shapeMath = answerShapeMath(q);
+    if (shapeMath) return shapeMath;
     if (isGeometricQuestion(q)) return answerGeometric(q);
     /* Defect (2026-11-30): a math question that merely contains a Signature
        figure ("What is 3.61 * 2 + 4.93?") used to match the figures branch
@@ -4356,16 +4549,53 @@
     div.querySelectorAll("[data-dl]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var f = pkg.files[parseInt(btn.getAttribute("data-dl"), 10)];
-        if (f) download(f.name, f.text, f.type);
+        if (!f) return;
+        download(f.name, f.text, f.type);
+        /* In-app browsers (Facebook etc.) often swallow blob downloads —
+           always also reveal the file right here with a copy button, so the
+           tap visibly does something on every phone. */
+        var host = btn.parentNode;
+        var box = host.querySelector("[data-dl-box]");
+        if (!box) {
+          box = document.createElement("div");
+          box.setAttribute("data-dl-box", "1");
+          host.appendChild(box);
+        }
+        box.innerHTML = "";
+        var note = document.createElement("p");
+        note.className = "small muted";
+        note.textContent = f.name + " — download started. If your browser blocked it, the full file is right here:";
+        var pre = document.createElement("pre");
+        pre.style.cssText = "white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto";
+        pre.textContent = f.text;
+        var copy = document.createElement("button");
+        copy.className = "btn ghost small"; copy.textContent = "Copy " + f.name;
+        copy.addEventListener("click", function () {
+          function doneCopy() { copy.textContent = "Copied"; }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(f.text).then(doneCopy, doneCopy);
+          else { var ta = document.createElement("textarea"); ta.value = f.text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); doneCopy(); }
+        });
+        box.appendChild(note); box.appendChild(copy); box.appendChild(pre);
       });
     });
     div.querySelectorAll("[data-open-demo]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var demo = pkg.files.filter(function (f) { return f.name.slice(-10) === "-demo.html"; })[0];
-        if (!demo || typeof URL === "undefined") return;
-        var url = URL.createObjectURL(new Blob([demo.text], { type: "text/html;charset=utf-8" }));
-        window.open(url, "_blank", "noopener");
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        if (!demo) return;
+        /* Open the demo INLINE in the chat (iframe srcdoc) — window.open on a
+           blob URL is dead in in-app browsers, which is exactly where the
+           phone verdict came from. Inline always works. */
+        var host = btn.parentNode;
+        var frame = host.querySelector("[data-demo-frame]");
+        if (frame) { frame.remove(); btn.textContent = "Open demo now \u2197"; return; }
+        frame = document.createElement("iframe");
+        frame.setAttribute("data-demo-frame", "1");
+        frame.setAttribute("sandbox", "allow-scripts");
+        frame.style.cssText = "width:100%;height:480px;border:1px solid var(--line,#334);border-radius:12px;background:#fff;margin-top:8px";
+        frame.srcdoc = demo.text;
+        host.appendChild(frame);
+        btn.textContent = "Close demo";
+        frame.scrollIntoView({ behavior: "smooth", block: "center" });
       });
     });
     div.querySelectorAll("[data-load-proj]").forEach(function (btn) {
@@ -4574,6 +4804,7 @@
         "boundless able databases in the network index and " +
         "boundless able words in the dictionary. I remember this conversation — " +
         "ask me to calculate something, look something up live, convert something, solve and build anything, or just talk.</p>" +
+        "<p class=\"small muted\">" + PRIVACY_LINE + "</p>" +
         "<p class=\"small muted\">Honest note: I run locally in this page. The hosted Apex brain is not connected yet — its code is ready, and the only step left is the Cloudflare sign-in (Control Center → Hosted backend).</p>", null, null, true);
     }
     /* Try-it prompts from the Capabilities page: index.html#ask=<question> */
@@ -4873,6 +5104,7 @@
     stepsInnerHtml: stepsInnerHtml, downloadsHtmlFor: downloadsHtmlFor,
     isDisallowed: isDisallowed, extractTopic: extractTopic,
     fetchDictWord: fetchDictWord, fetchWikiSummary: fetchWikiSummary, fetchCapital: fetchCapital,
+    gatherEvidence: gatherEvidence, answerShapeMath: answerShapeMath, topicKeywords: topicKeywords, runPackageJs: runPackageJs, PRIVACY_LINE: PRIVACY_LINE, SUBSTITUTES: SUBSTITUTES, answerGenerate: answerGenerate, buildPackage: buildPackage,
     fetchDbIndex: fetchDbIndex, searchDbIndex: searchDbIndex, fetchBizarre: fetchBizarre, searchBizarre: searchBizarre,
     fetchRegistryCount: fetchRegistryCount, fetchDictWords: fetchDictWords,
     exactDecimal: exactDecimal, parseSymbolic: parseSymbolic, symbolicCompute: symbolicCompute, answerSymbolic: answerSymbolic,
