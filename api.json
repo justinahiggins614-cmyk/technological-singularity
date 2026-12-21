@@ -61,7 +61,7 @@
 "url": "https://justinahiggins614-cmyk.github.io/jah-databases/db/jahn-technological-singularity-signature/"
 }
 ],
-"description": "A working personally-made Technology Singularity AI with access to the boundless product line. Calculates, looks up live, converts, and solves anything by the Reversed Universal Allowance Algorithm — entirely in the browser.",
+"description": "A working personally-made Technology Singularity AI with access to the boundless product line. Calculates, looks up live, converts, and works problems step by step with the Reversed Universal Allowance Algorithm, within its stated limits — entirely in the browser. Local brain today; cloud LLM queued (Cloudflare), key encrypted server-side.",
 "honest_label": "Local in-browser generation is real. Hosted execution and live deployment are design claims until the backend is connected — the Apex backend code is ready (backend/worker.js + js/apex-2.0.js), and the only step left is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center. The chat backend runs on the free tier ($0); the $5/month is for the SQL mirror, not the chat.",
 "live_data": {
 "conversion_archive": "https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json",
@@ -101,12 +101,18 @@
 },
 "site": "The Technological Singularity",
 "source_foundation": "https://justinahiggins614-cmyk.github.io/signature-math/",
-"updated": "2026-12-01",
+"updated": "2026-12-21",
 "url": "https://justinahiggins614-cmyk.github.io/technological-singularity/",
 "hero_image": "assets/hero-singularity.jpg",
 "reasoning_modes": [
 "deterministic",
 "probabilistic",
 "geometric"
-]
+],
+"subject_profile": {
+"subject": "general builder and ecosystem coordinator",
+"rule": "LLM-smart but subject focused; off-subject brief help + route to ecosystem specialist, never dead-end",
+"brain": "local today; cloud LLM queued Cloudflare"
+},
+"privacy": "questions on device only; public keyword lookups only; no analytics"
 }

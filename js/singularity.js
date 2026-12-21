@@ -4372,7 +4372,9 @@
     var nums = (low.match(/\d+(?:\.\d+)?/g) || []).map(Number);
     function labeled(label){ var mm=low.match(new RegExp(label+'\\s*(?:=|is)?\\s*(\\d+(?:\\.\\d+)?)')); return mm?Number(mm[1]):null; }
     var b = labeled('base'), h = labeled('height'), r = labeled('radius');
-    var used=[b,h,r].filter(function(v){return v!==null;});
+    var diameter = labeled('diameter');
+    if (diameter !== null && r === null) r = diameter / 2;
+    var used=[b,h,r,diameter].filter(function(v){return v!==null;});
     var rest=nums.filter(function(n){return used.indexOf(n)<0;});
     if(b===null&&/triangle/.test(low))b=rest.shift()||6;
     if(h===null&&/triangle/.test(low))h=rest.shift()||4;
@@ -4380,10 +4382,29 @@
     b=b||6;h=h||4;r=r||3;
     var tri = 0.5 * b * h, cir = Math.PI * r * r, circ = 2 * Math.PI * r;
     var onlyTri=/triangle/.test(low)&&!/circle/.test(low), onlyCir=/circle/.test(low)&&!/triangle/.test(low);
+    /* Only the shape actually asked: rectangle/square never fall into
+       the Triangle-times-circle answer. */
+    if ((/rectangle/.test(low) || /square/.test(low)) && !/triangle|circle/.test(low) && !/root/.test(low)) {
+      var isRect = /rectangle/.test(low), sides = nums.slice(0,2), htmlR;
+      if (isRect && sides.length >= 2) {
+        htmlR = /perimeter/.test(low) && !/area/.test(low)
+          ? "<p><b>Rectangle perimeter = 2 \u00D7 (length + width) = 2 \u00D7 ("+sides[0]+" + "+sides[1]+") = "+(2*(sides[0]+sides[1]))+".</b> Give me other sides and I rerun instantly.</p>"
+          : "<p><b>Rectangle "+sides[0]+" by "+sides[1]+": area = "+(sides[0]*sides[1])+"; perimeter = 2 \u00D7 ("+sides[0]+" + "+sides[1]+") = "+(2*(sides[0]+sides[1]))+".</b> Give me other sides and I rerun instantly.</p>";
+      } else if (!isRect && sides.length >= 1) {
+        htmlR = /perimeter/.test(low) && !/area/.test(low)
+          ? "<p><b>Square perimeter = 4 \u00D7 side = 4 \u00D7 "+sides[0]+" = "+(4*sides[0])+".</b> Give me another side and I rerun instantly.</p>"
+          : "<p><b>Square side "+sides[0]+": area = "+(sides[0]*sides[0])+"; perimeter = 4 \u00D7 "+sides[0]+" = "+(4*sides[0])+".</b> Give me another side and I rerun instantly.</p>";
+      } else {
+        htmlR = "<p><b>"+(isRect?"Rectangle perimeter = 2 \u00D7 (length + width); area = length \u00D7 width. Give me both sides, like perimeter of a rectangle 4 by 7.":"Square perimeter = 4 \u00D7 side; area = side\u00B2. Give me the side.")+"</b></p>";
+      }
+      var pkgR=buildPackage("make triangle circle calculator",{topic:"shape math",keywords:["shape","calculator"],intent:"build",core:"shape",options:[],dbs:[],dbIndexOk:false,wiki:null,dict:null,patents:[],ecosystemOk:false,onlineOk:false,steps:["Shape math with user numbers only: "+low.slice(0,80)+"."]});
+      saveProject(pkgR,1);currentPkg=pkgR;currentPkgVersion=1;
+      return {html:htmlR+stepsHtmlFor(pkgR,q),pkg:pkgR};
+    }
     if(onlyTri||onlyCir){
       var html1=onlyTri
         ? "<p><b>Triangle area = \u00BD \u00D7 base \u00D7 height = \u00BD\u00D7"+b+"\u00D7"+h+" = "+tri+".</b> Give me other numbers and I rerun instantly.</p>"
-        : "<p><b>Circle radius "+r+": area = \u03C0r\u00B2 \u2248 "+cir.toFixed(2)+"; circumference = 2\u03C0r \u2248 "+circ.toFixed(2)+".</b> Give me another radius and I rerun instantly.</p>";
+        : "<p><b>"+(diameter!==null ? "Circle diameter "+diameter+" \u2192 radius = diameter \u00F7 2 = "+r+": " : "Circle radius "+r+": ")+"area = \u03C0r\u00B2 \u2248 "+cir.toFixed(2)+"; circumference = 2\u03C0r"+(diameter!==null ? " = \u03C0 \u00D7 diameter" : "")+" \u2248 "+circ.toFixed(2)+".</b> Give me another radius or diameter and I rerun instantly.</p>";
       var pkg1=buildPackage("make triangle circle calculator",{topic:"triangle circle",keywords:["triangle","circle"],intent:"build",core:"triangle",options:[],dbs:[],dbIndexOk:false,wiki:null,dict:null,patents:[],ecosystemOk:false,onlineOk:false,steps:["Shape math with user numbers: base "+b+", height "+h+", radius "+r+"."]});
       saveProject(pkg1,1);currentPkg=pkg1;currentPkgVersion=1;
       return {html:html1+stepsHtmlFor(pkg1,q),pkg:pkg1};

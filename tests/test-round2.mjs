@@ -15,5 +15,8 @@ await new Promise(res=>{ const k=A.answerKnowledge("what is a databse",{}); k.as
 for (const [q,pat] of [['circle radius 5 area',/78\.54/],['square root of 144',/= 12/],['what is 15% of 240',/= 36/],['hypotenuse of 3 and 4',/= 5/],['average of 4 8 15 16',/10\.75/],['prime numbers under 20',/2, 3, 5, 7/],['bye',/right here/],['no thanks',/right here/],['asdf qwerty',/did not parse/],['',/I am here/]]) {
   const rr=A.route(q); check('stress '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer/.test(strip(rr.html)), strip(rr.html).slice(0,160));
 }
+for (const [q,pat] of [['circumference of a circle diameter 10',/diameter 10.*31\.42/],['perimeter of a rectangle 4 by 7',/Rectangle perimeter.*= 22/]]) {
+  const rr=A.route(q); check('cluster '+JSON.stringify(q), pat.test(strip(rr.html)) && !/Triangle times circle/.test(strip(rr.html)) && !/62\.83/.test(strip(rr.html)), strip(rr.html).slice(0,200));
+}
 check('stress input cap', String(A.route('x'.repeat(100000)).html).length < 6000, '');
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

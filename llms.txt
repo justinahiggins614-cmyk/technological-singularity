@@ -7,8 +7,8 @@
 
 The Technological Singularity is a chat-first AI website. The AI runs entirely in your browser:
 it calculates for real, looks things up live across the network's databases, converts between
-data systems, and solves anything by working the five-step Reversed Universal Allowance
-Algorithm out loud — then hands you a finished package (spec, runnable code, database record,
+data systems, and works problems step by step with the five-step Reversed Universal Allowance
+Algorithm out loud, within its stated limits — then hands you a finished package (spec, runnable code, database record,
 demo page) as real downloadable files.
 
 ## Where to start
