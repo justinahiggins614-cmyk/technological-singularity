@@ -4447,6 +4447,51 @@
     if (/prime/.test(low)&&numsF.length>=1){var limF=Math.min(Math.floor(numsF[numsF.length-1]),1000),prF=[];for(var nF=2;nF<limF;nF++){var pF=true;for(var dF=2;dF*dF<=nF;dF++)if(nF%dF===0){pF=false;break;}if(pF)prF.push(nF);}return { html: "<p><b>Primes under "+limF+":</b> "+prF.join(", ")+" ("+prF.length+").</p>" };}
     var piM=low.match(/\bpi\s*(?:times|x|\*)\s*(\d+(?:\.\d+)?)/);
     if (piM) return { html: "<p><b>\u03C0 \u00D7 "+piM[1]+" \u2248 "+(Math.PI*parseFloat(piM[1])).toFixed(4)+"</b></p>" };
+    /* Builder #2 hourly 2026-12-21 15:12: exact big integers (float64
+       silently rounds 999999999*999999999), compound interest and sphere
+       volume with the user's numbers, landlord -> ELF route. */
+    var bigExpr = low.replace(/^(what is|calculate|compute|how much is)\s+/, "").replace(/\?+$/, "").replace(/,/g, "").trim();
+    var bigM = bigExpr.replace(/\s+/g, "").match(/^(-?\d+)([+\-*\/])(-?\d+)$/);
+    if (bigM && typeof BigInt !== "undefined" && (bigM[1].replace("-", "").length + bigM[3].replace("-", "").length > 15)) {
+      try {
+        var ba = BigInt(bigM[1]), bb = BigInt(bigM[3]), bv = null;
+        if (bigM[2] === "+") bv = ba + bb;
+        else if (bigM[2] === "-") bv = ba - bb;
+        else if (bigM[2] === "*") bv = ba * bb;
+        else if (bb !== 0n && ba % bb === 0n) bv = ba / bb;
+        if (bv !== null) return { html: "<p><b>" + esc(bigExpr.replace(/\s+/g, "")) + " = " + bv.toString() + "</b> (exact integer arithmetic, no rounding).</p>" };
+      } catch (e) { /* fall through to float path */ }
+    }
+    if (/compound/.test(low) && /interest/.test(low)) {
+      var rateM = low.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)/);
+      var yearsM = low.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b/);
+      var freq = /monthly/.test(low) ? 12 : /quarterly/.test(low) ? 4 : /daily/.test(low) ? 365 : /semi-?annually|twice a year/.test(low) ? 2 : 1;
+      var freqWord = freq === 12 ? "monthly" : freq === 4 ? "quarterly" : freq === 365 ? "daily" : freq === 2 ? "semi-annually" : "annually";
+      var restNums = numsF.filter(function (n) { return (!rateM || n !== parseFloat(rateM[1])) && (!yearsM || n !== parseFloat(yearsM[1])); });
+      if (rateM && yearsM && restNums.length) {
+        var P = restNums[0], rate = parseFloat(rateM[1]) / 100, yrs = parseFloat(yearsM[1]);
+        var Amt = P * Math.pow(1 + rate / freq, freq * yrs);
+        return { html: "<p><b>Compound interest: A = P(1 + r/n)^(nt)</b> with P = " + P + ", r = " + rateM[1] + "% a year, n = " + freq + " (" + freqWord + "), t = " + yrs + " years.</p><p><b>A = " + P + "(1 + " + rate + "/" + freq + ")^(" + freq + "\u00D7" + yrs + ") = " + Amt.toFixed(2) + "</b> \u2014 interest earned " + (Amt - P).toFixed(2) + " on top of your " + P + ".</p>" };
+      }
+      return { html: "<p><b>Compound interest formula: A = P(1 + r/n)^(nt)</b> \u2014 P starting amount, r yearly rate as a decimal, n compounds per year, t years. Give me your numbers like \"compound interest on 1000 at 5% for 3 years\" and I will run them exactly.</p>" };
+    }
+    if (/volume/.test(low) && /sphere/.test(low)) {
+      var radM = low.match(/radius\s*(?:=|is)?\s*(\d+(?:\.\d+)?)/);
+      var diaM = low.match(/diameter\s*(?:=|is)?\s*(\d+(?:\.\d+)?)/);
+      var radius = radM ? parseFloat(radM[1]) : diaM ? parseFloat(diaM[1]) / 2 : numsF[0];
+      if (radius !== undefined && !isNaN(radius)) {
+        var vol = 4 / 3 * Math.PI * Math.pow(radius, 3);
+        return { html: "<p><b>Volume of a sphere" + (diaM && !radM ? ", diameter " + diaM[1] + " \u2192 radius " + radius : ", radius " + radius) + ": V = (4/3)\u03C0r\u00B3 = (4/3)\u03C0\u00D7" + Math.pow(radius, 3) + " \u2248 " + vol.toFixed(4) + " cubic units.</b></p>" };
+      }
+      return { html: "<p><b>Volume of a sphere: V = (4/3)\u03C0r\u00B3.</b> Give me the radius, like \"volume of a sphere radius 3\", and I will run your number.</p>" };
+    }
+    if (/\blandlord\b/.test(low) && !/^(what is|define|meaning of) (a |the )?landlord\b/.test(low)) {
+      var depositHelp = /deposit/.test(low)
+        ? "On a deposit specifically: put your request in writing (email or letter you can prove you sent), keep photos, the lease, and any move-out records, and note the date you moved out \u2014 deposit-return deadlines and deductions rules vary by state, so the exact deadline needs your state checked, not guessed."
+        : "Keep everything in writing where you can \u2014 lease, notices, photos, dates \u2014 and write down what happened while it is fresh. Deadlines and tenant rights vary by state and city, so the exact rule needs your place checked, not guessed.";
+      return { html: "<p>That is a legal matter, so here is brief help first, then the specialist. " + depositHelp + " I am not a lawyer and this is general information, not legal advice.</p>" +
+        "<p class=\"small muted\">Subject focus: for the deep legal specialist in this network, use " + link("https://justinahiggins614-cmyk.github.io/signature-case-advocate/v2/", "ELF 2.0 \u2014 Legal AIDS AI (legal-only)") + " \u2014 it tracks landlord/tenant issues, evidence, and deadlines in one place.</p>" };
+    }
     /* An offer lives for one turn: a yes takes it, anything else lets it
        lapse — so a yes never builds a stale offer from an earlier turn. */
     if (!isOfferYes(q)) pendingOffer = null;

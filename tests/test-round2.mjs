@@ -19,4 +19,11 @@ for (const [q,pat] of [['circumference of a circle diameter 10',/diameter 10.*31
   const rr=A.route(q); check('cluster '+JSON.stringify(q), pat.test(strip(rr.html)) && !/Triangle times circle/.test(strip(rr.html)) && !/62\.83/.test(strip(rr.html)), strip(rr.html).slice(0,200));
 }
 check('stress input cap', String(A.route('x'.repeat(100000)).html).length < 6000, '');
+
+// Builder #2 hourly 2026-12-21 15:12 regressions
+for (const [q,pat] of [['999999999*999999999',/999999998000000001/],['compound interest on 1000 at 5% for 3 years',/1157\.63/],['volume of a sphere radius 3',/113\.0973/],['volume of a sphere diameter 6',/radius 3.*113\.0973/]]) {
+  const rr=A.route(q); check('builder2 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/999999998000000000(?![0-9])/.test(strip(rr.html)), strip(rr.html).slice(0,200));
+}
+{ const rr=A.route('my landlord wont return my deposit');
+  check('builder2 landlord brief help + ELF route', /in writing/.test(strip(rr.html)) && /signature-case-advocate\/v2\//.test(rr.html) && /not legal advice/.test(strip(rr.html)), strip(rr.html).slice(0,240)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
