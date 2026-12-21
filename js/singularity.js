@@ -2988,6 +2988,7 @@
     out += "<p><b>Reorganized:</b> " + (ev.dbs.length ? "the network already holds the databases above; what was missing was one answer that pulls them together with the online source — that is the package below, and its files contain the pulled data, not empty shells." :
       "the network index has no database for this yet; the package below is the seed — spec, runnable code, record with the evidence, and a demo — ready to grow into the full set.") + "</p>";
     out += "<p>I made a package to explain</p>" + stepsHtmlFor(pkg, ev.topic);
+    out += subjectRouteNote(ev.topic);
     out += "<p class=\"small muted\">" + PRIVACY_LINE + "</p>";
     return out;
   }
@@ -4308,6 +4309,37 @@
 
   /* Shape math (2026-12-21): "Triangles times circle" gets the real math,
      a worked example, and a delivered calculator package — never a dead end. */
+
+  /* SUBJECT PROFILE (Justin 2026-12-21: "llm smart but subject focused").
+     Every ecosystem site's AI carries one of these, stamped per site by the
+     ecosystem generator: LLM-smart behavior (check files, pull data, look
+     online, reorganize, deliver, conversational, no template dead-ends)
+     focused deep on that site's own thing. Off-subject: brief real help +
+     route to the right ecosystem site, never a dead end. Honest: local
+     brain today, cloud LLM queued (Cloudflare). */
+  var SUBJECT_PROFILE = {
+    site: "The Technological Singularity",
+    subject: "general builder and ecosystem coordinator — design, generate, calculate, and connect the whole network",
+    deepTopics: ["singularity", "design", "build", "generate", "calculate", "databases", "generators", "ecosystem"],
+    routes: [
+      { match: /lawyer|legal|court|police|evict|landlord|tenant|complaint|violation/i, name: "ELF 2.0 — Legal AIDS AI (legal-only)", url: BASE + "/signature-case-advocate/v2/" },
+      { match: /statute|law library|constitution|regulation text/i, name: "Signature Law Library", url: BASE + "/signature-law-library/" },
+      { match: /dictionary|definition of|meaning of|spell/i, name: "The Signature Dictionary", url: BASE + "/jah-dictionary/" },
+      { match: /patent/i, name: "Catalog of Public Patents", url: BASE + "/cyber-patent-catalog/" },
+      { match: /wiki|encyclopedia/i, name: "JAH Wiki", url: BASE + "/jah-wiki/" }
+    ],
+    brain: "local brain today (check/pull/online/reorganize/deliver pattern); cloud LLM queued — Cloudflare deploy, key encrypted server-side"
+  };
+  function subjectRouteNote(q) {
+    for (var i = 0; i < SUBJECT_PROFILE.routes.length; i++) {
+      var r = SUBJECT_PROFILE.routes[i];
+      if (r.match.test(q)) return "<p class=\"small muted\">Subject focus: I am " + esc(SUBJECT_PROFILE.site) + " — " +
+        esc(SUBJECT_PROFILE.subject) + ". For the deep specialist on that, the ecosystem site is " +
+        link(r.url, r.name) + " — I helped above, and it goes deeper there.</p>";
+    }
+    return "";
+  }
+
   function answerShapeMath(q) {
     var low = String(q || "").toLowerCase();
     if (!/triangle|circle|square|rectangle/.test(low)) return null;
@@ -5104,7 +5136,7 @@
     stepsInnerHtml: stepsInnerHtml, downloadsHtmlFor: downloadsHtmlFor,
     isDisallowed: isDisallowed, extractTopic: extractTopic,
     fetchDictWord: fetchDictWord, fetchWikiSummary: fetchWikiSummary, fetchCapital: fetchCapital,
-    gatherEvidence: gatherEvidence, answerShapeMath: answerShapeMath, topicKeywords: topicKeywords, runPackageJs: runPackageJs, PRIVACY_LINE: PRIVACY_LINE, SUBSTITUTES: SUBSTITUTES, answerGenerate: answerGenerate, buildPackage: buildPackage,
+    gatherEvidence: gatherEvidence, answerShapeMath: answerShapeMath, SUBJECT_PROFILE: SUBJECT_PROFILE, subjectRouteNote: subjectRouteNote, topicKeywords: topicKeywords, runPackageJs: runPackageJs, PRIVACY_LINE: PRIVACY_LINE, SUBSTITUTES: SUBSTITUTES, answerGenerate: answerGenerate, buildPackage: buildPackage,
     fetchDbIndex: fetchDbIndex, searchDbIndex: searchDbIndex, fetchBizarre: fetchBizarre, searchBizarre: searchBizarre,
     fetchRegistryCount: fetchRegistryCount, fetchDictWords: fetchDictWords,
     exactDecimal: exactDecimal, parseSymbolic: parseSymbolic, symbolicCompute: symbolicCompute, answerSymbolic: answerSymbolic,
