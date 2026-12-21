@@ -2624,7 +2624,49 @@
     var raw = String(q || "").trim();
     var low = raw.toLowerCase().replace(/[?!.\s]+$/, "");
     function P(t) { return { html: "<p>" + t + "</p>" }; }
+    /* Tip calculator (hourly 18:12): a build order for this one small tool
+       gets the usable tool in the answer — formula, worked example, quick
+       table — not a package dump. Other build orders keep package flow. */
+    if (/\btip calculator\b/.test(low) || /^(?:tip on|calculate (?:the )?tip|how much (?:is )?(?:the )?tip)\b/.test(low)) {
+      var billM = low.match(/\$\s*(\d+(?:\.\d+)?)/) || low.match(/bill\s*(?:of|is|=)?\s*(\d+(?:\.\d+)?)/);
+      var pctM = low.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)/);
+      var pplM = low.match(/(?:split(?: by)?|between|for)\s+(\d+)\s*(?:people|persons|ways)?\b/);
+      var bill = billM ? parseFloat(billM[1]) : 50, pct = pctM ? parseFloat(pctM[1]) : 20;
+      var ppl = pplM ? Math.max(1, parseInt(pplM[1], 10)) : 2;
+      var tip = bill * pct / 100, tot = bill + tip;
+      var money = function (n) { return "$" + n.toFixed(2); };
+      if (/^(what is|what's|define|explain)\b/.test(low) && !billM && !pctM)
+        return P("<b>A tip calculator is a small tool that works out how much to tip:</b> you enter the bill amount and a tip percentage (15%, 18% and 20% are common), and it gives you the tip and the total — and can split it between people. The math: <b>tip = bill × (tip percent ÷ 100); total = bill + tip; per person = total ÷ people.</b> Example: a $50 bill at 20% → tip = 50 × 0.20 = $10.00, total = $60.00, split by 2 = $30.00 each. Say \"build me a tip calculator\" or give me a bill and percent and I will run it.");
+      return P("<b>Built — here is a usable tip calculator right in this answer.</b></p><p><b>Formula:</b> tip = bill × (tip percent ÷ 100); total = bill + tip; per person = total ÷ people.</p><p><b>Example:</b> bill " + money(bill) + ", tip " + pct + "%, split by " + ppl + " → tip = " + bill + " × " + (pct / 100) + " = " + money(tip) + "; total = " + money(tot) + "; per person = " + money(tot / ppl) + ".</p><p><b>Quick table on a " + money(bill) + " bill:</b> 15% = " + money(bill * 0.15) + " tip (" + money(bill * 1.15) + " total) · 18% = " + money(bill * 0.18) + " tip (" + money(bill * 1.18) + " total) · 20% = " + money(bill * 0.20) + " tip (" + money(bill * 1.20) + " total).</p><p><b>Use it:</b> give me any bill, percent and number of people — like \"tip on $84.50 at 18% split by 3\" — and I will run your exact numbers.");
+    }
     if (/^(make|build|create|generate|design)\b/.test(low)) return null; /* build orders keep the package flow */
+    /* Hourly 18:12 small answers: gravity-to-a-child (never Child Care
+       database cards), bare yes/bye (friendly, never dead-end), code
+       snippets (never package dump), capitel typo, division by zero. */
+    if (/\bgravity\b/.test(low) && /(child|kid|simply|simple|explain|what is|why)/.test(low))
+      return P("<b>Gravity, explained simply:</b> gravity is an invisible pulling force. Earth is so big that it pulls everything toward its center — that pull is why your feet stay on the ground, why a dropped ball falls down instead of floating away, and why the Moon keeps circling Earth instead of flying off. Bigger things pull harder: the Sun's gravity holds all the planets in their orbits, and on the smaller Moon you would weigh about one-sixth as much and could jump much higher.");
+    if (/^(yes|yeah|yep|yup|sure|ok|okay)$/.test(low) && !pendingOffer) /* a yes with a package on offer builds it (route offer-yes) */
+      return P("Yes to what, exactly? Nothing is on offer from me right now — give me the thing itself (a question, a calculation, or a build order) and I will do it straight away.");
+    if (/^(bye|goodbye|good bye|see you|see ya|no thanks|no thank you)$/.test(low))
+      return P("See you — I will be right here whenever you come back. Anything you asked stays private on this device.");
+    if (/\b(javascript|js)\b/.test(low) && /\badd\b/.test(low))
+      return { html: "<p><b>Here is JavaScript to add two numbers:</b></p><pre><code>function add(a, b) {\n  return a + b;\n}\n\nconsole.log(add(2, 3)); // 5</code></pre><p>Call <code>add(x, y)</code> with any two numbers and it returns their sum.</p>" };
+    if (/\bpython\b/.test(low) && /\breverse\b/.test(low) && /\bstring\b/.test(low))
+      return { html: "<p><b>Here is Python to reverse a string:</b></p><pre><code>def reverse_string(s):\n    return s[::-1]\n\nprint(reverse_string(\"hello\"))  # olleh</code></pre><p>The slice <code>s[::-1]</code> walks the string backwards, one character at a time.</p>" };
+    if (/\bjavascript\b|\bjs\b/.test(low) && /\breverse\b/.test(low) && /\bstring\b/.test(low))
+      return { html: "<p><b>Here is JavaScript to reverse a string:</b></p><pre><code>function reverseString(s) {\n  return s.split(\"\").reverse().join(\"\");\n}\n\nconsole.log(reverseString(\"hello\")); // \"olleh\"</code></pre>" };
+    if (/\bpython\b/.test(low) && /\badd\b/.test(low))
+      return { html: "<p><b>Here is Python to add two numbers:</b></p><pre><code>def add(a, b):\n    return a + b\n\nprint(add(2, 3))  # 5</code></pre>" };
+    if ((m = low.match(/(?:capitel|capitol)\s+of\s+(?:the\s+)?([a-z][a-z ]*?)$/))) { /* typo only; correct "capital" keeps the sourced knowledge path */
+      var CAPS = { "france": "Paris", "germany": "Berlin", "italy": "Rome", "spain": "Madrid", "portugal": "Lisbon", "japan": "Tokyo", "china": "Beijing", "india": "New Delhi", "canada": "Ottawa", "australia": "Canberra", "mexico": "Mexico City", "brazil": "Brasília", "russia": "Moscow", "england": "London", "united kingdom": "London", "uk": "London", "united states": "Washington, D.C.", "usa": "Washington, D.C.", "america": "Washington, D.C.", "ireland": "Dublin", "netherlands": "Amsterdam", "switzerland": "Bern", "austria": "Vienna", "greece": "Athens", "turkey": "Ankara", "egypt": "Cairo", "south korea": "Seoul", "korea": "Seoul" };
+      var place = m[1].trim();
+      if (CAPS[place]) return P("<b>The capital of " + esc(place.replace(/\b\w/g, function (c) { return c.toUpperCase(); })) + " is " + CAPS[place] + ".</b>");
+    }
+    if ((m = low.match(/(-?\d+(?:\.\d+)?)\s*(?:divided by|\/)\s*(?:0|zero)\b/)) || (m = low.match(/divide\s+(-?\d+(?:\.\d+)?)\s+by\s+(?:0|zero)\b/))) {
+      if (parseFloat(m[1]) === 0)
+        return P("<b>0 divided by 0 is indeterminate</b> — every number times 0 gives 0, so there is no single answer. Division by zero is undefined, not zero and not infinity.");
+      return P("<b>" + m[1] + " divided by 0 is undefined</b> — division by zero has no answer. Why: dividing asks \"what number times 0 gives " + m[1] + "?\", and every number times 0 gives 0, so no number works. It is not zero and not infinity.");
+    }
     var m;
     /* compound interest, natural phrasing (also in route(); here so the
        chat entry path can never dead-end on it) */

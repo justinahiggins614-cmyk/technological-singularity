@@ -45,4 +45,19 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('hourly1712 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer/.test(strip(rr.html)) && !/Open database/.test(strip(rr.html)), strip(rr.html).slice(0,200));
 }
+// Hourly 2026-12-21 18:12 regressions — exact stress prompts via localChatAnswer
+for (const [q,pat] of [
+ ['explain gravity to a child',/invisible pulling force/],
+ ['yes',/Yes to what, exactly/],
+ ['bye',/See you.*right here/],
+ ['write JavaScript to add two numbers',/function add\(a, b\)/],
+ ['write Python to reverse a string',/def reverse_string\(s\):.*s\[::-1\]/s],
+ ['build me a tip calculator',/tip = bill.*\$10\.00.*\$30\.00/s],
+ ['what is a tip calculator',/small tool that works out how much to tip/],
+ ['what is the capitel of France',/capital of France is Paris/],
+ ['what is 10 divided by 0',/10 divided by 0 is undefined/],
+ ['tip on $84.50 at 18% split by 3',/\$15\.21.*\$33\.24/s]]) {
+  const rr=A.localChatAnswer(q);
+  check('hourly1812 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<1500 && !/don't have a real answer|Open database|Child Care|got stuck|Building .*package/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
