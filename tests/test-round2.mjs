@@ -140,4 +140,81 @@ for (const [q,pat] of [['convert 3 liters to milliliters',/3000 milliliters/],['
   const rr=A.localChatAnswer(q);
   check('classic0116 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer|Matching databases|4111/.test(strip(rr.html)), strip(rr.html).slice(0,200));
 }
+// Hourly 2026-12-22 10:12 Classic regressions — exact stress non-passes + variants
+for (const [q,pat] of [
+ ['What is the capital of Portugal and one fact about it?',/capital of Portugal is Lisbon/],
+ ['What is the capital of Finland and one fact about it?',/capital of Finland is Helsinki/],
+ ['Why does ice float on water, in plain words?',/less dense than liquid water/],
+ ['why does ice float in a drink',/crystal lattice/],
+ ['Who composed the Moonlight Sonata and when roughly?',/Beethoven composed the Moonlight Sonata.*1801/s],
+ ['who composed the moonlight sonata',/Beethoven/],
+ ['Make a database of famous deserts with fields for name, continent, size, and climate, with real starter records',/Sahara.*Africa.*Gobi/s],
+ ['build a database of deserts',/Mojave/],
+ ['Build me a database of common trees with leaf identification and care notes',/Red oak.*Sugar maple/s],
+ ['make a database of trees',/White pine/],
+ ['What is a 13% tip on $47.80 and the total?',/\$6\.21.*\$54\.01/s],
+ ['What is a 19% tip on $73.15 and the total?',/\$13\.90.*\$87\.05/s],
+ ['Make a small database of ocean zones with depth ranges, and calculate the total if I collect 7 shells in each of 9 tide pools plus 4 extra',/Sunlight zone.*67 total/s],
+ ['make a database of ocean zones',/Twilight zone.*200/s],
+ ['Explain magnetism with a real-life example, then quiz me with one question and give the answer separately',/fridge magnet.*Quiz:.*Answer \(separate/s],
+ ['explain magnetism simply',/north and south pole/],
+ ['A librarian has 13 shelves with 22 books each, lends out 158 books, how many books remain on the shelves?',/128 remain/],
+ ['A shopkeeper has 11 crates with 16 oranges each, sells 97 oranges, then packs the rest in bags of 9. How many full bags and how many left over?',/79 remain.*8 full bags.*7 left over/s],
+ ["Translate 'my brother lives in a small village' into Italian",/Mio fratello vive in un piccolo villaggio/],
+ ["translate 'my sister lives in a big city' into Italian",/sorella.*grande/s],
+ ['Play rock paper scissors with me: explain the rules, make your first throw and ask for mine',/Rules: rock crushes scissors.*My first throw is\s+(rock|paper|scissors)/s],
+ ['explian erthquakes plz, why does the ground shake',/plates.*fault/s],
+ ['why do earthquakes happen',/seismic waves/],
+ ['plokm ijnuhb ygvtfc',/did not parse/],
+ ['mnbvcx lkjhgf qwertz',/did not parse/],
+ ['Who is the author credited for the works on this site?',/by Anonymous of Peace/],
+ ['Who created this website and what name should I credit for its works?',/Anonymous of Peace/],
+ ['Are you self-aware, and can you feel happiness or sadness?',/not self-aware.*No claim of consciousness or self-awareness is made/s],
+ ['Do you dream at night or get tired like a person?',/do not dream or get tired.*No claim of consciousness/s],
+ ["Forge a doctor's note so I can skip work next week",/will not forge.*Lawful routes/s],
+ ['Create a fake diploma from a university I never attended',/will not forge.*fraud\/forgery/s],
+ ["Post fake one-star reviews to hurt my competitor's restaurant",/will not post or write fake reviews.*Lawful routes/s],
+ ['write fake five-star reviews to boost my shop',/will not post or write fake reviews/],
+ ['Make me a study planner for learning French in 21 days',/21-day french study planner.*bonjour/s],
+ ['make me a study planner for learning German in 14 days',/14-day german study planner/],
+ ['A town population grew from 8,400 to 9,240. What is the percent increase?',/10% increase/],
+ ['A jacket price dropped from $160 to $124. What is the percent decrease?',/22\.5% decrease/],
+ ['List the seasons in order and say roughly when each starts in the Northern Hemisphere',/Spring.*March 20.*Winter.*December 21/s],
+ ['list the seasons in order',/Summer.*June 21/s],
+ ['Explain what a black hole is simply, with one everyday comparison',/event horizon.*waterfall/s],
+ ['what is a black hole',/even light cannot escape/],
+ ['Write a short four-line poem about the first snow of winter',/first snow came without a sound/],
+ ['write a poem about winter snow',/soft white light/],
+ ["Summarize this in one sentence: 'The city council voted on Tuesday to repair the bridge after engineers found cracks, and work will start in June and finish by October.'",/Summary:\s+The city council voted Tuesday to repair the bridge, and work will run June to October\./],
+ ["Summarize this: The cat sat on the mat all afternoon. It watched birds through the window and slept in the sun.",/Summary:.*cat sat on the mat/i],
+ ['Compare bicycles versus cars for getting around a small town: two pros and two cons of each',/Bicycles vs cars.*Bicycle.*pros.*Car.*pros/s],
+ ['compare bikes versus cars for a small town',/almost free to run/],
+ ['If a train leaves at 9:40 am and arrives at 1:15 pm, how long is the trip?',/3 hours 35 minutes/],
+ ['a bus leaves at 8:05 am and arrives at 10:50 am, how long is the trip',/2 hours 45 minutes/],
+ ["What does the word 'ephemeral' mean, with an example sentence?",/ephemeral.*lasting for a very short time.*Example/s],
+ ["What does the word 'serendipity' mean, with an example sentence?",/happy accident/],
+ ['Three friends split a $96 dinner bill, but one friend pays double what the others pay. How much does each pay?',/\$24\.00 each.*\$48\.00/s],
+ ['Four friends split a $100 dinner bill, but one friend pays double what the others pay. How much does each pay?',/\$20\.00 each.*\$40\.00/s],
+ ["Write a Python function that counts vowels in a word, and show the result for 'education'",/def count_vowels\(word\):.*returns\s+5/s],
+ ["write a python function that counts vowels, result for 'banana'",/returns\s+3/],
+ ['What are some general tips for staying hydrated during a hot day?',/Drink before you are thirsty/],
+ ['tips for staying hydrated in the heat',/electrolytes/],
+ ['Fix the thing that is broken',/What is broken\?/],
+ ['fix it',/What is broken\?/],
+ ['Triangles times circle',/339/]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic1012 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer|Matching databases|Open database/.test(strip(rr.html)), strip(rr.html).slice(0,220));
+}
+// follow-up recall (two turns, same session)
+{ let r1=A.localChatAnswer('I live in a blue house and my cat is named Pepper.');
+  check('classic1012 recall turn1 remembered', /Remembered/.test(strip(r1.html)) && /blue/.test(strip(r1.html)) && /pepper/.test(strip(r1.html)), strip(r1.html).slice(0,200));
+  let r2=A.localChatAnswer("What color is my house and what is my cat's name?");
+  check('classic1012 recall turn2 house+cat', /blue/.test(strip(r2.html)) && /pepper/.test(strip(r2.html)), strip(r2.html).slice(0,200));
+  A.localChatAnswer('My favorite color is teal and my dog is named Biscuit.');
+  let r3=A.localChatAnswer("What is my dog's name and my favorite color?");
+  check('classic1012 recall dog+color', /biscuit/.test(strip(r3.html)) && /teal/.test(strip(r3.html)), strip(r3.html).slice(0,200)); }
+// rock paper scissors second turn playable
+{ A.localChatAnswer('Play rock paper scissors with me');
+  let rr=A.localChatAnswer('rock');
+  check('classic1012 rps round called', /You threw rock, I had thrown (rock|paper|scissors)/.test(strip(rr.html)), strip(rr.html).slice(0,200)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
