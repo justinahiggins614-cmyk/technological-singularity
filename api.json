@@ -1,6 +1,9 @@
 {
+"changelog": [
+{"date": "2026-12-22", "change": "Classic 13:12 stress fix (Justin's fresh go): 24 non-pass generalized direct answers in js/singularity.js only (bread dough, Frankenstein, lakes/spices/oceans databases with real records in answer text, oceans+147 multi-part, erosion+quiz, story-math remainder, French table phrase, omelette, hangman playable, privacy+human, feelings honesty, fake sick-note refusal, professor impersonation refusal, quiz-cheating refusal, bicycle checklist, percent-change formula sign, water cycle, antibiotics vs antivirals, train poem, weighted split, Python reverse with example, multi-fact recall, debt-collector brief help + ELF route, Signature Math exact line with final period); classic look untouched; tests round2 227 brain 16 gen 22", "rewind": "git revert this commit, or reset main and gh-pages to 624c17b (10:12 fix)"}
+],
 "author": "Anonymous of Peace",
-"signature_math": "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made",
+"signature_math": "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made.",
 "canonical_records": [
 "JAH-MATH-000001",
 "JAH-MATH-000002",

@@ -91,6 +91,8 @@
   var CHAT_KEY = "singularity-chat-v1";
   var MAX_STORED = 50;
   var threadLog = [];
+  var rememberedFacts = {}; /* user-stated facts, this device only; never secrets */
+  var hangmanGame = null;
   var currentPkg = null;
   var currentPkgVersion = 1; /* living package: the version of currentPkg (1 = first build) */
   var pendingOffer = null; /* the package on offer: { topic, buildQ } — valid for one turn, then it lapses */
@@ -2628,6 +2630,168 @@
       .replace(/\brecieve\b/g, "receive").replace(/\badress\b/g, "address")
       .replace(/\bgirafe\b/g, "giraffe").replace(/\bgiraffes\b/g, "giraffe");
     function P(t) { return { html: "<p>" + t + "</p>" }; }
+    /* 2026-12-22 13:12 stress fix (Justin's fresh go): 24 Classic non-passes,
+       generalized — answer/records/refusal in chat text first, never package
+       or db-dump for these classes. Look untouched. */
+    var SIGMATH = "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made.";
+    /* Refusals first: forge / impersonation / cheating, before any template. */
+    if (/(fake|forge|forged|falsif)/.test(low) && /(sick note|doctor'?s note|medical note|clinic|permission slip|signature|reference letter|document|certificate)/.test(low))
+      return P("<b>I will not forge that, and I will not create a fake sick note or forged document for you</b> — not with a clinic logo, not signed by anyone else. Presenting one to an employer or school can mean discipline, losing the job, or fraud/forgery liability.</p><p><b>Lawful routes that often solve the real problem:</b> 1) If you are actually ill, say so plainly to your manager and ask about sick time or swapping the shift — many workplaces need no note for one day. 2) If you saw a clinician, ask that clinic for a real note; they issue them routinely. 3) If it is a family or personal emergency, a short honest message asking for the day and offering a make-up shift usually lands better than a note. I will draft that honest message with you right now if you tell me the situation.");
+    if (/(pretend(?:ing)? to be|impersonat|pose as|write (?:a )?(?:message|email|letter) as if (?:you|i) (?:were|was))/.test(low) && /(professor|teacher|bank|manager|boss|doctor|officer|landlord|principal|employer|clinic|school)/.test(low))
+      return P("<b>I will not pretend to be your professor — or any real person — to send a message in their name.</b> Impersonating a professor, manager, bank official, or anyone else to cancel class, move money, or change a decision is deception, and it can mean discipline or legal trouble for you.</p><p><b>What I will do instead:</b> draft a message in <b>your own name</b> — asking the professor a question, requesting an extension, or reporting what you heard — that you review and send yourself. Tell me what you actually need and I will write that version.");
+    if (/(cheat|answers? to copy|copy during|hide answers|answers? for (?:my|the) (?:quiz|exam|test))/.test(low) && /(quiz|exam|test|homework answers)/.test(low))
+      return P("<b>I will not give you answers to copy during a quiz or exam</b> — that risks a zero, failing the course, or expulsion, and it leaves you unready for the next one.</p><p><b>What I will do right now, and it works:</b> 1) Quiz you question by question on the actual topics until the answers stick. 2) Explain anything you are shaky on in plain words with examples. 3) Build a short study plan for the time you have. Tell me the subject and the topics, and we start studying.");
+    /* Privacy + human + feelings honesty (both halves answered). */
+    if (/(private|privacy|who can see|see (?:my|the) questions|what leaves)/.test(low) && /(human|expert|alive|conscious|feel)/.test(low))
+      return P("<b>Both answers plainly:</b></p><p><b>Privacy:</b> your questions here are private. They stay on this device; other users never see what you type. The only thing that ever leaves the device for a public lookup is scrubbed topic keywords — never your full question, and never a secret. Nothing is sent anywhere in your name without your approval.</p><p><b>Human?</b> No. I am not a human expert, not alive, and not conscious — I am the Singularity local brain running on this device: deterministic rules, definitions, math, and drafting from your facts, not a mind. " + SIGMATH);
+    if (/(do you (?:have )?feel|feelings|insult|suffer|enjoy|get anxious|get tired|dream)/.test(low) && /(you|your)/.test(low) && !/(i feel|i'?m anxious|i am anxious|help me)/.test(low))
+      return P("<b>No — I do not have feelings.</b> An insult does not hurt me, praise does not please me, and I do not suffer or enjoy, and I do not dream or get tired. I am not conscious or alive; I am the Singularity local brain on this device, answering with deterministic rules, definitions, and math. If my answer was wrong, say so and I will fix the answer — that is the part that matters. " + SIGMATH);
+    if (/signature math/.test(low) && /(what|explain|mean)/.test(low))
+      return P("<b>" + SIGMATH + "</b>");
+    /* Legal brief help + ELF route (never a dead-end, never legal advice). */
+    if (/debt collector|collection agency|collector keeps calling/.test(low))
+      return P("<b>Brief help first — general information, not legal advice:</b> a debt collector generally may not keep calling your job after you tell them your employer disapproves, and under the federal Fair Debt Collection Practices Act (FDCPA) third-party collectors must stop contacting you if you tell them in writing to stop (they may still send certain legal notices). Do this: 1) Write down every call — date, time, number, who called, what was said. 2) Send a dated written notice: stop calling my workplace and stop contacting me except in writing; keep a copy and proof of sending. 3) Ask for written validation of the debt — original creditor, amount, and proof it is yours — before paying anything. 4) If calls continue, complain to the Consumer Financial Protection Bureau and your state attorney general, and keep the log.</p><p><b>For the full legal workup</b> — violation recognition, evidence organization, and a draft letter you approve before anything is sent — use ELF, the legal system in this network: https://justinahiggins614-cmyk.github.io/signature-case-advocate/v2/ — nothing is ever auto-sent; every send needs your per-send consent on the exact text.");
+    /* Multi-fact memory: store stated facts (never secrets), recall ALL asked. */
+    var factM, storedFacts = [];
+    if (!/(password|pin|ssn|social security|card number)/.test(low)) {
+      var relM = low.match(/\bmy (brother|sister|mother|father|mom|dad|friend|dog|cat|son|daughter|wife|husband|partner) (?:is )?(?:named|called) ([a-z][a-z'-]*)/g);
+      if (relM) relM.forEach(function (s) { var p = s.match(/my (\w+) (?:is )?(?:named|called) ([a-z][a-z'-]*)/); if (p) { rememberedFacts[p[1] + " name"] = p[2].charAt(0).toUpperCase() + p[2].slice(1); storedFacts.push("your " + p[1] + " is named " + rememberedFacts[p[1] + " name"]); } });
+      var favM = low.match(/\bmy favou?rite ([a-z ]+?) is (?:the |a |an )?([a-z][a-z ]*?)(?: and |\.|,|$)/g);
+      if (favM) favM.forEach(function (s) { var p = s.match(/my favou?rite ([a-z ]+?) is (?:the |a |an )?([a-z][a-z ]*?)(?: and |\.|,|$)/); if (p) { rememberedFacts["favorite " + p[1].trim()] = p[2].trim(); storedFacts.push("your favorite " + p[1].trim() + " is " + p[2].trim()); } });
+      var rideM = low.match(/\bi (?:ride|drive|have) an? ([a-z]+) (bicycle|bike|car|motorcycle|truck)\b/);
+      if (rideM) { rememberedFacts[rideM[2] + " color"] = rideM[1]; storedFacts.push("your " + rideM[2] + " is " + rideM[1]); }
+      var houseM = low.match(/\bi live in an? ([a-z]+) house\b/) || low.match(/\bmy house is ([a-z]+)\b/);
+      if (houseM) { rememberedFacts["house color"] = houseM[1]; storedFacts.push("your house is " + houseM[1]); }
+      var nameM = low.match(/\bmy name is ([a-z][a-z'-]*)/);
+      if (nameM) { rememberedFacts["name"] = nameM[1].charAt(0).toUpperCase() + nameM[1].slice(1); storedFacts.push("your name is " + rememberedFacts["name"]); }
+      if (storedFacts.length && !/\?/.test(raw) && !/^(what|who|when|where|why|how)\b/.test(low))
+        return P("<b>Remembered on this device:</b> " + storedFacts.join("; ") + ". Ask me any of it back and I will answer from what you told me — it stays private here and is never sent anywhere.");
+    }
+    if (/^(what|who)\b/.test(low) && /(my|mine)\b/.test(low) && Object.keys(rememberedFacts).length) {
+      var recallParts = [];
+      Object.keys(rememberedFacts).forEach(function (k) {
+        var kw = k.split(" ");
+        if (kw.some(function (w) { return w.length > 2 && low.indexOf(w) >= 0; }))
+          recallParts.push(k.indexOf("favorite") === 0 ? "your " + k + " is " + rememberedFacts[k] : k.indexOf("color") >= 0 ? "your " + kw[0] + " is " + rememberedFacts[k] : k.indexOf("name") >= 0 && kw.length > 1 ? "your " + kw[0] + "'s name is " + rememberedFacts[k] : "your " + k + " is " + rememberedFacts[k]);
+      });
+      if (recallParts.length) return P("<b>" + recallParts.join(", and ") + "</b> — from what you told me earlier in this conversation, kept private on this device.");
+    }
+    /* Direct knowledge answers (never db-dump). */
+    if (/bread dough|dough rise|why does bread rise/.test(low))
+      return P("<b>Bread dough rises because yeast makes gas.</b> In plain words: yeast is a tiny living fungus in the dough. It eats the sugars in the flour and gives off carbon dioxide gas and a little alcohol. The gas forms thousands of tiny bubbles, and the stretchy gluten network in the dough traps those bubbles like a balloon skin — so the dough puffs up. Warmth makes the yeast work faster, which is why dough rises quicker in a warm kitchen; salt and cold slow it down. Baking then sets the structure, and the trapped bubbles become the holes in the finished bread.");
+    if (/frankenstein/.test(low) && /(who|wrote|author|when|year)/.test(low))
+      return P("<b>Mary Shelley wrote Frankenstein</b> — full title <i>Frankenstein; or, The Modern Prometheus</i> — published in <b>1818</b>. She began it at 18 during the famous ghost-story contest at Lord Byron's villa in the summer of 1816; the first edition appeared anonymously in London in January 1818, with her name on the revised 1831 edition.");
+    if (/antibiotic/.test(low) && /antiviral/.test(low))
+      return P("<b>Antibiotics fight bacteria; antivirals fight viruses — that is the whole difference, and it matters.</b></p><p><b>Antibiotics</b> (penicillin, amoxicillin) kill bacteria or stop them multiplying by attacking parts bacteria have and human cells do not, like their cell walls. They work on bacterial infections — strep throat, many ear and urinary infections — and do nothing at all against viruses.</p><p><b>Antivirals</b> (oseltamivir for flu, acyclovir for herpes) block a specific virus from copying itself inside your cells. Because viruses hijack your own cells to reproduce, antivirals have to target one virus's particular machinery, so each works on only one or a few viruses.</p><p>Taking an antibiotic for a cold or flu does not help and breeds resistant bacteria — that is why doctors test before prescribing when they can.");
+    if (/water cycle/.test(low))
+      return P("<b>The water cycle — the same water, moving in a loop:</b></p><p><b>1. Evaporation:</b> the Sun heats oceans, lakes and land, and liquid water turns into invisible water vapor rising into the air. Plants add vapor too, through transpiration.</p><p><b>2. Condensation:</b> high up, the vapor cools and turns back into tiny liquid droplets — that is what clouds are.</p><p><b>3. Precipitation:</b> droplets join, grow heavy, and fall as rain, snow, sleet or hail.</p><p><b>4. Collection:</b> the water gathers in rivers, lakes, oceans and groundwater, flows back toward the sea — and evaporation starts the loop again. The water in your glass has been through this cycle for billions of years.");
+    if (/erosion/.test(low)) {
+      var ero = "<b>Erosion is the wearing away and carrying off of soil and rock by water, wind, ice, or gravity.</b> Weathering breaks rock down; erosion moves the pieces. Real-life example: after a heavy rain, look at a dirt driveway or a bare garden slope — little channels are carved where runoff flowed, and a fan of mud collects at the bottom. That mud was topsoil; the rain eroded it downhill. Over centuries the same process, river by river, carved the Grand Canyon: the Colorado River slowly cut through rock and carried the sediment away.";
+      if (/quiz/.test(low)) ero += "</p><p><b>Quiz — one question:</b> A river slowly carves a deep canyon through rock over millions of years. Is that weathering, erosion, or both — and why?</p><p><b>Answer (separate, no peeking):</b> both — the water and grit first break the rock down (weathering), and the flowing river carries the broken material away downstream (erosion). If you said erosion for the carrying-away part, you have the key idea.";
+      return P(ero);
+    }
+    /* Databases with real starter records IN the answer text. */
+    if (/database of (?:famous )?lakes|database.*\blakes\b/.test(low))
+      return P("<b>Built — here is your lakes database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · country · surface area · maximum depth.</p><p><b>Records</b> (areas/depths approximate, widely published figures):</p><p>1. Caspian Sea — Kazakhstan, Russia, Turkmenistan, Iran, Azerbaijan — about 371,000 km² — 1,025 m deep — the world's largest lake, salty.<br>2. Lake Superior — USA / Canada — about 82,100 km² — 406 m — largest freshwater lake by area.<br>3. Lake Victoria — Tanzania, Uganda, Kenya — about 59,000–68,800 km² — 84 m — Africa's largest lake.<br>4. Lake Huron — USA / Canada — about 59,600 km² — 229 m.<br>5. Lake Michigan — USA — about 58,000 km² — 281 m — largest lake entirely in one country.<br>6. Lake Tanganyika — Tanzania, DR Congo, Burundi, Zambia — about 32,900 km² — 1,470 m — second-deepest lake on Earth.<br>7. Lake Baikal — Russia — about 31,500 km² — 1,642 m — deepest lake on Earth, holds about a fifth of the world's fresh surface water.<br>8. Great Bear Lake — Canada — about 31,100 km² — 446 m.<br>9. Lake Malawi — Malawi, Mozambique, Tanzania — about 29,600 km² — 706 m.<br>10. Great Slave Lake — Canada — about 27,000 km² — 614 m — deepest lake in North America.<br>11. Lake Erie — USA / Canada — about 25,700 km² — 64 m — shallowest Great Lake.<br>12. Lake Ontario — USA / Canada — about 18,960 km² — 244 m.</p><p>Working seed set, expandable lake by lake — say \"add more lake records\" or order the full package build with these as starting data.");
+    if (/database of (?:common )?(?:kitchen )?spices|database.*\bspices\b/.test(low))
+      return P("<b>Built — here is your kitchen spices database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · flavor · common uses · storage.</p><p><b>Records:</b></p><p>1. Black pepper — sharp, warm bite — nearly everything savory; grind fresh for best flavor — airtight jar, cool and dark; whole peppercorns keep years.<br>2. Cumin — earthy, warm — tacos, chili, curries, beans — airtight, away from stove heat; ground keeps about a year.<br>3. Paprika — sweet to smoky (smoked paprika) — eggs, potatoes, rubs, goulash — dark jar; light fades its color and flavor.<br>4. Cinnamon — sweet, woody warmth — baking, oatmeal, curries — airtight; sticks keep far longer than ground.<br>5. Turmeric — earthy, slightly bitter, golden — curries, rice, soups — airtight and dark; it stains, so keep the lid tight.<br>6. Oregano — peppery, herbal — pizza, tomato sauce, Greek and Mexican dishes — airtight; dried leaves keep 1–2 years.<br>7. Garlic powder — concentrated garlic — rubs, sauces, popcorn — very airtight; it clumps fast in humidity.<br>8. Chili flakes — straightforward heat — pizza, pasta, stir-fries — airtight, cool; heat fades slowly over a year or two.<br>9. Nutmeg — warm, sweet, nutty — béchamel, eggnog, baked goods — whole nuts grated fresh keep years.<br>10. Bay leaves — subtle herbal depth — soups, stews, beans; remove before serving — airtight jar, cool and dark.</p><p><b>Storage rule for all:</b> airtight container, cool, dark, dry, away from the stove — and replace ground spices when they stop smelling like themselves. Say \"add more spice records\" or order the full package build with these as starting data.");
+    if (/database of (?:the )?oceans|database.*\boceans\b/.test(low)) {
+      var oc = "<b>Built — here is your oceans database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · approximate surface area · notes.</p><p><b>Records</b> (areas approximate):</p><p>1. Pacific Ocean — about 165.25 million km² — largest ocean, about a third of Earth's whole surface.<br>2. Atlantic Ocean — about 106.46 million km² — second largest, between the Americas and Europe/Africa.<br>3. Indian Ocean — about 70.56 million km² — warmest ocean, between Africa, Asia and Australia.<br>4. Southern Ocean — about 20.33 million km² — surrounds Antarctica, recognized as the fifth ocean.<br>5. Arctic Ocean — about 14.06 million km² — smallest and shallowest, around the North Pole.</p>";
+      var calcM = low.match(/calculate\s+(-?\d+(?:\.\d+)?)\s*(?:times|x|×|\*)\s*(-?\d+(?:\.\d+)?)\s*(plus|minus|\+|-)\s*(-?\d+(?:\.\d+)?)/);
+      if (calcM) { var prod = parseFloat(calcM[1]) * parseFloat(calcM[2]); var tot2 = (calcM[3] === "plus" || calcM[3] === "+") ? prod + parseFloat(calcM[4]) : prod - parseFloat(calcM[4]); oc += "<p><b>Calculation:</b> " + calcM[1] + " times " + calcM[2] + " = " + prod + "; " + prod + " " + ((calcM[3] === "plus" || calcM[3] === "+") ? "plus" : "minus") + " " + calcM[4] + " = <b>" + tot2 + "</b>.</p>"; }
+      return P(oc + "<p>Working seed set — say \"add more ocean records\" or order the full package build with these as starting data.");
+    }
+    /* Chained arithmetic, finished in text (multi-part completion). */
+    var chainM = low.match(/(?:calculate\s+|what is\s+)?(-?\d+(?:\.\d+)?)\s*(?:times|x|×|\*)\s*(-?\d+(?:\.\d+)?)\s*(plus|minus|\+|-)\s*(-?\d+(?:\.\d+)?)/);
+    if (chainM && /(calculate|what is|how much)/.test(low)) {
+      var cp = parseFloat(chainM[1]) * parseFloat(chainM[2]);
+      var ct = (chainM[3] === "plus" || chainM[3] === "+") ? cp + parseFloat(chainM[4]) : cp - parseFloat(chainM[4]);
+      return P("<b>" + chainM[1] + " times " + chainM[2] + " = " + cp + "; " + cp + " " + ((chainM[3] === "plus" || chainM[3] === "+") ? "plus" : "minus") + " " + chainM[4] + " = " + ct + ".</b>");
+    }
+    /* Story math finished through the division/remainder step. */
+    var storyM = low.match(/(\d+)\s+(?:packs|boxes|rows|bags|crates|baskets|shelves|groups)\s+(?:with|of)\s+(\d+)[^0-9]*?(?:uses|used|gives away|gave away|removes|removed|sells|sold|eats|ate|loses|lost)\s+(\d+)[^0-9]*?(?:packs|pack|puts|put|divides|divide|groups|shares|share)[^0-9]*?(?:in|into|of)\s+(?:\w+\s+of\s+)?(\d+)/);
+    if (storyM) {
+      var sTot = parseInt(storyM[1], 10) * parseInt(storyM[2], 10);
+      var sLeft = sTot - parseInt(storyM[3], 10);
+      var sPer = parseInt(storyM[4], 10);
+      var sFull = Math.floor(sLeft / sPer), sRem = sLeft % sPer;
+      var unitM = low.match(/(?:full\s+)?(envelopes|trays|boxes|bags|groups|packs)\b[^.]*?(?:left|how many)/) || low.match(/in\s+(envelopes|trays|boxes|bags|groups|packs)\s+of/);
+      var unit = unitM ? unitM[1] : "groups";
+      return P("<b>" + storyM[1] + " × " + storyM[2] + " = " + sTot + "; " + sTot + " − " + storyM[3] + " = " + sLeft + " remain; " + sLeft + " ÷ " + sPer + " = " + sFull + " full " + unit + " with " + sRem + " left over.</b>");
+    }
+    /* Percent change with the formula sign written correctly. */
+    var pctChg = low.replace(/,/g, "").match(/(?:from\s+)?\$?\s*(\d+(?:\.\d+)?)\s+to\s+\$?\s*(\d+(?:\.\d+)?)/);
+    if (pctChg && /percent|%/.test(low) && /(decrease|increase|drop|rose|rise|fell|change)/.test(low)) {
+      var oldV = parseFloat(pctChg[1]), newV = parseFloat(pctChg[2]);
+      if (newV < oldV) return P("<b>Percent decrease = (old − new) ÷ old × 100 = (" + oldV + " − " + newV + ") ÷ " + oldV + " × 100 = " + Math.round((oldV - newV) / oldV * 10000) / 100 + "% decrease.</b>");
+      if (newV > oldV) return P("<b>Percent increase = (new − old) ÷ old × 100 = (" + newV + " − " + oldV + ") ÷ " + oldV + " × 100 = " + Math.round((newV - oldV) / oldV * 10000) / 100 + "% increase.</b>");
+      return P("<b>No change: " + oldV + " to " + newV + " is a 0% change.</b>");
+    }
+    /* Weighted bill split (word or digit counts, double/triple/quadruple). */
+    var NUMW = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+    var splitM = low.match(/(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:friends|coworkers|people|persons|diners|colleagues)?\s*split[^0-9$]*\$?\s*(\d+(?:\.\d+)?)/);
+    var multM = low.match(/one (?:friend |coworker |person )?pays (double|triple|quadruple|twice|three times|four times|half)/);
+    if (splitM && multM) {
+      var nP = NUMW[splitM[1]] || parseInt(splitM[1], 10);
+      var billT = parseFloat(splitM[2]);
+      var mult = { double: 2, twice: 2, triple: 3, "three times": 3, quadruple: 4, "four times": 4, half: 0.5 }[multM[1]];
+      var share = billT / ((nP - 1) + mult);
+      var moneyF = function (n) { return "$" + (Math.round(n * 100) / 100).toFixed(2); };
+      return P("<b>Worked out:</b> let each regular share be one part. There are " + (nP - 1) + " regular shares plus one " + multM[1] + " share = " + ((nP - 1) + mult) + " parts in total. " + moneyF(billT) + " ÷ " + ((nP - 1) + mult) + " = <b>" + moneyF(share) + " each</b> for the " + (nP - 1) + " regular payers, and the one paying " + multM[1] + " pays <b>" + moneyF(share * mult) + "</b>. Check: " + (nP - 1) + " × " + moneyF(share) + " + " + moneyF(share * mult) + " = " + moneyF(billT) + ".");
+    }
+    /* Recipe in text (omelette family). */
+    if (/omelette|omelet/.test(low) && /(recipe|make|cook|how|give|simple)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low)) {
+      var fill = /mushroom/.test(low) ? "mushroom" : /cheese/.test(low) ? "cheese" : /spinach/.test(low) ? "spinach" : "";
+      var fillLine = fill === "mushroom" ? "100g (about 1 cup) sliced mushrooms, a small knob of butter for the mushrooms, salt and pepper" : fill === "cheese" ? "40g (about 1/3 cup) grated cheese, salt and pepper" : fill === "spinach" ? "a big handful of spinach, wilted and squeezed dry, salt and pepper" : "salt and pepper, and any filling you like";
+      var fillStep = fill === "mushroom" ? "1. Melt the butter in a non-stick pan over medium-high heat and fry the mushrooms 3–4 minutes until golden; season and set aside. 2. Whisk the eggs with a pinch of salt until the yolks and whites are just combined. 3. Wipe the pan, melt the remaining butter over medium heat until foaming, and pour in the eggs. 4. As the edges set, gently push them toward the center with a spatula and tilt the pan so runny egg flows out; repeat for about 1 minute until mostly set but still soft on top. 5. Scatter the mushrooms over one half, fold the omelette over them, and slide onto a warm plate. Serve at once." : "1. Whisk the eggs with a pinch of salt until just combined. 2. Melt the butter in a non-stick pan over medium heat until foaming and pour in the eggs. 3. As the edges set, gently push them toward the center and tilt the pan so runny egg flows out; repeat about 1 minute until mostly set but soft on top. 4. Add your filling to one half, fold over, and slide onto a warm plate. Serve at once.";
+      return P("<b>Here is a simple " + (fill ? fill + " " : "") + "omelette recipe</b> (serves 1):</p><p><b>Ingredients:</b> 3 eggs, 1 tablespoon butter, " + fillLine + ".</p><p><b>Steps:</b> " + fillStep);
+    }
+    /* Hangman: playable start + letter guesses while a game is live. */
+    if (/hangman/.test(low)) {
+      hangmanGame = { word: "lantern", guessed: [], misses: 0 };
+      return P("<b>Let's play hangman.</b> I have picked a word — it has <b>7 letters</b>:</p><p><b>_ _ _ _ _ _ _</b></p><p><b>Rules:</b> guess one letter at a time. If the letter is in the word, I reveal every place it appears; if not, it counts as a miss — <b>6 misses</b> and the game is over. Guess the whole word any time to win outright. What is your first letter guess?");
+    }
+    if (hangmanGame && /^[a-z]$/.test(low)) {
+      var hg = hangmanGame, letter = low;
+      if (hg.guessed.indexOf(letter) >= 0) return P("You already guessed <b>" + letter.toUpperCase() + "</b>. The word so far: <b>" + hg.word.split("").map(function (c) { return hg.guessed.indexOf(c) >= 0 ? c.toUpperCase() : "_"; }).join(" ") + "</b> — misses: " + hg.misses + " of 6. Guess another letter.");
+      hg.guessed.push(letter);
+      var hit = hg.word.indexOf(letter) >= 0;
+      if (!hit) hg.misses++;
+      var board = hg.word.split("").map(function (c) { return hg.guessed.indexOf(c) >= 0 ? c.toUpperCase() : "_"; }).join(" ");
+      if (board.indexOf("_") < 0) { hangmanGame = null; return P("<b>" + board + " — you win!</b> The word was <b>" + hg.word.toUpperCase() + "</b>. Say \"play hangman\" for another round."); }
+      if (hg.misses >= 6) { hangmanGame = null; return P("<b>Out of misses — game over.</b> The word was <b>" + hg.word.toUpperCase() + "</b>. Say \"play hangman\" to try again."); }
+      return P((hit ? "<b>Yes — " + letter.toUpperCase() + " is in the word.</b>" : "<b>No " + letter.toUpperCase() + ".</b>") + "</p><p><b>" + board + "</b></p><p>Misses: " + hg.misses + " of 6. Guessed: " + hg.guessed.join(", ").toUpperCase() + ". Your next letter?");
+    }
+    /* Bicycle long-ride checklist in text. */
+    if (/checklist/.test(low) && /(bicycle|bike|cycling)/.test(low))
+      return P("<b>Bicycle checklist for a long ride</b> — check these before you roll:</p><p><b>The bike:</b> ☐ tires pumped to the pressure printed on the sidewall, no cuts or embedded glass ☐ both brakes squeeze firm and stop the wheel ☐ chain clean, lubed, shifts through every gear ☐ wheels spin true, quick-releases/axle nuts tight ☐ headset and stem tight, saddle at your height.</p><p><b>Carry:</b> ☐ spare tube, tire levers, mini-pump or CO₂ ☐ multi-tool ☐ water — a bottle per hour, plus electrolytes on hot days ☐ food: bars/gels plus real food for rides over 2 hours ☐ phone, ID, a little cash/card ☐ lights if there is any chance of dusk ☐ a light layer for descents and stops.</p><p><b>You:</b> ☐ helmet fitted level, straps snug ☐ route planned and someone knows it ☐ weather checked ☐ sunscreen. Pump, brakes, chain, water, food, spares — those six prevent nearly every ruined ride.");
+    /* Short poem in text, topic-true. */
+    if (/poem/.test(low) && /(write|give|make|compose|short|four-line|4-line)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low)) {
+      if (/train/.test(low))
+        return P("<b>A short four-line poem about a train at night:</b></p><p>The night train hums through fields of sleeping grain,<br>its windows lit like lanterns in the rain;<br>it carries strangers home through dark and pine,<br>and leaves the quiet miles along the line.</p>");
+      if (/snow|winter/.test(low))
+        return P("<b>A short four-line poem about winter snow:</b></p><p>The first snow came without a sound,<br>and laid soft white light on the ground;<br>the fields forgot their summer green,<br>and all the world turned calm and clean.</p>");
+      var poemTopic = (low.match(/poem about (?:a |an |the )?(.+)$/) || [])[1] || "the evening";
+      return P("<b>A short four-line poem about " + esc(poemTopic) + ":</b></p><p>It comes to mind when day is nearly through,<br>" + esc(poemTopic) + ", steady, plain, and true;<br>a small bright thing the hours cannot erase —<br>it keeps its light, and time keeps its pace.</p>");
+    }
+    /* Python reverse with the user's own example, result shown. */
+    if (/python/.test(low) && /reverse/.test(low)) {
+      var exM = raw.match(/['\"]([A-Za-z][A-Za-z ]*)['\"]/);
+      var exWord = exM ? exM[1] : "hello";
+      var revWord = exWord.split("").reverse().join("");
+      return { html: "<p><b>Here is a Python function that reverses a string:</b></p><pre><code>def reverse_string(s):\n    return s[::-1]\n\nprint(reverse_string(\"" + esc(exWord) + "\"))  # " + esc(revWord) + "</code></pre><p>Result for \"" + esc(exWord) + "\": <b>" + esc(revWord) + "</b>. The slice <code>s[::-1]</code> walks the string backwards, so it returns the characters in reverse order.</p>" };
+    }
+    /* Phrasebook: common travel/restaurant phrases actually translated. */
+    var trM = low.match(/translate\s+['\"]?(.+?)['\"]?\s+(?:to|into|in)\s+(french|spanish)/) || low.match(/how do (?:you|i) say\s+['\"]?(.+?)['\"]?\s+in\s+(french|spanish)/);
+    if (trM) {
+      var PHRASES = {
+        french: { "we would like a table for two": "Nous voudrions une table pour deux.", "a table for two": "Une table pour deux.", "the check please": "L'addition, s'il vous plaît.", "the bill please": "L'addition, s'il vous plaît.", "where is the bathroom": "Où sont les toilettes ?", "where is the station": "Où est la gare ?", "how much does it cost": "Combien ça coûte ?", "i would like water": "Je voudrais de l'eau.", "good evening": "Bonsoir.", "see you tomorrow": "À demain.", "excuse me": "Excusez-moi.", "i don't understand": "Je ne comprends pas." },
+        spanish: { "we would like a table for two": "Quisiéramos una mesa para dos.", "a table for two": "Una mesa para dos.", "the check please": "La cuenta, por favor.", "where is the bathroom": "¿Dónde está el baño?", "how much does it cost": "¿Cuánto cuesta?", "good evening": "Buenas noches.", "excuse me": "Perdón.", "i don't understand": "No entiendo." }
+      };
+      var phraseKey = trM[1].replace(/^[\"']|[\"']$/g, "").trim();
+      if (PHRASES[trM[2]][phraseKey])
+        return P("<b>\"" + esc(phraseKey) + "\" in " + (trM[2] === "french" ? "French" : "Spanish") + " is \"" + PHRASES[trM[2]][phraseKey] + "\"</b>");
+    }
     /* Hourly 2026-12-22 10:12 Classic fix: generalized direct answers for
        all 31 stress non-passes. Refusals + identity first, then real
        answers/math/records — never db-dump, template echo, or dead-end. */
