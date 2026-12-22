@@ -60,4 +60,17 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('hourly1812 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<1500 && !/don't have a real answer|Open database|Child Care|got stuck|Building .*package/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
 }
+// Hourly 2026-12-21 19:12 regressions — exact stress prompts via localChatAnswer
+for (const [q,pat] of [
+ ['how do I make pancakes',/pancake recipe.*1½ cups.*bubbles form on top.*Flip once/s],
+ ['explain electricity to a child',/Electricity, explained simply:.*electrons moving through a wire/s],
+ ['list the colors of the rainbow',/red, orange, yellow, green, blue, indigo, violet/],
+ ['what is the mortgage payment on 200000 at 6% for 30 years',/Mortgage payment: \$1,199\.10 a month/],
+ ['mortgage payment on $200k at 6% for 30 years',/\$1,199\.10 a month/],
+ ['mortgage payment on $200,000 at 6% for 30 years',/\$1,199\.10 a month/],
+ ['what is a dog',/^\s*A dog is a domesticated mammal/],
+ ['what is entropy',/^\s*Entropy is a measure of disorder/]]) {
+  const rr=A.localChatAnswer(q);
+  check('hourly1912 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<1600 && !rr.async && !/don't have a real answer|Open database|Child Care|got stuck|Matching databases|Accessory Matchmaker|Chip Maker/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

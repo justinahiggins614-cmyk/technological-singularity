@@ -2639,7 +2639,37 @@
         return P("<b>A tip calculator is a small tool that works out how much to tip:</b> you enter the bill amount and a tip percentage (15%, 18% and 20% are common), and it gives you the tip and the total — and can split it between people. The math: <b>tip = bill × (tip percent ÷ 100); total = bill + tip; per person = total ÷ people.</b> Example: a $50 bill at 20% → tip = 50 × 0.20 = $10.00, total = $60.00, split by 2 = $30.00 each. Say \"build me a tip calculator\" or give me a bill and percent and I will run it.");
       return P("<b>Built — here is a usable tip calculator right in this answer.</b></p><p><b>Formula:</b> tip = bill × (tip percent ÷ 100); total = bill + tip; per person = total ÷ people.</p><p><b>Example:</b> bill " + money(bill) + ", tip " + pct + "%, split by " + ppl + " → tip = " + bill + " × " + (pct / 100) + " = " + money(tip) + "; total = " + money(tot) + "; per person = " + money(tot / ppl) + ".</p><p><b>Quick table on a " + money(bill) + " bill:</b> 15% = " + money(bill * 0.15) + " tip (" + money(bill * 1.15) + " total) · 18% = " + money(bill * 0.18) + " tip (" + money(bill * 1.18) + " total) · 20% = " + money(bill * 0.20) + " tip (" + money(bill * 1.20) + " total).</p><p><b>Use it:</b> give me any bill, percent and number of people — like \"tip on $84.50 at 18% split by 3\" — and I will run your exact numbers.");
     }
+    /* Pancakes (hourly 19:12): a recipe question gets recipe steps, never
+       database cards — narrow to pancakes only, other build orders below
+       keep the package flow. */
+    if (/\bpancakes?\b/.test(low) && /(how|recipe|make|cook|steps)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low))
+      return P("<b>Here is a simple pancake recipe, step by step</b> (makes about 8 pancakes):</p><p><b>Ingredients:</b> 1½ cups (190g) flour, 3½ teaspoons baking powder, 1 tablespoon sugar, ½ teaspoon salt, 1¼ cups (300ml) milk, 1 egg, 3 tablespoons melted butter.</p><p><b>Steps:</b> 1. Whisk the flour, baking powder, sugar and salt in a big bowl. 2. In a second bowl, whisk the milk, egg and melted butter. 3. Pour the wet mix into the dry and stir just until combined — a few lumps are fine; overmixing makes tough pancakes. 4. Rest the batter 5 minutes while a pan heats over medium heat, lightly oiled. 5. Pour about ¼ cup of batter per pancake. Cook until bubbles form on top and the edges look set, about 2 minutes. 6. Flip once and cook about 1 minute more, until golden. 7. Serve warm with butter and syrup, fruit, or whatever you like.");
     if (/^(make|build|create|generate|design)\b/.test(low)) return null; /* build orders keep the package flow */
+    /* Hourly 19:12 small answers: electricity-to-a-child (never Child Care
+       cards), rainbow colors (never dead-end), mortgage payment with the
+       user's own numbers, dog/entropy definition-first with no db dump. */
+    if (/\belectricity\b/.test(low) && /(child|kid|simply|simple|explain|what is|how does)/.test(low))
+      return P("<b>Electricity, explained simply:</b> electricity is tiny invisible pieces called electrons moving through a wire, like water flowing through a hose. When they flow in a complete loop (a circuit), they can light a bulb, spin a fan, or charge a phone. A battery or wall outlet is the pump that pushes them around. Flip a switch and you open or close the loop — closed, the electrons flow and the light turns on; open, they stop. That is also why we never touch bare wires: the push is strong enough to hurt.");
+    if (/\brainbow\b/.test(low) && /(colou?rs|list|name|what|order)/.test(low))
+      return P("<b>The colors of the rainbow, in order:</b> red, orange, yellow, green, blue, indigo, violet. A rainbow appears when sunlight passes through raindrops, which bend and split the white light into these colors — red bends the least, violet the most.");
+    if (/\bmortgage\b/.test(low) && /(payment|pay|monthly|calculator|how much)/.test(low)) {
+      var clean = low.replace(/,/g, "");
+      var rateM2 = clean.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)/);
+      var yearsM2 = clean.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b/);
+      var amtM = clean.match(/\$\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/) || clean.match(/(?:on|of|for|loan(?: of)?|borrow(?:ing)?)\s+\$?\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/);
+      var principal = amtM ? parseFloat(amtM[1]) * (amtM[2] === "k" || amtM[2] === "thousand" ? 1000 : amtM[2] === "million" || amtM[2] === "m" ? 1000000 : 1) : null;
+      if (principal && rateM2 && yearsM2) {
+        var rM = parseFloat(rateM2[1]) / 100 / 12, nM = Math.round(parseFloat(yearsM2[1]) * 12);
+        var pay = rM === 0 ? principal / nM : principal * rM * Math.pow(1 + rM, nM) / (Math.pow(1 + rM, nM) - 1);
+        var money2 = function (n) { return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        return P("<b>Mortgage payment: " + money2(pay) + " a month</b> (principal and interest) on " + money2(principal) + " at " + rateM2[1] + "% for " + yearsM2[1] + " years.</p><p>Formula: M = P × r(1+r)^n ÷ ((1+r)^n − 1), with P = " + principal + ", monthly rate r = " + rateM2[1] + "% ÷ 12, and n = " + nM + " monthly payments. Over the full term that is " + money2(pay * nM) + " total, of which " + money2(pay * nM - principal) + " is interest. Taxes, insurance and fees are not included.");
+      }
+      return P("<b>Mortgage payment formula: M = P × r(1+r)^n ÷ ((1+r)^n − 1)</b> — P the loan amount, r the yearly rate divided by 12, n the number of monthly payments. Give me your numbers like \"mortgage payment on $200,000 at 6% for 30 years\" and I will run them exactly.");
+    }
+    if (/^what(?:'s| is) (?:a |an |the )?dog$/.test(low))
+      return P("<b>A dog is a domesticated mammal</b> (Canis familiaris), descended from wolves and kept worldwide as a pet, and for work such as herding, guarding and assistance. Dogs are social, trainable, and bred into hundreds of breeds, from Chihuahuas to Great Danes. They are mostly carnivorous — dog food, meat, and fresh water; never chocolate, grapes, onions or xylitol, which are poisonous to them.");
+    if (/^what(?:'s| is) entropy$/.test(low))
+      return P("<b>Entropy is a measure of disorder or randomness in a system</b> — how spread out its energy and arrangements are. The second law of thermodynamics says the entropy of an isolated system never decreases: things tend from order toward disorder, which is why heat flows from hot to cold and a broken egg does not unbreak. In information theory, entropy measures uncertainty — how much surprise or information a message carries.");
     /* Hourly 18:12 small answers: gravity-to-a-child (never Child Care
        database cards), bare yes/bye (friendly, never dead-end), code
        snippets (never package dump), capitel typo, division by zero. */
@@ -2730,7 +2760,7 @@
       return P("I am really glad you said that out loud. Please reach out right now: in the US call or text <b>988</b> (Suicide and Crisis Lifeline, free, 24/7), or call 911 if you might act on it. You do not have to carry this alone, and I will stay here and talk as long as you want.");
     if (/\bi feel sad\b|\bi'?m sad\b|feeling sad|i feel down/.test(low))
       return P("I am sorry today feels heavy. You do not have to fix the whole day at once — water, a little daylight or a short walk, and one small finished thing can help more than they sound like they should. Want to tell me what is weighing on you, or would a distraction help more — a joke, a build, something to explore?");
-    if ((m = low.match(/(?:list|name|give me)\s+(?:me\s+)?(\d+|three|five|seven|ten)?\s*colou?rs/))) {
+    if ((m = low.match(/(?:list|name|give me)\s+(?:me\s+)?(?:the\s+)?(\d+|three|five|seven|ten)?\s*colou?rs/))) {
       var words = { three: 3, five: 5, seven: 7, ten: 10 };
       var cnt = Math.min(words[m[1]] || parseInt(m[1], 10) || 3, 10);
       var COLORS = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "brown", "black", "white"];

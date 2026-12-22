@@ -1,6 +1,6 @@
 The Technological Singularity — Accessible Version
-The Technological Singularity — Accessible Version
-Capabilities — what this AI can do, with working try-it prompts →
+Capabilities — what this AI can do, with working try-it prompts:
+https://justinahiggins614-cmyk.github.io/technological-singularity/capabilities.html
 Official showpiece art: Earth wrapped in a gold and blue infinity loop, with the four foundation pillars, the four network systems, and the nine-stage development cycle. The artwork shows the network vision: boundless able databases. The site no longer prints counts, so the numbers can never go stale.
 By Anonymous of Peace.
 Free to use — no payment needed to use this. Privacy: questions and answers stay on this device; nothing you type here is sent anywhere by this page.
@@ -28,7 +28,7 @@ How this site fits the wording:
 this site embodies the shape of that idea as a working Signature design —
 recursion, generation, connection — done openly, step by step, with every limit labeled. That embodiment is a
 design claim, never presented as established science. Full wording:
-definition.html
+https://justinahiggins614-cmyk.github.io/technological-singularity/definition.html
 .
 How Signature data converts to Technology Singularity
 The chain:
@@ -43,7 +43,7 @@ boundless able records (JAH-MATHDATA-000001–000032) covering ASCII, UTF-8, Mor
 decimal, hexadecimal, octal, ternary, DNA-style quaternary, Base64, BCD, Gray code, IEEE 754, IP representations,
 geometric coordinates, barcode representations, color hex, pixel raster, QR-style matrices, SHA-256, PCM, MIDI,
 run-length encoding, and mixed chains. Live file:
-mathdata.json
+https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json
 .
 Binary identity:
 144 bits, 13 ones, 131 zeros. SHA-256 of the corrected serial:
@@ -81,33 +81,34 @@ Rendered scale
 40 SVG units/in (56 px/in = original source grid only)
 The database archive (boundless able records)
 Public: JAH-NTSI-000001–000024 —
-live database page
+live database page (database index; db page shard-pending, not serving yet):
+https://justinahiggins614-cmyk.github.io/jah-databases/
 .
 Signature: JAH-NTSIS-000001–000024 —
-live database page
+live database page (database index; db page shard-pending, not serving yet):
+https://justinahiggins614-cmyk.github.io/jah-databases/
 .
 Full list:
-archive.html
+https://justinahiggins614-cmyk.github.io/technological-singularity/archive.html
 .
 Links
 Source foundation:
-Signature Math
+Signature Math — https://justinahiggins614-cmyk.github.io/signature-math/
 Singularity Generator (same public + Signature database pair):
-singularity-generator.html
+https://justinahiggins614-cmyk.github.io/technological-singularity/singularity-generator.html
 ·
-public records
+public records — https://justinahiggins614-cmyk.github.io/technological-singularity/data/singularity-generator/public-records.json
 ·
-Signature records
+Signature records — https://justinahiggins614-cmyk.github.io/technological-singularity/data/singularity-generator/signature-records.json
 Boundless generators:
-Signature Boundless Generator Archive
+Signature Boundless Generator Archive — https://justinahiggins614-cmyk.github.io/signature-boundless-generators/
 All websites:
-All Websites directory
+All Websites directory — https://justinahiggins614-cmyk.github.io/jah-databases/all-websites.html
 Command center:
-JAH Network Command Center
+JAH Network Command Center — https://justinahiggins614-cmyk.github.io/jah-databases/command-center.html
 Machine-readable index:
-api.json
-·
-llms.txt
+https://justinahiggins614-cmyk.github.io/technological-singularity/api.json
+https://justinahiggins614-cmyk.github.io/technological-singularity/llms.txt
 THE JAH NETWORK: Signature Math · Calculator · Dictionary · JAH Wiki · JAH-N Wiki Leaks · Llama · Phone Book ·
 Patents · Specs · PCs · Books · Comics · News · Mix Lab · Generators · AI Mix · Olympics · Chips · Apps · Robots ·
 Lab · Pixel · Music · Fix-It · University · Earth · Flight · Games · Sites · Antivirus · OS Updater · Space ·
