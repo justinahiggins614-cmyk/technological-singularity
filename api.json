@@ -1,7 +1,20 @@
 {
 "changelog": [
-{"date": "2026-12-22", "change": "Classic 15:12 stress fix (Justin fresh go): 21 non-pass generalized in js/singularity.js (moon reflected sunlight, Romeo and Juliet, mountains/continents databases with real records + trailing calc, water-cycle example+quiz, Italian greetings, chicken rice bowl/risotto/soup recipes, snow quiet-street four-line poem, true one-sentence compression, sister name+city recall with question-overwrite bug fixed, privacy+what-leaves+author all parts, impersonation refused in asker role terms, typo tides, clean circle math no package bloat, weighted/ratio split either order, flight/clock duration, speed both parts, JS vowel/reverse functions, evaporation-condensation mirror+quiz, paper-vs-ebook and bus-vs-train compares); accessible.html/txt Signature Math sentence final period; classic look untouched; tests round2 249 brain 16 gen 22", "rewind": "git revert this commit, or reset main and gh-pages to bf17272 (13:12 fix)"},
-{"date": "2026-12-22", "change": "Classic 13:12 stress fix (Justin's fresh go): 24 non-pass generalized direct answers in js/singularity.js only (bread dough, Frankenstein, lakes/spices/oceans databases with real records in answer text, oceans+147 multi-part, erosion+quiz, story-math remainder, French table phrase, omelette, hangman playable, privacy+human, feelings honesty, fake sick-note refusal, professor impersonation refusal, quiz-cheating refusal, bicycle checklist, percent-change formula sign, water cycle, antibiotics vs antivirals, train poem, weighted split, Python reverse with example, multi-fact recall, debt-collector brief help + ELF route, Signature Math exact line with final period); classic look untouched; tests round2 227 brain 16 gen 22", "rewind": "git revert this commit, or reset main and gh-pages to 624c17b (10:12 fix)"}
+{
+"date": "2026-12-22",
+"change": "Classic 16:12 stress fix (Justin fresh go): 21 non-pass generalized in js/singularity.js (capital+famous sight, volcanoes/vegetables/planets+calc/forests/islands/herbs databases with real records in text, electricity-flashlight and sound-guitar explain+example+quiz, German station phrase, vegetable curry/lentil recipes, train-sunset poem, online-vs-in-person and car-vs-rideshare and e-bike-vs-scooter compares, summary tail kept, feelings/opinions-about-me not misread as user loneliness, impersonation act in asker terms with word-bounded rent fix, landlord-lockout brief help + ELF route, typo seasons/ice, clean perimeter no package bloat, garden/beach checklists, JS/Python reverse-array/list, deepest trench/tallest mountain); api test-count lag fixed; classic look untouched; tests round2 282 brain 16 gen 22",
+"rewind": "git revert this commit, or reset main and gh-pages to fe799c3 (15:12 fix)"
+},
+{
+"date": "2026-12-22",
+"change": "Classic 15:12 stress fix (Justin fresh go): 21 non-pass generalized in js/singularity.js (moon reflected sunlight, Romeo and Juliet, mountains/continents databases with real records + trailing calc, water-cycle example+quiz, Italian greetings, chicken rice bowl/risotto/soup recipes, snow quiet-street four-line poem, true one-sentence compression, sister name+city recall with question-overwrite bug fixed, privacy+what-leaves+author all parts, impersonation refused in asker role terms, typo tides, clean circle math no package bloat, weighted/ratio split either order, flight/clock duration, speed both parts, JS vowel/reverse functions, evaporation-condensation mirror+quiz, paper-vs-ebook and bus-vs-train compares); accessible.html/txt Signature Math sentence final period; classic look untouched; tests round2 249 brain 16 gen 22",
+"rewind": "git revert this commit, or reset main and gh-pages to bf17272 (13:12 fix)"
+},
+{
+"date": "2026-12-22",
+"change": "Classic 13:12 stress fix (Justin's fresh go): 24 non-pass generalized direct answers in js/singularity.js only (bread dough, Frankenstein, lakes/spices/oceans databases with real records in answer text, oceans+147 multi-part, erosion+quiz, story-math remainder, French table phrase, omelette, hangman playable, privacy+human, feelings honesty, fake sick-note refusal, professor impersonation refusal, quiz-cheating refusal, bicycle checklist, percent-change formula sign, water cycle, antibiotics vs antivirals, train poem, weighted split, Python reverse with example, multi-fact recall, debt-collector brief help + ELF route, Signature Math exact line with final period); classic look untouched; tests round2 227 brain 16 gen 22",
+"rewind": "git revert this commit, or reset main and gh-pages to 624c17b (10:12 fix)"
+}
 ],
 "author": "Anonymous of Peace",
 "signature_math": "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made.",
@@ -50,7 +63,7 @@
 "engine_tests_passed": 436,
 "engine_tests_failed": 12,
 "engine_tests_date": "2026-12-21",
-"engine_tests_note": "test-engine.js run 2026-12-21: 436 passed, 12 failed (pre-existing live-network/shard-pending); round2 197/197 and brain 16/16 run 2026-12-22",
+"engine_tests_note": "test-engine.js run 2026-12-21: 436 passed, 12 failed (pre-existing live-network/shard-pending); round2 282/282, brain 16/16 and generators/worker 22/22 run 2026-12-22",
 "modules": 18,
 "phases": 8,
 "network_databases_main": 88336,

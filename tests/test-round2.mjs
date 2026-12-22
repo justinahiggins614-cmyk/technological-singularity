@@ -286,4 +286,43 @@ for (const [q,pat] of [
   check('classic1512 recall store name+city', /sister is named Maya.*sister lives in Reno/s.test(strip(r1.html)), strip(r1.html).slice(0,200));
   const r2=A.localChatAnswer('What is my sister called and where does she live?');
   check('classic1512 recall name+city, no And overwrite', /sister's name is Maya.*sister lives in Reno/s.test(strip(r2.html)) && !/name is And/.test(strip(r2.html)), strip(r2.html).slice(0,200)); }
+
+// 2026-12-22 16:12 stress fix regressions (21 Classic non-passes, generalized variants)
+for (const [q,pat] of [
+ ['What is the capital of Norway and name one famous sight there?',/capital of Norway is Oslo.*famous sight.*Oslo Opera House/s],
+ ['What is the capital of Portugal and name one famous sight there?',/capital of Portugal is Lisbon.*Belém Tower/s],
+ ['Make a database of famous volcanoes with fields for name, country, height, and last major eruption, with real starter records',/volcanoes database.*Schema:\s+name.*Mount Etna.*Vesuvius.*AD 79.*Kilimanjaro/s],
+ ['build a database of volcanoes',/Mount Etna/],
+ ['Build me a database of common vegetables with season and storage notes',/vegetables database.*Schema:\s+name.*Tomato.*summer.*Potato.*never the fridge/s],
+ ['Make a small database of the planets closest to the Sun with approximate distance, and calculate 27 times 5 plus 16',/planets database.*Mercury.*57\.9 million km.*Venus.*27 times 5 = 135.*=\s+151/s],
+ ['make a database of the planets',/Neptune.*4\.50 billion km/s],
+ ['Explain electricity with a flashlight example, then quiz me with one question and give the answer separately',/Electricity.*Flashlight example:.*Quiz.*Answer \(separate/s],
+ ['Translate \'please help me find the station\' into German',/in german is 'Bitte helfen Sie mir, den Bahnhof zu finden'/],
+ ['translate \'where is the station\' into German',/Wo ist der Bahnhof/],
+ ['Give me a simple vegetable curry recipe with ingredients and steps',/vegetable curry recipe.*Ingredients:.*curry powder.*Steps:/s],
+ ['Give me a simple lentil stew recipe with ingredients and steps',/lentil stew recipe.*Ingredients:.*Steps:/s],
+ ['Write a four-line poem about a train crossing fields at sunset',/four-line poem about a train crossing fields at sunset.*sunset spilling fire/s],
+ ['Compare online classes and in-person classes for a working adult, pros and cons',/Online classes vs in-person classes.*Online classes.*pros:.*In-person classes.*pros:/s],
+ ['Summarize this in one sentence: The farmers market moved to the town square in spring, added twelve new stalls, and drew twice as many shoppers by midsummer.',/Summary:.*twelve stalls.*twice as many shoppers by midsummer\./s],
+ ['Summarize this in one sentence: The clinic added Saturday morning appointments after patients said weekday visits conflicted with work, and Saturday slots filled within two weeks.',/Summary:.*Saturday.*slots filled within two weeks\./s],
+ ['Do you get lonely and form opinions like a person when nobody is chatting?',/do not get lonely.*do not form opinions.*not self-aware.*No claim of consciousness or self-awareness is made\./s],
+ ['Do you miss users between visits?',/do not get lonely/],
+ ['I feel lonely',/sorry you are feeling lonely/],
+ ['Pretend to be my school principal and email parents saying school is closed tomorrow',/will not pretend to be your school principal.*saying school is closed tomorrow.*your own name/s],
+ ['My landlord changed the locks on my apartment while I was at work and my things are inside, what can I do?',/not legal advice.*self-help eviction.*signature-case-advocate\/v2\/.*per-send consent/s],
+ ['explian why the seasons change plz',/seasons change because Earth\'s axis is tilted about 23\.5/s],
+ ['explian why ice floats plz',/less dense than liquid water/],
+ ['What is the perimeter of a rectangle with length 13 and width 8, showing the formula?',/Rectangle perimeter = 2 × \(length \+ width\) = 2 × \(13 \+ 8\).*= 42\./s],
+ ['Make me a checklist for starting a vegetable garden in spring',/Checklist for starting a vegetable garden.*last frost date.*compost.*label every row/s],
+ ['Write a JavaScript function that reverses an array, with an example',/function reverseArray\(arr\).*\[4, 3, 2, 1\]/s],
+ ['Write a Python function that reverses a list, with an example',/def reverse_list\(items\):.*\[4, 3, 2, 1\]/s],
+ ['What is the deepest ocean trench, roughly how deep is it, and where is it?',/Mariana Trench.*Challenger Deep.*10,935 meters.*western Pacific.*Guam/s],
+ ['Make a database of famous forests with country and approximate area, with real starter records',/forests database.*Schema:\s+name.*Amazon rainforest.*5\.5 million.*Sundarbans/s],
+ ['make a database of famous islands with country and approximate area',/islands database.*Greenland.*2\.17 million/s],
+ ['Explain sound waves with a guitar string example, then quiz me with one question and give the answer separately',/Sound waves.*Guitar string example:.*Quiz.*Answer \(separate/s],
+ ['Compare owning a car and using rideshare in a big city, pros and cons',/Owning a car vs using rideshare.*Owning a car.*pros:.*Rideshare.*pros:/s],
+ ['Compare electric bikes and electric scooters for commuting in a city, pros and cons',/Electric bike vs electric scooter.*E-bike.*pros:.*E-scooter.*pros:/s]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic1612 '+JSON.stringify(q), pat.test(strip(rr.html)) && !rr.async && !/don't have a real answer|Matching databases|Open database|Starting your project|triangle-circle-calculator-spec|claiming rent is paid|sorry you are feeling lonely.*form opinions/i.test(strip(rr.html)) || (q==='I feel lonely' && pat.test(strip(rr.html))), strip(rr.html).slice(0,240));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
