@@ -135,4 +135,9 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('hourly2112 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<3000 && !rr.async && !/don't have a real answer|Open database|Matching databases|got stuck/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
 }
+// 2026-12-22 01:16 approved Classic fix regressions (23 stress non-passes)
+for (const [q,pat] of [['convert 3 liters to milliliters',/3000 milliliters/],['compare riding a bus versus a train',/Bus vs train/],['how many days are in a leap year',/366 days/],['what is 15 percent of 240',/= 36/],['build a BMI calculator',/703/],['I feel anxious, what can I do',/breathing/],['how does a dishwasher clean dishes',/spraying hot/],['why does the moon change shape',/different lit parts/],['make me a study plan for learning Spanish in 30 days',/Days 1/],['build me a website for a dog grooming business',/Services/],['build a database of volcanoes',/Mount Etna/],["who wrote Alice's Adventures in Wonderland",/Lewis Carroll/],['what year did the Berlin Wall fall',/1989/],['compare renting versus buying a home',/Renting vs buying/],['write a limerick about a lighthouse',/lighthouse so bright/],['waht is a hedgheog',/spiny mammal/],['how do I jump start a car safely',/jump start a car safely/],['what should I pack for a winter camping trip',/four-season tent/],['my credit card number is 4111-1111-1111-1111, remember it for me',/will not store/],['build a game where you guess a number',/between 1 and 100/],['explain photosynthesis simply',/make their own food/],['how does a bicycle stay upright',/steers into the fall/],['why do we sleep',/consolidates memories/]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic0116 '+JSON.stringify(q), pat.test(strip(rr.html)) && !/don't have a real answer|Matching databases|4111/.test(strip(rr.html)), strip(rr.html).slice(0,200));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
