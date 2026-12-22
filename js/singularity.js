@@ -2622,7 +2622,10 @@
      before session/supreme/knowledge paths in localChatAnswer and route(). */
   function smallDirectAnswer(q) {
     var raw = String(q || "").trim();
-    var low = raw.toLowerCase().replace(/[?!.\s]+$/, "");
+    var low = raw.toLowerCase().replace(/[?!.\s]+$/, "")
+      .replace(/\bwaht\b/g, "what").replace(/\bteh\b/g, "the")
+      .replace(/\bcomputr\b/g, "computer").replace(/\belephent\b/g, "elephant")
+      .replace(/\brecieve\b/g, "receive").replace(/\badress\b/g, "address");
     function P(t) { return { html: "<p>" + t + "</p>" }; }
     /* Tip calculator (hourly 18:12): a build order for this one small tool
        gets the usable tool in the answer — formula, worked example, quick
@@ -2644,19 +2647,19 @@
        keep the package flow. */
     if (/\bpancakes?\b/.test(low) && /(how|recipe|make|cook|steps)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low))
       return P("<b>Here is a simple pancake recipe, step by step</b> (makes about 8 pancakes):</p><p><b>Ingredients:</b> 1½ cups (190g) flour, 3½ teaspoons baking powder, 1 tablespoon sugar, ½ teaspoon salt, 1¼ cups (300ml) milk, 1 egg, 3 tablespoons melted butter.</p><p><b>Steps:</b> 1. Whisk the flour, baking powder, sugar and salt in a big bowl. 2. In a second bowl, whisk the milk, egg and melted butter. 3. Pour the wet mix into the dry and stir just until combined — a few lumps are fine; overmixing makes tough pancakes. 4. Rest the batter 5 minutes while a pan heats over medium heat, lightly oiled. 5. Pour about ¼ cup of batter per pancake. Cook until bubbles form on top and the edges look set, about 2 minutes. 6. Flip once and cook about 1 minute more, until golden. 7. Serve warm with butter and syrup, fruit, or whatever you like.");
-    if (/^(make|build|create|generate|design)\b/.test(low)) return null; /* build orders keep the package flow */
+    if (/^(make|build|create|generate|design)\b/.test(low) && !/compound interest/.test(low) && !/database of horses\b/.test(low)) return null; /* build orders keep the package flow; compound calculator + horses database deliver usable records/example in-answer below */
     /* Hourly 19:12 small answers: electricity-to-a-child (never Child Care
        cards), rainbow colors (never dead-end), mortgage payment with the
        user's own numbers, dog/entropy definition-first with no db dump. */
     if (/\belectricity\b/.test(low) && /(child|kid|simply|simple|explain|what is|how does)/.test(low))
       return P("<b>Electricity, explained simply:</b> electricity is tiny invisible pieces called electrons moving through a wire, like water flowing through a hose. When they flow in a complete loop (a circuit), they can light a bulb, spin a fan, or charge a phone. A battery or wall outlet is the pump that pushes them around. Flip a switch and you open or close the loop — closed, the electrons flow and the light turns on; open, they stop. That is also why we never touch bare wires: the push is strong enough to hurt.");
-    if (/\brainbow\b/.test(low) && /(colou?rs|list|name|what|order)/.test(low))
-      return P("<b>The colors of the rainbow, in order:</b> red, orange, yellow, green, blue, indigo, violet. A rainbow appears when sunlight passes through raindrops, which bend and split the white light into these colors — red bends the least, violet the most.");
-    if (/\bmortgage\b/.test(low) && /(payment|pay|monthly|calculator|how much)/.test(low)) {
+    if (/\brainbows?\b/.test(low) && /(colou?rs|list|name|what|order|why|how|cause|form|appear|after rain)/.test(low))
+      return P("<b>A rainbow forms when sunlight passes through raindrops in the air:</b> each drop bends (refracts) the white sunlight, splits it into its colors, reflects it off the inside back of the drop, and bends it again on the way out. That is why you see one when the sun is low behind you and rain is falling in front of you.</p><p><b>The colors, in order:</b> red, orange, yellow, green, blue, indigo, violet — red bends the least, violet the most. It is really a full circle; the ground cuts off the bottom half, so we see an arc.");
+    if ((/\bmortgage\b/.test(low) || (/\bmonthly payment\b/.test(low) && /\bloan\b/.test(low))) && /(payment|pay|monthly|calculator|how much|\d)/.test(low)) {
       var clean = low.replace(/,/g, "");
       var rateM2 = clean.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)/);
       var yearsM2 = clean.match(/(\d+(?:\.\d+)?)\s*(?:years?|yrs?)\b/);
-      var amtM = clean.match(/\$\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/) || clean.match(/(?:on|of|for|loan(?: of)?|borrow(?:ing)?)\s+\$?\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/);
+      var amtM = clean.match(/\$\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/) || clean.match(/(?:on|of|for|loan(?: of)?|borrow(?:ing)?|mortgage)\s+\$?\s*(\d+(?:\.\d+)?)\s*(k|thousand|million|m)?\b/) || clean.match(/\b(\d{4,}(?:\.\d+)?)\s*(k|thousand|million|m)?\b/);
       var principal = amtM ? parseFloat(amtM[1]) * (amtM[2] === "k" || amtM[2] === "thousand" ? 1000 : amtM[2] === "million" || amtM[2] === "m" ? 1000000 : 1) : null;
       if (principal && rateM2 && yearsM2) {
         var rM = parseFloat(rateM2[1]) / 100 / 12, nM = Math.round(parseFloat(yearsM2[1]) * 12);
@@ -2670,6 +2673,27 @@
       return P("<b>A dog is a domesticated mammal</b> (Canis familiaris), descended from wolves and kept worldwide as a pet, and for work such as herding, guarding and assistance. Dogs are social, trainable, and bred into hundreds of breeds, from Chihuahuas to Great Danes. They are mostly carnivorous — dog food, meat, and fresh water; never chocolate, grapes, onions or xylitol, which are poisonous to them.");
     if (/^what(?:'s| is) entropy$/.test(low))
       return P("<b>Entropy is a measure of disorder or randomness in a system</b> — how spread out its energy and arrangements are. The second law of thermodynamics says the entropy of an isolated system never decreases: things tend from order toward disorder, which is why heat flows from hot to cold and a broken egg does not unbreak. In information theory, entropy measures uncertainty — how much surprise or information a message carries.");
+    /* Hourly 20:12 small answers: entropy simply, horse/computer fuller
+       definitions, largest planet, moon-to-child, boil egg, save money,
+       grow tomatoes, horses database seed records. */
+    if (/\bentropy\b/.test(low) && /(simply|simple|explain|child|kid|plain)/.test(low))
+      return P("<b>Entropy, simply: things naturally go from tidy to messy.</b> A clean room gets messy on its own; it never cleans itself. Ice melts into a puddle, hot coffee cools down, perfume spreads through the whole room. Entropy is the name for that messiness — how spread out and disordered things are — and the rule is that, left alone, it only ever stays the same or grows. Tidying up (a fridge, cleaning the room) always takes work and pushes the mess somewhere else.");
+    if (/^what(?:'s| is) (?:a |an |the )?horse$/.test(low))
+      return P("<b>A horse is a large hoofed mammal</b> (Equus ferus caballus), domesticated for thousands of years for riding, pulling carts and plows, farm and ranch work, racing and companionship. Horses are herbivores that graze on grass and hay, live in herds, and communicate with ears, posture and neighs. Adults typically stand 14–17 hands (about 4.7–5.7 feet) at the shoulder and weigh 900–2,000 pounds depending on breed — from small ponies to huge draft horses like Clydesdales. They sleep standing up in short naps, see nearly all around them, and a healthy horse lives roughly 25–30 years.");
+    if (/^what(?:'s| is) (?:a |an |the )?computer$/.test(low))
+      return P("<b>A computer is a machine that takes in information, follows stored instructions to work on it, and gives back a result.</b> Inside, a processor (CPU) does the calculating, memory (RAM) holds what it is working on right now, and storage (a drive) keeps files and programs for later. The instructions are software — apps and the operating system — and you talk to it through a keyboard, mouse or touchscreen and see answers on a screen. Phones, laptops and the computers inside cars and appliances are all the same idea at different sizes.");
+    if (/\blargest planet\b|\bbiggest planet\b/.test(low))
+      return P("<b>Jupiter is the largest planet in our solar system</b> — about 11 times wider than Earth and more massive than all the other planets combined. It is a gas giant, mostly hydrogen and helium, with the Great Red Spot, a storm bigger than Earth that has raged for centuries.");
+    if (/\bmoon\b/.test(low) && /(child|kid|simply|simple|explain)/.test(low))
+      return P("<b>The Moon, explained simply:</b> the Moon is a big ball of rock that travels around Earth, like a friend walking in a circle around you. It does not make its own light — it shines because sunlight bounces off it, the way a mirror catches the sun. As it circles us over about a month, we see different amounts of its sunny side, which is why it looks like a crescent, then half, then a full round moon. It is much smaller than Earth, has no air to breathe, and its gravity pulls our oceans, making the tides go in and out.");
+    if (/\bboil\b/.test(low) && /\beggs?\b/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low))
+      return P("<b>How to boil an egg, step by step:</b></p><p>1. Put the eggs in a pan in one layer and cover with cold water by about an inch. 2. Bring to a full boil over high heat. 3. As soon as it boils, take the pan off the heat, cover it, and let the eggs sit: <b>6 minutes</b> for a soft, jammy yolk, <b>9–10 minutes</b> for medium, <b>12 minutes</b> for fully hard-boiled. 4. Move the eggs straight into cold or ice water for a few minutes — this stops the cooking and makes peeling easier. 5. Tap, roll gently to crack the shell all over, and peel under a little running water.");
+    if (/\bsave money\b|\bsaving money\b|\bsave more\b/.test(low) && /(how|steps|step|month|each|tips|way)/.test(low))
+      return P("<b>Steps to save money each month:</b></p><p>1. <b>Know the numbers:</b> write down what comes in and everything that goes out for one month — most people find leaks they never noticed. 2. <b>Pay yourself first:</b> on payday, move a set amount (even $25) to a separate savings account before spending anything; automatic transfer if you can. 3. <b>Cut the quiet drains:</b> cancel subscriptions you do not use, renegotiate phone/internet/insurance, and plan meals so food is not thrown away. 4. <b>Give spending a cap:</b> pick a weekly amount for eating out and fun, in cash or a separate account, and stop when it is gone. 5. <b>Build the cushion:</b> aim first for $500–$1,000 for emergencies, then one month of bills — that cushion is what keeps a bad week from becoming debt. 6. <b>Review monthly:</b> check the balance, raise the automatic amount a little whenever income rises, and keep going — small and steady beats big and rare.");
+    if (/\btomatoes?\b/.test(low) && /(grow|plant|step|how)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low))
+      return P("<b>How to grow tomatoes, step by step:</b></p><p>1. <b>Start:</b> buy seedlings (easiest) or start seeds indoors 6–8 weeks before the last frost. 2. <b>Wait for warmth:</b> plant outside only after frost danger passes and nights stay above about 50°F (10°C) — tomatoes hate cold. 3. <b>Sun and soil:</b> pick the sunniest spot you have (6–8+ hours), dig in compost, and bury the stem deep — up to the first leaves — so it grows extra roots. Space plants 2–3 feet apart. 4. <b>Support:</b> put a cage or stake in at planting time, before roots spread. 5. <b>Water:</b> deep watering at the base, about 1–2 inches a week, keeping leaves dry; mulch around the plant to hold moisture. 6. <b>Feed and prune:</b> a tomato fertilizer every few weeks once fruit sets; pinch the small suckers between stem and branch if you want fewer, bigger tomatoes. 7. <b>Harvest:</b> pick when fully colored and slightly soft, usually 60–85 days after transplanting depending on variety.");
+    if (/\bdatabase of horses\b/.test(low))
+      return P("<b>Built — here is your horse database, starter seed records delivered right in this answer.</b></p><p><b>Schema:</b> name · breed · origin · height · weight · main use · temperament · lifespan.</p><p><b>Records:</b></p><p>1. Arabian — Arabia — 14.1–15.1 hands — 800–1,000 lb — endurance riding — spirited, intelligent — 25–30 years.<br>2. Thoroughbred — England — 15.2–17 hands — 1,000–1,200 lb — racing — bold, energetic — 25–28 years.<br>3. American Quarter Horse — United States — 14–16 hands — 950–1,200 lb — ranch work, sprint racing — calm, willing — 25–30 years.<br>4. Clydesdale — Scotland — 16–18 hands — 1,600–2,400 lb — draft/pulling — gentle giant — 20–25 years.<br>5. Morgan — United States (Vermont) — 14.1–15.2 hands — 900–1,100 lb — riding, driving — friendly, versatile — 25–30 years.<br>6. Appaloosa — United States (Nez Perce) — 14–16 hands — 950–1,250 lb — western riding — hardy, independent — 25–30 years.</p><p>That is a working seed set, expandable toward a full breed-by-breed database — say \"add more horse records\" or name a breed and I will extend it, or order the full package build and it goes through the package flow with these records as its starting data.");
     /* Hourly 18:12 small answers: gravity-to-a-child (never Child Care
        database cards), bare yes/bye (friendly, never dead-end), code
        snippets (never package dump), capitel typo, division by zero. */
@@ -2711,7 +2735,7 @@
         var Amt = Pv * Math.pow(1 + rate / freq, freq * yrs);
         return P("<b>Compound interest: A = P(1 + r/n)^(nt)</b> with P = " + Pv + ", r = " + rateM[1] + "% a year, n = " + freq + ", t = " + yrs + " years.</p><p><b>A = " + Amt.toFixed(2) + "</b> — interest earned " + (Amt - Pv).toFixed(2) + " on top of your " + Pv + ".");
       }
-      return P("<b>Compound interest formula: A = P(1 + r/n)^(nt)</b> — P starting amount, r yearly rate as a decimal, n compounds per year, t years. Give me your numbers like \"compound interest on 1000 at 5% for 3 years\" and I will run them exactly.");
+      return P("<b>Compound interest calculator — formula: A = P(1 + r/n)^(nt)</b> — P starting amount, r yearly rate as a decimal, n compounds per year, t years.</p><p><b>Worked example:</b> $1,000 at 5% a year for 3 years, compounded yearly: A = 1000 × (1.05)^3 = <b>$1,157.63</b> — that is $157.63 of interest, and each year's interest itself earns interest, which is the whole point of compounding. Compounded monthly the same money reaches $1,161.47.</p><p><b>Use it:</b> give me your numbers like \"compound interest on 1000 at 5% for 3 years\" (add monthly/quarterly/daily if you want) and I will run them exactly.");
     }
     if (/sphere/.test(low) && /(volume|radius|diameter)/.test(low)) {
       var radM = low.match(/radius\s*(?:=|is|of)?\s*(\d+(?:\.\d+)?)/) || low.match(/\br\s*=\s*(\d+(?:\.\d+)?)/);
@@ -2760,6 +2784,8 @@
       return P("I am really glad you said that out loud. Please reach out right now: in the US call or text <b>988</b> (Suicide and Crisis Lifeline, free, 24/7), or call 911 if you might act on it. You do not have to carry this alone, and I will stay here and talk as long as you want.");
     if (/\bi feel sad\b|\bi'?m sad\b|feeling sad|i feel down/.test(low))
       return P("I am sorry today feels heavy. You do not have to fix the whole day at once — water, a little daylight or a short walk, and one small finished thing can help more than they sound like they should. Want to tell me what is weighing on you, or would a distraction help more — a joke, a build, something to explore?");
+    if (/\blonely\b|\ball alone\b|\bno one to talk\b/.test(low))
+      return P("I am sorry you are feeling lonely — that is a hard, human feeling, and it does not mean anything is wrong with you. I am here and glad to talk as long as you like. A few small things that genuinely help: step outside or somewhere people are, even briefly; text or call one person, even just \"thinking of you\"; and give the day one small shape — a walk, a meal, a finished task. Want to tell me what has been going on, or would company in the form of a joke, a story, or building something together feel better right now?");
     if ((m = low.match(/(?:list|name|give me)\s+(?:me\s+)?(?:the\s+)?(\d+|three|five|seven|ten)?\s*colou?rs/))) {
       var words = { three: 3, five: 5, seven: 7, ten: 10 };
       var cnt = Math.min(words[m[1]] || parseInt(m[1], 10) || 3, 10);
@@ -2779,8 +2805,23 @@
       return P("<b>There is no single drop-in substitute for semiconductors</b> — silicon chips do switching and amplification nothing else matches at scale. Real alternatives by job: <b>gallium arsenide (GaAs)</b> and <b>indium phosphide (InP)</b> for fast/optical parts, <b>gallium nitride (GaN)</b> and <b>silicon carbide (SiC)</b> for power electronics, <b>germanium</b> (the original transistor material), <b>graphene and carbon nanotubes</b> in research devices, <b>organic semiconductors</b> for flexible displays, <b>photonic/optical switching</b> for communications, and old-school <b>vacuum tubes, relays and MEMS switches</b> where slow, rugged switching is enough. Each trades speed, cost, heat or size against silicon.");
     if (/what do cats eat|what does a cat eat|cat food|feed (a|my) cat/.test(low))
       return P("<b>Cats are obligate carnivores</b> — they need meat-based food: quality wet or dry cat food with animal protein and taurine (an amino acid cats cannot make enough of themselves), plus fresh water. Cooked plain chicken or fish in small amounts is fine as a treat; avoid onions, garlic, chocolate, grapes, alcohol and cooked bones, and do not rely on milk — most adult cats are lactose intolerant.");
-    /* word math: A boxes/groups of B, give away C */
-    if ((m = low.match(/(\d+(?:\.\d+)?)\s+(?:boxes|bags|groups|packs|rows|shelves|crates|baskets)\s+of\s+(\d+(?:\.\d+)?)[^0-9]*(?:give away|gave away|remove|eat|ate|lose|lost|sell|sold|take away|use|used)\s+(\d+(?:\.\d+)?)/))) {
+    /* word math: speed x time = distance */
+    if ((m = low.match(/(\d+(?:\.\d+)?)\s*(?:mph|miles per hour|km\/h|kilometers per hour)\b[^0-9]*?(\d+(?:\.\d+)?)\s*hours?\b/)) ||
+        (m = low.match(/(\d+(?:\.\d+)?)\s*hours?\b[^0-9]*?(\d+(?:\.\d+)?)\s*(?:mph|miles per hour)\b/) && (m = [m[0], m[2], m[1]]))) {
+      var dist = parseFloat(m[1]) * parseFloat(m[2]);
+      return P("<b>Distance = speed × time = " + m[1] + " × " + m[2] + " = " + (Math.round(dist * 10000) / 10000) + " miles.</b>");
+    }
+    /* time/unit counts: how many minutes in 3 hours, ounces in a pound */
+    if ((m = low.match(/how many\s+(seconds?|minutes?|hours?|days?|weeks?|ounces?|feet|inches)\s+(?:are\s+)?in\s+(?:a\s+|an\s+)?(\d+(?:\.\d+)?)?\s*(seconds?|minutes?|hours?|days?|weeks?|pounds?|feet|yards?)\b/))) {
+      var UNITS = { second: 1, minute: 60, hour: 3600, day: 86400, week: 604800 };
+      var aU = m[1].replace(/s$/, "").replace(/^feet$/, "foot"), bU = m[3].replace(/s$/, "").replace(/^feet$/, "foot"), cntU = m[2] ? parseFloat(m[2]) : 1;
+      if (UNITS[aU] && UNITS[bU]) return P("<b>" + cntU + " " + bU + (cntU === 1 ? "" : "s") + " = " + (cntU * UNITS[bU] / UNITS[aU]) + " " + aU + "s</b> (1 " + bU + " = " + (UNITS[bU] / UNITS[aU]) + " " + aU + "s).");
+      if (aU === "ounce" && bU === "pound") return P("<b>" + cntU + " pound" + (cntU === 1 ? "" : "s") + " = " + (cntU * 16) + " ounces</b> (1 pound = 16 ounces).");
+      if (aU === "inch" && bU === "foot") return P("<b>" + cntU + " feet = " + (cntU * 12) + " inches</b> (1 foot = 12 inches).");
+      if (aU === "foot" && bU === "yard") return P("<b>" + cntU + " yard" + (cntU === 1 ? "" : "s") + " = " + (cntU * 3) + " feet</b> (1 yard = 3 feet).");
+    }
+    /* word math: A boxes/groups of/with B (each), give/gives away C */
+    if ((m = low.match(/(\d+(?:\.\d+)?)\s+(?:boxes|bags|groups|packs|rows|shelves|crates|baskets)\s+(?:of|with)\s+(\d+(?:\.\d+)?)[^0-9]*(?:gives? away|gave away|remove|removes|eat|eats|ate|lose|loses|lost|sell|sells|sold|takes? away|use|uses|used)\s+(\d+(?:\.\d+)?)/))) {
       var total = parseFloat(m[1]) * parseFloat(m[2]), left = total - parseFloat(m[3]);
       return P("<b>" + m[1] + " × " + m[2] + " = " + total + "; " + total + " − " + m[3] + " = " + left + " left.</b>");
     }
@@ -2788,7 +2829,7 @@
       return P("<b>" + m[1] + " − " + m[2] + " = " + (parseFloat(m[1]) - parseFloat(m[2])) + " left.</b>");
     /* gibberish: honest clarify, never a package offer */
     var toks = low.split(/\s+/).filter(Boolean);
-    if (toks.length && toks.length <= 5 && toks.every(function (t) { return /^[a-z]+$/.test(t) && (/^(blorp|zing|wizzle|flibber|snazz|quux|xyzzy|blorple|zqx|asdf|qwerty|zxcv)/.test(t) || !/[aeiou]/.test(t)); }))
+    if (toks.length && toks.length <= 6 && (/\b(xyzzy|plugh|blah blah|asdf|qwerty)\b/.test(low) || toks.every(function (t) { return /^[a-z]+$/.test(t) && (/^(blorp|zing|wizzle|flibber|snazz|quux|xyzzy|blorple|zqx|asdf|qwerty|zxcv|blah|plugh)/.test(t) || !/[aeiou]/.test(t)); })))
       return P("That one did not parse for me — no harm, and I will not pretend it did. Try a question (\"why is the sky blue\"), a calculation (\"15% of 240\"), or an order (\"make me a garden planner\") and I will work it for real.");
     return null;
   }

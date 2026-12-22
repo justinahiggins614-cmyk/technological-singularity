@@ -73,4 +73,30 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('hourly1912 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<1600 && !rr.async && !/don't have a real answer|Open database|Child Care|got stuck|Matching databases|Accessory Matchmaker|Chip Maker/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
 }
+// Hourly 2026-12-21 20:12 regressions — exact Classic stress prompts via localChatAnswer
+for (const [q,pat] of [
+ ['why is there a rainbow',/refracts.*red, orange, yellow, green, blue, indigo, violet/s],
+ ['mortgage 200000 at 6% for 30 years',/Mortgage payment: \$1,199\.10 a month/],
+ ['how do rainbows form?',/sunlight passes through raindrops/],
+ ['monthly payment $200,000 loan 6% 30 years',/Mortgage payment: \$1,199\.10 a month/],
+ ['explain entropy simply',/Entropy, simply: things naturally go from tidy to messy/],
+ ['what is a horse',/A horse is a large hoofed mammal.*Equus ferus caballus.*herbivores/s],
+ ['explain the moon to a child',/Moon, explained simply:.*ball of rock.*tides/s],
+ ['how do I boil an egg',/boil an egg, step by step.*12 minutes.*ice water/s],
+ ['Sarah has 3 boxes with 12 apples each and gives away 5, how many left?',/3 × 12 = 36; 36 − 5 = 31 left/],
+ ['a train travels 60 mph for 2.5 hours, how far does it go?',/60 × 2\.5 = 150 miles/],
+ ['I feel lonely',/sorry you are feeling lonely.*I am here/s],
+ ['blah blah xyzzy plugh',/did not parse/],
+ ['build a database of horses',/horse database.*Schema:.*Arabian.*Thoroughbred.*Clydesdale.*Appaloosa/s],
+ ['build a calculator for compound interest',/Worked example:.*\$1,157\.63/],
+ ['steps to save money each month',/Steps to save money each month.*Pay yourself first.*emergencies/s],
+ ['how to grow tomatoes step by step',/grow tomatoes, step by step.*6–8\+ hours.*Harvest/s],
+ ['what is teh largest planet',/Jupiter is the largest planet/],
+ ['waht is a computr',/A computer is a machine.*processor \(CPU\)/s],
+ ['how many minutes in 3 hours',/3 hours = 180 minutes/],
+ ['how many ounces in a pound',/1 pound = 16 ounces/],
+ ['why do we see rainbows after rain',/sun is low behind you and rain is falling/]]) {
+  const rr=A.localChatAnswer(q);
+  check('hourly2012 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<2600 && !rr.async && !/don't have a real answer|Open database|Child Care|got stuck|Matching databases|Rainbow Sentinel/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
