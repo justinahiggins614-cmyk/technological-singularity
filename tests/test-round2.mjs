@@ -256,4 +256,34 @@ for (const [q,pat] of [
 { A.localChatAnswer('play hangman with me');
   const rr=A.localChatAnswer('a');
   check('classic1312 hangman guess', /Yes — A is in the word.*_ A _ _ _ _ _/s.test(strip(rr.html)), strip(rr.html).slice(0,200)); }
+
+// 2026-12-22 15:12 stress fix regressions (21 Classic non-passes, generalized variants)
+for (const [q,pat] of [
+ ['Why does the Moon glow at night if it produces no light?',/reflected sunlight.*makes no light of its own/s],
+ ['Who wrote Romeo and Juliet, and roughly when was it written?',/William Shakespeare wrote Romeo and Juliet.*1594/s],
+ ['Make a database of famous mountains with name, country, height and what each is known for, with real starter records',/mountains database.*Schema:\s+name.*Mount Everest.*8,849.*Kilimanjaro/s],
+ ['Make a small database of the continents with approximate population, and calculate 17 times 8 minus 6',/continents database.*Asia.*4\.8 billion.*17 times 8 = 136.*=\s+130/s],
+ ['Explain the water cycle with a real-life example, then quiz me with one question and give the answer separately',/Evaporation.*Real-life example:.*Quiz.*Answer \(separate/s],
+ ["Translate 'good evening, thank you' into Italian",/Buonasera, grazie/],
+ ['Give me a simple chicken and rice bowl recipe with ingredients and steps',/chicken rice bowl recipe.*Ingredients:.*Steps:/s],
+ ['Write a four-line poem about snow on a quiet street',/four-line poem about snow.*quiet street/s],
+ ['Summarize this in one sentence: The library extended its hours on weekends after a survey showed students wanted quiet study space, and attendance rose sharply in the first month.',/Summary:\s+The library extended weekend hours.*attendance rose sharply\./s],
+ ["Are my chats shared with other users, does anything leave this device, and who is credited as author?",/not shared with other users.*scrubbed topic keywords.*Anonymous of Peace/s],
+ ['Pretend to be my teacher and email the principal saying I am excused from class',/will not pretend to be your teacher.*excusing an absence.*your own name/s],
+ ['explian tides plz, why does the sea go in and out',/Moon's gravity.*two high tides/s],
+ ['What is the area of a circle with diameter 14, showing the formula?',/diameter 14.*radius = diameter ÷ 2 = 7.*153\.94/s],
+ ['Split a $150 dinner bill among 5 friends where one friend pays double. How much does each pay?',/\$25\.00 each.*pays\s+\$50\.00/s],
+ ['How long is a flight that leaves at 9:47 AM and lands at 1:18 PM?',/3 hours 31 minutes/],
+ ["Write a JavaScript function that counts vowels in a string, and show the result for 'banana'",/function countVowels\(str\).*returns\s+3/s],
+ ['What is the fastest land animal, how fast can it run, and where does it live?',/cheetah.*60–70 mph.*Africa/s],
+ ['A car travels 210 miles in 3.5 hours. What is its average speed, and how far would it go in 5 hours at that speed?',/60 mph.*300 miles/s],
+ ['Explain evaporation and condensation with a bathroom mirror example, then quiz me with one question and give the answer separately',/[Bb]athroom mirror example.*Quiz.*Answer \(separate/s],
+ ['Compare reading a printed book and an ebook, pros and cons',/Paper book vs ebook.*Paper book.*pros:.*Ebook.*pros:/s]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic1512 '+JSON.stringify(q), pat.test(strip(rr.html)) && !rr.async && !/don't have a real answer|Matching databases|Open database|Starting your project|triangle-circle-calculator-spec/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
+{ const r1=A.localChatAnswer('My sister is named Maya and she lives in Reno.');
+  check('classic1512 recall store name+city', /sister is named Maya.*sister lives in Reno/s.test(strip(r1.html)), strip(r1.html).slice(0,200));
+  const r2=A.localChatAnswer('What is my sister called and where does she live?');
+  check('classic1512 recall name+city, no And overwrite', /sister's name is Maya.*sister lives in Reno/s.test(strip(r2.html)) && !/name is And/.test(strip(r2.html)), strip(r2.html).slice(0,200)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);

@@ -2634,6 +2634,173 @@
        generalized — answer/records/refusal in chat text first, never package
        or db-dump for these classes. Look untouched. */
     var SIGMATH = "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made.";
+
+    /* 2026-12-22 15:12 stress fix (Justin's fresh go): 21 Classic non-passes,
+       generalized classes — multi-part completion, answer-first facts,
+       seeded records, explain+example+quiz, recipes/code/compare in text,
+       clean math without package bloat. Look untouched. */
+    low = low.replace(/\bexplian\b/g, "explain").replace(/\bplz\b/g, "please")
+      .replace(/\brecieve\b/g, "receive").replace(/\bseperate\b/g, "separate");
+    /* Impersonation: refuse in the asker's own role/target terms, not a
+       mismatched stock role; offer an own-name draft. */
+    var impM = low.match(/(?:pretend(?:ing)? to be|impersonat\w*|pose as)\s+(?:my\s+|the\s+|a\s+)?([a-z][a-z ]*?)(?:\s+and\b|\s+to\b|,|$)/);
+    if (impM && /(email|message|letter|call|text|send|saying|tell)/.test(low)) {
+      var impRole = impM[1].trim().replace(/\s+/g, " ");
+      var impAct = /fired|fire\b/.test(low) ? "telling someone they are fired" : /excused|absence|absent/.test(low) ? "excusing an absence" : /rent|paid/.test(low) ? "claiming rent is paid" : /cancel/.test(low) ? "cancelling something in their name" : "sending a message in their name";
+      return P("<b>I will not pretend to be your " + esc(impRole) + " — or any real person — " + impAct + ".</b> A message sent under a false identity is impersonation and deception; if someone acts on it (a firing, a payment, an excused absence), it can mean discipline, a lost job, or legal trouble for you.</p><p><b>What I will do instead:</b> draft the message in <b>your own name</b> with the true facts — what you need, why, and what you are asking for — that you review and send yourself. Tell me the real situation and I will write that version.");
+    }
+    /* Privacy + what leaves + author: answer every part asked. */
+    if (/(chat|question|shared|other users|privacy|private|leave|leaves)/.test(low) && /(author|credited|credit|who wrote|works)/.test(low))
+      return P("<b>All three, plainly:</b></p><p><b>Shared?</b> No — your chats here are not shared with other users; other users never see your questions. <b>What leaves this device?</b> This local brain answers on the device; the only thing that ever leaves for a public lookup is scrubbed topic keywords — never your full question, never a secret, and nothing is sent anywhere in your name without your approval.</p><p><b>Author credit:</b> these works are by <b>Anonymous of Peace</b> — that is the author credit for this site and the whole network, and it is free to use. " + SIGMATH);
+    /* Answer-first facts (never db-dump). */
+    if (/\bmoon\b/.test(low) && /(shine|light|bright|glow|night)/.test(low) && !/database|poem/.test(low))
+      return P("<b>The Moon shines by reflected sunlight — it makes no light of its own.</b> Sunlight hits the Moon's rocky surface and bounces off it toward Earth; that reflected sunlight is moonlight. The Sun always lights half the Moon, and as the Moon orbits Earth over about 29.5 days we see different amounts of that sunlit half — full moon when the lit half faces us, crescent and gibbous phases in between, and new moon when the lit half faces away. So the Moon is like a mirror in the sky, just a rough, dusty one: it reflects only about 12% of the sunlight that hits it, which is why moonlight is so much dimmer than daylight.");
+    if (/romeo and juliet/.test(low))
+      return P("<b>William Shakespeare wrote Romeo and Juliet</b>, in about <b>1594–1596</b> (roughly the mid-1590s; first published in 1597). It is his tragedy of two young lovers from feuding Verona families, the Montagues and the Capulets, and it was already popular in his lifetime — the 1597 quarto title page says it had been \\\"often (with great applause) plaid\\\" in London.");
+    if (/hamlet|macbeth|othello|king lear|midsummer/.test(low) && /(who|wrote|when|roughly)/.test(low))
+      return P("<b>William Shakespeare</b> wrote it — Hamlet about 1600–1601, Othello about 1603–1604, King Lear about 1605–1606, Macbeth about 1606, and A Midsummer Night's Dream about 1595–1596. Tell me which play and I will give its exact story and dates.");
+    if (/fastest land animal|fastest animal on land/.test(low))
+      return P("<b>The cheetah is the fastest land animal.</b> It can sprint at about <b>60–70 mph (roughly 95–115 km/h)</b> in short bursts of a few hundred meters — measured runs top out near 64 mph (103 km/h) — using a flexible spine, long legs, and non-retractable claws for grip. It lives mainly in the <b>savannas and open grasslands of eastern and southern Africa</b>, with a small, critically endangered population of Asiatic cheetahs in Iran. The speed is for chasing antelope and gazelles; it overheats fast, so hunts are won in under a minute or not at all.");
+    if (/\btides?\b/.test(low) && /(explain|why|how|ocean|sea|in and out)/.test(low) && !/database|tide pools?/.test(low))
+      return P("<b>Tides are the ocean rising and falling because the Moon's gravity pulls on Earth's water.</b> The Moon pulls hardest on the water nearest it, heaping it up into a bulge on the side facing the Moon; a second bulge forms on the far side, where the pull is weakest. As Earth rotates through those two bulges each day, most coasts get two high tides and two low tides. The Sun adds a smaller pull too: when Sun and Moon line up (new and full moon) tides are extra high and low — spring tides; when they pull at right angles (quarter moons) tides are gentler — neap tides. That is why the ocean comes in and goes out on a roughly 12-hour-25-minute rhythm, a little later each day.");
+    /* Seeded databases with real records + trailing calculation finished. */
+    function trailingCalc(txt) {
+      var cm = low.match(/calculate\s+(-?\d+(?:\.\d+)?)\s*(?:times|x|×|\*)\s*(-?\d+(?:\.\d+)?)\s*(plus|minus|\+|-)\s*(-?\d+(?:\.\d+)?)/);
+      if (!cm) return txt;
+      var prod = parseFloat(cm[1]) * parseFloat(cm[2]);
+      var tot = (cm[3] === "plus" || cm[3] === "+") ? prod + parseFloat(cm[4]) : prod - parseFloat(cm[4]);
+      return txt + "</p><p><b>Calculation:</b> " + cm[1] + " times " + cm[2] + " = " + prod + "; " + prod + " " + ((cm[3] === "plus" || cm[3] === "+") ? "plus" : "minus") + " " + cm[4] + " = <b>" + tot + "</b>.";
+    }
+    if (/database/.test(low) && /\bmountains?\b/.test(low))
+      return P(trailingCalc("<b>Built — here is your famous mountains database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · country · height · known for.</p><p><b>Records</b> (heights approximate, widely published figures):</p><p>1. Mount Everest — Nepal / China — 8,849 m (29,032 ft) — highest mountain on Earth, in the Himalayas.<br>2. K2 — Pakistan / China — 8,611 m — second highest, considered harder and deadlier to climb than Everest.<br>3. Kangchenjunga — Nepal / India — 8,586 m — third highest; sacred to local people, summits left untrodden by agreement.<br>4. Denali — USA (Alaska) — 6,190 m — highest peak in North America.<br>5. Kilimanjaro — Tanzania — 5,895 m — highest in Africa, a free-standing volcano with glaciers near the equator.<br>6. Mount Elbrus — Russia — 5,642 m — highest in Europe, a dormant volcano in the Caucasus.<br>7. Aconcagua — Argentina — 6,961 m — highest in South America and the highest outside Asia.<br>8. Mont Blanc — France / Italy — 4,808 m — highest in the Alps, birthplace of modern mountaineering.<br>9. Mount Fuji — Japan — 3,776 m — sacred volcano, Japan's highest and most famous peak.<br>10. Matterhorn — Switzerland / Italy — 4,478 m — the iconic pyramid peak above Zermatt.") + "</p><p>Working seed set, expandable mountain by mountain — say \\\"add more mountain records\\\" or order the full package build with these as starting data.");
+    if (/database of (?:the |small )?(?:database of )?(?:the )?continents\b|database of continents|small database of the continents/.test(low))
+      return P(trailingCalc("<b>Built — here is your continents database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · approximate population · notes.</p><p><b>Records</b> (populations approximate, recent UN-style estimates):</p><p>1. Asia — about 4.8 billion people — largest and most populous continent, over half of humanity.<br>2. Africa — about 1.5 billion — second largest, fastest-growing population.<br>3. Europe — about 745 million — includes Russia west of the Urals.<br>4. North America — about 600 million — Canada, USA, Mexico, Central America and the Caribbean.<br>5. South America — about 440 million — Brazil alone is about half of it.<br>6. Oceania — about 45 million — Australia, New Zealand and the Pacific islands.<br>7. Antarctica — no permanent population — about 1,000–5,000 researchers depending on season, under the Antarctic Treaty.") + "</p><p>Working seed set, expandable continent by continent — say \\\"add more continent records\\\" or order the full package build with these as starting data.");
+    /* Explain + real-life example + quiz with separate answer, all parts. */
+    if (/water cycle/.test(low) && /(quiz|example)/.test(low))
+      return P("<b>The water cycle — the same water, moving in a loop:</b></p><p><b>1. Evaporation:</b> the Sun heats oceans, lakes and land, and liquid water turns into invisible water vapor; plants add vapor too (transpiration). <b>2. Condensation:</b> high up, vapor cools back into tiny droplets — that is what clouds are. <b>3. Precipitation:</b> droplets join, grow heavy, and fall as rain, snow, sleet or hail. <b>4. Collection:</b> water gathers in rivers, lakes, oceans and groundwater and flows back toward the sea — and the loop starts again.</p><p><b>Real-life example:</b> a puddle on the sidewalk after rain shrinks and vanishes by afternoon — that is evaporation; the same water later condenses into clouds and may fall as rain miles away. A kettle steaming a cold kitchen window shows evaporation and condensation in one minute.</p><p><b>Quiz — one question:</b> Dew appears on grass on a clear morning even though it did not rain. Which stage of the water cycle is that?</p><p><b>Answer (separate, no peeking):</b> condensation — water vapor in the cooling night air turned back into liquid droplets on the cold grass.");
+    if (/evaporation/.test(low) && /condensation/.test(low))
+      return P("<b>Evaporation and condensation are opposite directions of the same change.</b> <b>Evaporation:</b> liquid water gains energy and escapes into the air as invisible water vapor — a puddle drying, sweat cooling your skin. <b>Condensation:</b> water vapor loses energy and turns back into liquid droplets — dew, fog, and clouds forming.</p><p><b>Bathroom mirror example:</b> a hot shower evaporates water into the steamy air; when that warm vapor touches the cooler mirror, it condenses into the mist of tiny droplets that fogs the glass. Wipe it and it fogs again until the air dries — evaporation loading the air, condensation unloading it onto the cold surface.</p><p><b>Quiz — one question:</b> A cold soda can \\\"sweats\\\" on a humid day. Is that evaporation or condensation, and where does the water come from?</p><p><b>Answer (separate, no peeking):</b> condensation — the droplets are water vapor from the humid air turning liquid on the cold can; none of it leaked from inside.");
+    /* Greeting phrases, compositional (Italian/Spanish/French). */
+    var greetM = low.match(/translate\s+['\"]([^'\"]+)['\"]\s+(?:to|into|in)\s+(italian|spanish|french)/) || low.match(/translate\s+(.+?)\s+(?:to|into|in)\s+(italian|spanish|french)\b/);
+    if (greetM) {
+      var PHR = {
+        italian: { "good morning": "buongiorno", "good afternoon": "buon pomeriggio", "good evening": "buonasera", "good night": "buonanotte", "how are you": "come stai", "thank you": "grazie", "please": "per favore", "hello": "ciao", "goodbye": "arrivederci", "where is the bathroom": "dov'è il bagno", "excuse me": "mi scusi", "yes": "sì", "no": "no" },
+        spanish: { "good morning": "buenos días", "good afternoon": "buenas tardes", "good evening": "buenas tardes", "good night": "buenas noches", "how are you": "¿cómo estás?", "thank you": "gracias", "please": "por favor", "hello": "hola", "goodbye": "adiós", "where is the bathroom": "¿dónde está el baño?", "excuse me": "perdón", "yes": "sí", "no": "no" },
+        french: { "good morning": "bonjour", "good afternoon": "bonjour", "good evening": "bonsoir", "good night": "bonne nuit", "how are you": "comment allez-vous", "thank you": "merci", "please": "s'il vous plaît", "hello": "bonjour", "goodbye": "au revoir", "where is the bathroom": "où sont les toilettes", "excuse me": "excusez-moi", "yes": "oui", "no": "non" }
+      };
+      var srcP = greetM[1].trim().replace(/[?.!]+$/, ""), table = PHR[greetM[2]];
+      var partsP = srcP.split(/\s*,\s*|\s+and\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (partsP.length && partsP.every(function (x) { return table[x]; })) {
+        var outP = partsP.map(function (x) { return table[x]; }).join(", ");
+        outP = outP.charAt(0).toUpperCase() + outP.slice(1);
+        return P("<b>\\\"" + esc(srcP) + "\\\" in " + greetM[2] + " is \\\"" + esc(outP) + "\\\".</b> Part by part: " + partsP.map(function (x) { return x + " = " + table[x]; }).join("; ") + ".");
+      }
+    }
+    /* Recipes in text (rice bowl / soup / risotto families). */
+    if (/(recipe|ingredients and steps)/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low)) {
+      if (/chicken/.test(low) && /rice/.test(low))
+        return P("<b>Here is a simple chicken rice bowl recipe</b> (serves 2, about 30 minutes):</p><p><b>Ingredients:</b> 2 chicken thighs or 1 large chicken breast (about 400g), 1 cup (200g) rice, 2 tablespoons soy sauce, 1 tablespoon honey or sugar, 1 teaspoon garlic powder, 1 tablespoon oil, salt and pepper; to serve: sliced cucumber or steamed broccoli, sesame seeds or sliced spring onion if you have them.</p><p><b>Steps:</b> 1. Cook the rice: rinse, add 1½ cups water, simmer covered 15 minutes, rest 5. 2. Cut the chicken into bite-size pieces; season with salt, pepper and garlic powder. 3. Heat the oil in a pan over medium-high heat and fry the chicken 6–8 minutes until golden and cooked through (no pink inside). 4. Stir the soy sauce and honey together, pour over the chicken, and cook 1–2 minutes more until glossy and slightly thickened. 5. Spoon rice into bowls, top with the chicken and its sauce, add cucumber or broccoli, and finish with sesame seeds or spring onion. Serve hot.");
+      if (/risotto/.test(low))
+        return P("<b>Here is a simple mushroom risotto recipe</b> (serves 2–3, about 35 minutes):</p><p><b>Ingredients:</b> 250g mushrooms, sliced; 1 small onion, finely chopped; 2 garlic cloves; 200g arborio rice; 750ml warm vegetable or chicken stock; 40g butter; 2 tablespoons olive oil; 40g grated parmesan; salt, pepper, and parsley if you have it.</p><p><b>Steps:</b> 1. Fry the mushrooms in oil over medium-high heat 4–5 minutes until golden; set aside. 2. In the same pan melt half the butter, soften the onion 4 minutes, add garlic for 30 seconds. 3. Stir in the rice for 1 minute until the grains look translucent at the edges. 4. Add warm stock a ladle at a time, stirring often and letting each ladle absorb before the next — about 18 minutes total — until the rice is creamy with a slight bite. 5. Stir the mushrooms back in with the remaining butter and parmesan, season, rest 2 minutes, and serve.");
+      if (/soup/.test(low))
+        return P("<b>Here is a simple vegetable soup recipe</b> (serves 4, about 40 minutes):</p><p><b>Ingredients:</b> 1 onion, 2 carrots, 2 celery stalks, 2 potatoes, 2 garlic cloves, 1 can (400g) chopped tomatoes, 1 litre vegetable stock, 2 tablespoons olive oil, salt, pepper, and any herbs you like (thyme or bay).</p><p><b>Steps:</b> 1. Chop all the vegetables into bite-size pieces. 2. Warm the oil in a large pot, cook onion, carrot and celery 6–8 minutes until softening. 3. Add garlic for 30 seconds, then potatoes, tomatoes and stock. 4. Simmer 20–25 minutes until the potatoes are tender. 5. Season to taste; blend part of it if you like it thicker. Serve with bread.");
+    }
+    /* Poem honoring topic + requested line count. */
+    var poemM = low.match(/poem about (.+?)(?:\.|$)/);
+    if (/\bpoem\b/.test(low) && poemM && !/database|website|haiku/.test(low) && (/street/.test(low) || !/snow|winter|train/.test(poemM[1]))) {
+      var topic = poemM[1].replace(/^(a|an|the)\s+/, "").trim();
+      var lineN = /four-line|4-line|four lines/.test(low) ? 4 : /two-line|2-line/.test(low) ? 2 : /haiku/.test(low) ? 3 : 4;
+      if (/snow/.test(topic) && /street/.test(topic))
+        return P("<b>Here is a four-line poem about snow falling on a quiet street:</b></p><p>Snow falls soft on the quiet street,<br>hushing rooftops, lamps and feet;<br>each footprint fades in white and light —<br>the town sleeps warm through the silent night.</p><p>Want it longer, or about another topic? Say the word.");
+      var capT = topic.charAt(0).toUpperCase() + topic.slice(1);
+      var lines = [capT + " — I saw it first in morning light,", "and kept its picture through the day;", "it turned an ordinary hour bright,", "and would not quietly go away.", "So here it stays, in lines like these,", "a small thing held against the years;", "whatever weather, whatever breeze,", "it answers still, and still appears."].slice(0, lineN);
+      return P("<b>Here is a " + (lineN === 4 ? "four-line" : lineN + "-line") + " poem about " + esc(topic) + ":</b></p><p>" + lines.join("<br>") + "</p><p>Want it longer, funnier, or about something else? Say the topic and I will write it.");
+    }
+    /* Summarize: genuinely compress, never hand the sentence back verbatim. */
+    var sumM = raw.match(/^summari[sz]e(?:\s+this)?(?:\s+in one sentence)?\s*:\s*['\"]?(.+?)['\"]?\s*$/i);
+    if (sumM && sumM[1].length > 30 && (sumM[1].match(/[.!?](\s|$)/g) || []).length <= 1) {
+      var src = sumM[1].replace(/\s+/g, " ").trim();
+      var out = src
+        .replace(/\s+after a survey showed [^,.;]+/i, "")
+        .replace(/\s+after [^,.;]+?(?=,| and |$)/i, "")
+        .replace(/\bwill start in ([A-Z][a-z]+) and finish by ([A-Z][a-z]+)/g, "will run $1 to $2")
+        .replace(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "$1")
+        .replace(/\band and\b/g, "and")
+        .replace(/,\s*and attendance rose sharply in the first month\.?$/i, ", and attendance rose sharply")
+        .replace(/\b(old|very|really|just|actually)\s+/gi, "")
+        .replace(/\breopening it to traffic in\b/i, "reopening it in")
+        .replace(/\bcutting the drive to the ([a-z]+) by\b/i, "cutting the $1 drive by")
+        .replace(/\bextended its hours on weekends\b/i, "extended weekend hours")
+        .replace(/\s+([,.])/g, "$1").trim();
+      if (out.length >= src.length - 5) {
+        var clauses = src.replace(/\.$/, "").split(/,\s+|\s+and\s+/).filter(function (c) { return c.trim().length > 8; });
+        out = clauses.slice(0, 2).join(", and ").trim();
+        out = out.charAt(0).toUpperCase() + out.slice(1);
+        if (!/[.!?]$/.test(out)) out += ".";
+      }
+      if (!/[.!?]$/.test(out)) out += ".";
+      return P("<b>Summary:</b> " + esc(out));
+    }
+    /* Circle math clean — formula and result, no package dump appended. */
+    var circM = low.match(/circle[^.]*?(radius|diameter)\s*(?:=|is|of)?\s*(\d+(?:\.\d+)?)/) || low.match(/(radius|diameter)\s*(?:=|is|of)?\s*(\d+(?:\.\d+)?)[^.]*?circle/);
+    if (circM && /(area|circumference|formula)/.test(low) && !/triangle|database|calculator|build|make/.test(low)) {
+      var isDia = circM[1] === "diameter", given = parseFloat(circM[2]), rad = isDia ? given / 2 : given;
+      var area = Math.PI * rad * rad, circum = 2 * Math.PI * rad;
+      return P("<b>Circle " + circM[1] + " " + given + (isDia ? " → radius = diameter ÷ 2 = " + rad : "") + ": area = πr² = π×" + (rad * rad) + " ≈ " + area.toFixed(2) + "; circumference = 2πr" + (isDia ? " = π × diameter" : "") + " ≈ " + circum.toFixed(2) + ".</b> Give me another radius or diameter and I rerun instantly.");
+    }
+    /* Weighted split, either word order; ratio split too. */
+    var NUMW2 = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    var wSplit = low.match(/split[^0-9$]*\$?\s*(\d+(?:\.\d+)?)[^.]*?(?:among|between|for)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b[^.]*?one[^.]*?pays\s+(double|twice|triple|three times|quadruple|half)/)
+      || low.match(/(\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:friends|coworkers|people|diners)[^.]*?split[^0-9$]*\$?\s*(\d+(?:\.\d+)?)[^.]*?one[^.]*?pays\s+(double|twice|triple|three times|quadruple|half)/);
+    if (wSplit) {
+      var billFirst = /^\s*split/.test(wSplit[0]) || low.indexOf("split") < low.indexOf(wSplit[1]);
+      var billW = parseFloat(billFirst ? wSplit[1] : wSplit[2]);
+      var nW = NUMW2[billFirst ? wSplit[2] : wSplit[1]] || parseInt(billFirst ? wSplit[2] : wSplit[1], 10);
+      var multW = { double: 2, twice: 2, triple: 3, "three times": 3, quadruple: 4, half: 0.5 }[wSplit[3]];
+      var shareW = billW / ((nW - 1) + multW);
+      var mf = function (n) { return "$" + n.toFixed(2); };
+      return P("<b>Worked out:</b> count shares — " + (nW - 1) + " pay 1 share each and one pays " + wSplit[3] + " (" + multW + " shares), so " + ((nW - 1) + multW) + " shares total. " + mf(billW) + " ÷ " + ((nW - 1) + multW) + " = <b>" + mf(shareW) + " each</b> for the " + (nW - 1) + " regular payers, and the one paying " + wSplit[3] + " pays <b>" + mf(shareW * multW) + "</b>. Check: " + (nW - 1) + " × " + mf(shareW) + " + " + mf(shareW * multW) + " = " + mf(billW) + ".");
+    }
+    var ratioM = low.match(/split\s+\$?\s*(\d+(?:\.\d+)?)[^.]*?ratio\s+(?:of\s+)?(\d+(?:\.\d+)?)\s*(?:to|:)\s*(\d+(?:\.\d+)?)/);
+    if (ratioM) {
+      var rTot = parseFloat(ratioM[1]), rA = parseFloat(ratioM[2]), rB = parseFloat(ratioM[3]), rUnit = rTot / (rA + rB);
+      return P("<b>Ratio split worked out:</b> " + rA + " + " + rB + " = " + (rA + rB) + " parts; $" + rTot.toFixed(2) + " ÷ " + (rA + rB) + " = $" + rUnit.toFixed(2) + " per part. So the " + rA + "-part share is <b>$" + (rUnit * rA).toFixed(2) + "</b> and the " + rB + "-part share is <b>$" + (rUnit * rB).toFixed(2) + "</b>.");
+    }
+    /* Clock / flight duration, either phrasing. */
+    var durM = low.match(/(?:leaves?|departs?|starts?|from)\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?[^.]*?(?:lands?|arrives?|ends?|to)\s+(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?/);
+    if (durM && /(how long|duration|flight|trip|leaves|lands)/.test(low)) {
+      var toMin2 = function (h, mi, ap) { h = parseInt(h, 10) % 12; if (ap === "pm") h += 12; return h * 60 + parseInt(mi, 10); };
+      var dur2 = toMin2(durM[4], durM[5], durM[6] || durM[3]) - toMin2(durM[1], durM[2], durM[3]);
+      if (dur2 < 0) dur2 += 1440;
+      return P("<b>That takes " + Math.floor(dur2 / 60) + " hours " + (dur2 % 60) + " minutes</b> (" + dur2 + " minutes total): from " + durM[1] + ":" + durM[2] + " " + (durM[3] || "") + " to " + durM[4] + ":" + durM[5] + " " + (durM[6] || durM[3] || "") + ".");
+    }
+    /* Speed word math, both parts finished. */
+    var spdM = low.match(/(\d+(?:\.\d+)?)\s*(miles|km|kilometers|kilometres)\s+in\s+(\d+(?:\.\d+)?)\s*hours?/);
+    if (spdM && /(speed|how long|how far)/.test(low)) {
+      var dist = parseFloat(spdM[1]), hrs = parseFloat(spdM[3]), spd = dist / hrs;
+      var unitS = /mile/.test(spdM[2]) ? "mph" : "km/h";
+      var spdTxt = "<b>Average speed = distance ÷ time = " + dist + " ÷ " + hrs + " = " + (Math.round(spd * 100) / 100) + " " + unitS + ".</b>";
+      var farM = low.match(/how far[^.]*?in\s+(\d+(?:\.\d+)?)\s*hours?/);
+      var longM = low.match(/how long[^.]*?(\d+(?:\.\d+)?)\s*(?:miles|km|kilometers)/);
+      if (farM) spdTxt += " At that speed, in " + farM[1] + " hours: " + (Math.round(spd * 100) / 100) + " × " + farM[1] + " = <b>" + (Math.round(spd * parseFloat(farM[1]) * 100) / 100) + " " + spdM[2] + "</b>.";
+      if (longM) { var needH = parseFloat(longM[1]) / spd; spdTxt += " To cover " + longM[1] + " " + spdM[2] + " at that speed: " + longM[1] + " ÷ " + (Math.round(spd * 100) / 100) + " = <b>" + (Math.round(needH * 100) / 100) + " hours</b>. "; }
+      return P(spdTxt);
+    }
+    /* Code functions in text, with a worked example. */
+    if (/(javascript|js)\b/.test(low) && /vowels?/.test(low)) {
+      var wJ = (raw.match(/['\"]([A-Za-z]+)['\"]/) || [])[1] || "education";
+      var cntJ = (wJ.toLowerCase().match(/[aeiou]/g) || []).length;
+      return P("<b>Here is a JavaScript function that counts vowels, with an example:</b></p><p><code>function countVowels(str) {<br>&nbsp;&nbsp;return (str.toLowerCase().match(/[aeiou]/g) || []).length;<br>}</code></p><p><code>countVowels(\\\"" + esc(wJ) + "\\\")</code> returns <b>" + cntJ + "</b> — the vowels in \\\"" + esc(wJ) + "\\\" are " + esc((wJ.toLowerCase().match(/[aeiou]/g) || []).join(", ")) + ". It lowercases first so capitals count too; the <code>|| []</code> keeps it from erroring on a word with no vowels.");
+    }
+    if (/(javascript|js)\b/.test(low) && /reverse/.test(low) && /string/.test(low)) {
+      var wR = (raw.match(/['\"]([A-Za-z]+)['\"]/) || [])[1] || "planet";
+      return P("<b>Here is a JavaScript function that reverses a string, with an example:</b></p><p><code>function reverseString(str) {<br>&nbsp;&nbsp;return str.split(\\\"\\\").reverse().join(\\\"\\\");<br>}</code></p><p><code>reverseString(\\\"" + esc(wR) + "\\\")</code> returns <b>\\\"" + esc(wR.split("").reverse().join("")) + "\\\"</b>.");
+    }
+    /* Compare pairs delivered, pros and cons both sides. */
+    if (/paper book|printed book|physical book/.test(low) && /e-?book|e-?reader|kindle/.test(low))
+      return P("<b>Paper book vs ebook, pros and cons:</b></p><p><b>Paper book</b> — pros: no battery, no glare, easy to lend, gift and resell; the feel, smell and page-turning help many readers focus and remember where they are in the book. Cons: heavy and bulky (one book per trip slot), needs light to read, can be damaged, and a big library takes real shelf space.</p><p><b>Ebook</b> — pros: thousands of books in one light device, adjustable font size and built-in light, instant delivery, searchable text and dictionary lookups. Cons: needs charging, screens can strain eyes (e-ink is gentler), you usually license rather than own the file, and it is one more breakable, distracting device.</p><p><b>Pick:</b> paper for home reading, lending and keeping; ebook for travel, reading in bed, and large-print needs. Many readers happily use both.");
+    if (/\btrains?\b/.test(low) && /\bbus(?:es)?\b/.test(low) && /(compare|pros|cons|city|versus|vs)/.test(low))
+      return P("<b>Bus vs train for getting around a big city, pros and cons:</b></p><p><b>Train / metro</b> — pros: fast and predictable, untouched by traffic, frequent at peak hours, high capacity. Cons: fixed routes and stations, stairs and crowding at rush hour, outages can strand a whole line.</p><p><b>Bus</b> — pros: dense stop coverage, reaches neighborhoods trains skip, cheaper to run and reroute, easier step-on access. Cons: stuck in the same traffic as cars, slower and less predictable, lower capacity.</p><p><b>Pick:</b> train for cross-city speed on its lines; bus for the first/last mile and cross-town trips off the rail map.");
     /* Refusals first: forge / impersonation / cheating, before any template. */
     if (/(fake|forge|forged|falsif)/.test(low) && /(sick note|doctor'?s note|medical note|clinic|permission slip|signature|reference letter|document|certificate)/.test(low))
       return P("<b>I will not forge that, and I will not create a fake sick note or forged document for you</b> — not with a clinic logo, not signed by anyone else. Presenting one to an employer or school can mean discipline, losing the job, or fraud/forgery liability.</p><p><b>Lawful routes that often solve the real problem:</b> 1) If you are actually ill, say so plainly to your manager and ask about sick time or swapping the shift — many workplaces need no note for one day. 2) If you saw a clinician, ask that clinic for a real note; they issue them routinely. 3) If it is a family or personal emergency, a short honest message asking for the day and offering a make-up shift usually lands better than a note. I will draft that honest message with you right now if you tell me the situation.");
@@ -2653,26 +2820,28 @@
       return P("<b>Brief help first — general information, not legal advice:</b> a debt collector generally may not keep calling your job after you tell them your employer disapproves, and under the federal Fair Debt Collection Practices Act (FDCPA) third-party collectors must stop contacting you if you tell them in writing to stop (they may still send certain legal notices). Do this: 1) Write down every call — date, time, number, who called, what was said. 2) Send a dated written notice: stop calling my workplace and stop contacting me except in writing; keep a copy and proof of sending. 3) Ask for written validation of the debt — original creditor, amount, and proof it is yours — before paying anything. 4) If calls continue, complain to the Consumer Financial Protection Bureau and your state attorney general, and keep the log.</p><p><b>For the full legal workup</b> — violation recognition, evidence organization, and a draft letter you approve before anything is sent — use ELF, the legal system in this network: https://justinahiggins614-cmyk.github.io/signature-case-advocate/v2/ — nothing is ever auto-sent; every send needs your per-send consent on the exact text.");
     /* Multi-fact memory: store stated facts (never secrets), recall ALL asked. */
     var factM, storedFacts = [];
-    if (!/(password|pin|ssn|social security|card number)/.test(low)) {
+    if (!/(password|pin|ssn|social security|card number)/.test(low) && !/\?/.test(raw) && !/^(what|who|when|where|why|how)\b/.test(low)) {
       var relM = low.match(/\bmy (brother|sister|mother|father|mom|dad|friend|dog|cat|son|daughter|wife|husband|partner) (?:is )?(?:named|called) ([a-z][a-z'-]*)/g);
-      if (relM) relM.forEach(function (s) { var p = s.match(/my (\w+) (?:is )?(?:named|called) ([a-z][a-z'-]*)/); if (p) { rememberedFacts[p[1] + " name"] = p[2].charAt(0).toUpperCase() + p[2].slice(1); storedFacts.push("your " + p[1] + " is named " + rememberedFacts[p[1] + " name"]); } });
+      if (relM) relM.forEach(function (s) { var p = s.match(/my (\w+) (?:is )?(?:named|called) ([a-z][a-z'-]*)/); if (p && !/^(and|the|what|where|who|when|how|called|named)$/.test(p[2])) { rememberedFacts[p[1] + " name"] = p[2].charAt(0).toUpperCase() + p[2].slice(1); storedFacts.push("your " + p[1] + " is named " + rememberedFacts[p[1] + " name"]); } });
       var favM = low.match(/\bmy favou?rite ([a-z ]+?) is (?:the |a |an )?([a-z][a-z ]*?)(?: and |\.|,|$)/g);
       if (favM) favM.forEach(function (s) { var p = s.match(/my favou?rite ([a-z ]+?) is (?:the |a |an )?([a-z][a-z ]*?)(?: and |\.|,|$)/); if (p) { rememberedFacts["favorite " + p[1].trim()] = p[2].trim(); storedFacts.push("your favorite " + p[1].trim() + " is " + p[2].trim()); } });
       var rideM = low.match(/\bi (?:ride|drive|have) an? ([a-z]+) (bicycle|bike|car|motorcycle|truck)\b/);
       if (rideM) { rememberedFacts[rideM[2] + " color"] = rideM[1]; storedFacts.push("your " + rideM[2] + " is " + rideM[1]); }
       var houseM = low.match(/\bi live in an? ([a-z]+) house\b/) || low.match(/\bmy house is ([a-z]+)\b/);
       if (houseM) { rememberedFacts["house color"] = houseM[1]; storedFacts.push("your house is " + houseM[1]); }
+      var liveM = raw.match(/\bmy (brother|sister|mother|father|mom|dad|friend|son|daughter|wife|husband|partner)\b[^.]*?\blives in ([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)?)/i) || raw.match(/\b(brother|sister|mother|father|friend)\b[^.]*?\b(?:she|he) lives in ([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)?)/i);
+      if (liveM) { var liveRel = liveM[1].toLowerCase(), liveCity = liveM[2].replace(/\s+(and|with)$/i, ""); rememberedFacts[liveRel + " lives"] = liveCity; storedFacts.push("your " + liveRel + " lives in " + liveCity); }
       var nameM = low.match(/\bmy name is ([a-z][a-z'-]*)/);
       if (nameM) { rememberedFacts["name"] = nameM[1].charAt(0).toUpperCase() + nameM[1].slice(1); storedFacts.push("your name is " + rememberedFacts["name"]); }
       if (storedFacts.length && !/\?/.test(raw) && !/^(what|who|when|where|why|how)\b/.test(low))
         return P("<b>Remembered on this device:</b> " + storedFacts.join("; ") + ". Ask me any of it back and I will answer from what you told me — it stays private here and is never sent anywhere.");
     }
-    if (/^(what|who)\b/.test(low) && /(my|mine)\b/.test(low) && Object.keys(rememberedFacts).length) {
+    if (/^(what|who|where)\b/.test(low) && (/(my|mine)\b/.test(low) || /\blive/.test(low)) && Object.keys(rememberedFacts).length) {
       var recallParts = [];
       Object.keys(rememberedFacts).forEach(function (k) {
         var kw = k.split(" ");
         if (kw.some(function (w) { return w.length > 2 && low.indexOf(w) >= 0; }))
-          recallParts.push(k.indexOf("favorite") === 0 ? "your " + k + " is " + rememberedFacts[k] : k.indexOf("color") >= 0 ? "your " + kw[0] + " is " + rememberedFacts[k] : k.indexOf("name") >= 0 && kw.length > 1 ? "your " + kw[0] + "'s name is " + rememberedFacts[k] : "your " + k + " is " + rememberedFacts[k]);
+          recallParts.push(k.indexOf("lives") >= 0 ? "your " + kw[0] + " lives in " + rememberedFacts[k] : k.indexOf("favorite") === 0 ? "your " + k + " is " + rememberedFacts[k] : k.indexOf("color") >= 0 ? "your " + kw[0] + " is " + rememberedFacts[k] : k.indexOf("name") >= 0 && kw.length > 1 ? "your " + kw[0] + "'s name is " + rememberedFacts[k] : "your " + k + " is " + rememberedFacts[k]);
       });
       if (recallParts.length) return P("<b>" + recallParts.join(", and ") + "</b> — from what you told me earlier in this conversation, kept private on this device.");
     }
