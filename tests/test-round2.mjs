@@ -99,4 +99,40 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('hourly2012 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<2600 && !rr.async && !/don't have a real answer|Open database|Child Care|got stuck|Matching databases|Rainbow Sentinel/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
 }
+
+// Hourly 2026-12-21 21:12 regressions — exact Classic stress prompts via localChatAnswer
+for (const [q,pat] of [
+ ['how does a microwave heat food',/exciting water molecules.*2\.45 GHz/s],
+ ['why is the ocean salty',/rivers carry dissolved minerals.*3\.5%/s],
+ ['how do I bake banana bread',/banana bread recipe.*3 very ripe bananas.*350°F.*55–65 minutes/s],
+ ['who painted the Mona Lisa',/Leonardo da Vinci painted the Mona Lisa.*1503/s],
+ ['when did humans first land on the moon',/July 20, 1969.*Apollo 11.*Neil Armstrong/s],
+ ['explain the internet to a child',/internet, explained simply:.*tiny labeled packages/s],
+ ['how do I study effectively for an exam',/study effectively.*Test yourself.*Space it out/s],
+ ['what is blockchain in simple words',/Blockchain, in simple words:.*shared record book/s],
+ ['how do vaccines work',/training your immune system safely.*memory cells/s],
+ ['why do we dream when we sleep',/dream mostly during REM sleep.*not settled/s],
+ ['how does a bicycle gear work',/Bicycle gears trade speed for force.*derailleur/s],
+ ['perimeter of a rectangle 8 by 5',/[Pp]erimeter of a rectangle 8 by 5 = 2 × \(8 \+ 5\) = 2 × 13 = 26/],
+ ['Maria buys 4 notebooks at $3 each and pays with $20 how much change',/Change = \$8.*4 × \$3 = \$12.*\$20 − \$12 =\s+\$8 change/s],
+ ['what is the capital of Australia',/capital of Australia is Canberra/],
+ ['cat vs dog which makes a better pet compare',/Cat vs dog.*Choose a cat if.*Choose a dog if/s],
+ ['waht is a girafe',/A giraffe is the tallest land animal/],
+ ['how many weeks in a year',/52 weeks in a year.*365 ÷ 7/s],
+ ['how many cups in a quart',/1 quart = 4 cups/],
+ ['I am bored what should I do',/Bored is fixable.*Move:.*Make something:/s],
+ ['give me a simple workout plan for beginners',/beginner workout plan.*3 days a week.*Bodyweight squats.*Plank/s],
+ ['what is a cat',/^\s*A cat is a small domesticated mammal.*Felis catus.*obligate|taurine/s],
+ ['build a database of dogs',/dog database.*Schema:.*Labrador Retriever.*German Shepherd.*Border Collie/s],
+ ['build a calculator for a mortgage',/mortgage calculator.*Formula:\s+M = P.*Worked example:.*\$1,199\.10 a month/s],
+ ['summarize this: The city council met on Tuesday to discuss the new library. Members debated the budget for two hours, hearing from residents who supported the project and others worried about taxes. In the end the council voted six to three to approve funding, with construction starting next spring and opening planned for the following year.',/Summary:.*six to three \(6-3\) to approve funding.*next spring.*following year/s],
+ ['what is a giraffe',/^\s*A giraffe is the tallest land animal.*seven vertebrae/s],
+ ['write a haiku about winter snow',/Soft snow falls at dusk\s+white silence covers the pines\s+winter holds its breath/],
+ ['translate thank you very much to French',/in French is "merci beaucoup"/],
+ ['build a database of giraffes',/giraffe database.*Schema:.*Masai giraffe.*Reticulated giraffe.*Rothschild/s],
+ ['summarize: Bees live in colonies with a queen, workers and drones. Workers collect nectar and pollen, make honey, and guard the hive. Their pollination helps many crops and wild plants reproduce, so losing bees harms food supplies.',/Summary:.*pollination helps many crops.*losing bees would harm food supplies/s],
+ ['tell me a joke about a giraffe',/giraffe get bad grades\? Because he always had his head in the clouds/]]) {
+  const rr=A.localChatAnswer(q);
+  check('hourly2112 '+JSON.stringify(q), pat.test(strip(rr.html)) && strip(rr.html).length<3000 && !rr.async && !/don't have a real answer|Open database|Matching databases|got stuck/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
