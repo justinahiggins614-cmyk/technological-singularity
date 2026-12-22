@@ -1,7 +1,7 @@
 The Technological Singularity — Accessible Version
 Capabilities — what this AI can do, with working try-it prompts:
 https://justinahiggins614-cmyk.github.io/technological-singularity/capabilities.html
-Official showpiece art: Earth wrapped in a gold and blue infinity loop, with the four foundation pillars, the four network systems, and the nine-stage development cycle. The artwork shows the network vision: boundless able databases. The site no longer prints counts, so the numbers can never go stale.
+Official showpiece art: Earth wrapped in a gold and blue infinity loop, with the four foundation pillars, the four network systems, and the nine-stage development cycle. The artwork shows the network vision. Network counts, verified snapshot 2026-12-21: 88,336 databases (main and live-shell match), 92,247 websites (main), 15,215,211 records (main); individual db pages shard-pending.
 By Anonymous of Peace.
 Free to use — no payment needed to use this. Privacy: questions and answers stay on this device; nothing you type here is sent anywhere by this page.
 Part of THE JAH NETWORK. This is the plain version of the site: no JavaScript,
@@ -15,7 +15,7 @@ data systems, and works problems step by step with the five-step Reversed Univer
 then hands you a finished package (spec, runnable code, database record, demo page) as real downloadable files.
 Honest label:
 local in-browser generation is real. Hosted execution and live deployment are design claims
-until the backend is connected. The backend code is ready — the only step left is the Cloudflare sign-in and the Worker URL, set in the Control Center. The chat backend runs on the free tier ($0); the $5/month is for the SQL mirror, not the chat.
+until the backend is connected. The backend code is ready — the only step left is the Cloudflare sign-in and the Worker URL, set in the Control Center. Free to use; cloud backend queued — daily limit resets tomorrow, local brain meanwhile.
 The definition (science level)
 As established science and scholarship use the term, the
 technological singularity
@@ -39,7 +39,7 @@ JAH-MATH-000001 Official Signature Source Math Grid;
 JAH-MATH-000002 Signature-Geometry-One; JAH-MATH-000003 Signature Math-Grid-One;
 JAH-MATH-000004 Reversed Universal Allowance Algorithm.
 Conversion archive:
-boundless able records (JAH-MATHDATA-000001–000032) covering ASCII, UTF-8, Morse, binary,
+32 records (JAH-MATHDATA-000001–000032) covering ASCII, UTF-8, Morse, binary,
 decimal, hexadecimal, octal, ternary, DNA-style quaternary, Base64, BCD, Gray code, IEEE 754, IP representations,
 geometric coordinates, barcode representations, color hex, pixel raster, QR-style matrices, SHA-256, PCM, MIDI,
 run-length encoding, and mixed chains. Live file:
@@ -79,7 +79,7 @@ Leg A / net displacement
 3.47″ / 47.57° · 4.11″ / 29.24°
 Rendered scale
 40 SVG units/in (56 px/in = original source grid only)
-The database archive (boundless able records)
+The database archive (48 records: 24 public + 24 Signature)
 Public: JAH-NTSI-000001–000024 —
 live database page (database index; db page shard-pending, not serving yet):
 https://justinahiggins614-cmyk.github.io/jah-databases/

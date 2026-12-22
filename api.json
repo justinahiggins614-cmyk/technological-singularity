@@ -38,33 +38,41 @@
 },
 "counts": {
 "architecture_sections": 25,
-"archive_public": "boundless able",
-"archive_records": "boundless able",
-"archive_signature": "boundless able",
-"conversion_records": "boundless able",
-"engine_tests_passed": 385,
+"archive_public": 24,
+"archive_records": 48,
+"archive_signature": 24,
+"conversion_records": 32,
+"engine_tests_passed": 436,
+"engine_tests_failed": 12,
+"engine_tests_date": "2026-12-21",
+"engine_tests_note": "test-engine.js run 2026-12-21: 436 passed, 12 failed (pre-existing live-network/shard-pending); round2 80/80 and brain 16/16 same date",
 "modules": 18,
 "phases": 8,
-"products_linked": "boundless able"
+"network_databases_main": 88336,
+"network_databases_live_shell": 88336,
+"network_websites_main": 92247,
+"network_records_main": 15215211,
+"counts_snapshot": "2026-12-21",
+"counts_note": "verified snapshot 2026-12-21: 88,336 databases main and live-shell match; websites/records are main counts; individual db pages shard-pending"
 },
 "databases": [
 {
 "prefix": "JAH-NTSI-",
-"records": "boundless able",
+"records": 24,
 "slug": "jahn-technological-singularity",
 "url": "https://justinahiggins614-cmyk.github.io/jah-databases/",
 "status": "shard-pending — the db/jahn-technological-singularity/ page is not serving yet; the jah-databases index above serves (verified 200, 2026-12-21)"
 },
 {
 "prefix": "JAH-NTSIS-",
-"records": "boundless able",
+"records": 24,
 "slug": "jahn-technological-singularity-signature",
 "url": "https://justinahiggins614-cmyk.github.io/jah-databases/",
 "status": "shard-pending — the db/jahn-technological-singularity-signature/ page is not serving yet; the jah-databases index above serves (verified 200, 2026-12-21)"
 }
 ],
 "description": "A working personally-made Technology Singularity AI with access to the boundless product line. Calculates, looks up live, converts, and works problems step by step with the Reversed Universal Allowance Algorithm, within its stated limits — entirely in the browser. Local brain today; cloud LLM queued (Cloudflare), key encrypted server-side.",
-"honest_label": "Local in-browser generation is real. Hosted execution and live deployment are design claims until the backend is connected — the Apex backend code is ready (backend/worker.js + js/apex-2.0.js), and the only step left is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center. The chat backend runs on the free tier ($0); the $5/month is for the SQL mirror, not the chat.",
+"honest_label": "Local in-browser generation is real. Hosted execution and live deployment are design claims until the backend is connected — the Apex backend code is ready (backend/worker.js + js/apex-2.0.js), and the only step left is the owner's Cloudflare sign-in and the Worker URL, set in the Control Center. Free to use; cloud backend queued — daily limit resets tomorrow, local brain meanwhile.",
 "live_data": {
 "conversion_archive": "https://justinahiggins614-cmyk.github.io/jah-databases/data/math/mathdata.json",
 "signature_math_api": "https://justinahiggins614-cmyk.github.io/signature-math/api.json"
@@ -116,5 +124,6 @@
 "rule": "LLM-smart but subject focused; off-subject brief help + route to ecosystem specialist, never dead-end",
 "brain": "local today; cloud LLM queued Cloudflare"
 },
-"privacy": "questions on device only; public keyword lookups only; no analytics"
+"privacy": "questions on device only; public keyword lookups only; no analytics",
+"free_label": "Free to use"
 }
