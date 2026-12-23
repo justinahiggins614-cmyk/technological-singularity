@@ -4112,7 +4112,7 @@
     ]
   };
   function topicKeywords(q) {
-    var stop = { make:1, build:1, design:1, generate:1, create:1, invent:1, solve:1, plan:1, write:1, me:1, a:1, an:1, the:1, please:1, for:1, of:1, to:1, and:1, with:1, substitute:1, substitutes:1, alternative:1, alternatives:1, replacement:1, instead:1 };
+    var stop = { make:1, build:1, design:1, generate:1, create:1, invent:1, solve:1, plan:1, write:1, me:1, a:1, an:1, the:1, please:1, for:1, of:1, to:1, and:1, with:1, substitute:1, substitutes:1, alternative:1, alternatives:1, replacement:1, instead:1, speck:1, spec:1, specs:1, specification:1, specifications:1 };
     return String(q || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/)
       .filter(function (w) { return w.length > 2 && !stop[w]; }).slice(0, 4);
   }
@@ -4177,6 +4177,22 @@
     }
     out += "<p><b>Reorganized:</b> " + (ev.dbs.length ? "the network already holds the databases above; what was missing was one answer that pulls them together with the online source — that is the package below, and its files contain the pulled data, not empty shells." :
       "the network index has no database for this yet; the package below is the seed — spec, runnable code, record with the evidence, and a demo — ready to grow into the full set.") + "</p>";
+    if (ev.patents && ev.patents.length) {
+      out += "<p><b>Patents pulled from the catalog:</b></p>" + ev.patents.map(function (pt) {
+        return '<div class="card" style="margin:8px 0"><b>' + esc(pt.title || pt.pub || "Patent") + "</b> <span class=\"small muted\">" + esc([pt.pub, pt.date, pt.cpc].filter(Boolean).join(" · ")) + "</span>" +
+          (pt.url ? "<br>" + link(pt.url, "Open patent record \u2197") : "") + "</div>";
+      }).join("");
+    }
+    out += "<p><b>Files, patents and specks (originals):</b> " +
+      link(BASE + "/cyber-patent-catalog/", "Patent catalog") + " · " +
+      link(BASE + "/signature-one-archive/", "Spec catalog (specks)") + " · " +
+      link(BASE + "/jah-n-wiki-leaks/", "Wiki Leaks dossiers") + " · " +
+      link(BASE + "/technological-singularity-2-0/ecosystem/", "Ecosystem (all specialist AIs)") + " · " +
+      link(BASE + "/technological-singularity-2-0/container/", "Container (generators/AI/patents registry)") + " · " +
+      link(BASE + "/signature-anything-maker-2-0/", "Anything Maker (make a new one)") + "</p>";
+    if (pkg && pkg.files && pkg.files[0]) {
+      out += "<p><b>New speck, presented in full</b> (also downloadable below):</p><pre style=\"white-space:pre-wrap\">" + esc(pkg.files[0].text) + "</pre>";
+    }
     out += "<p>I made a package to explain</p>" + stepsHtmlFor(pkg, ev.topic);
     out += subjectRouteNote(ev.topic);
     out += "<p class=\"small muted\">" + PRIVACY_LINE + "</p>";
@@ -4195,12 +4211,16 @@
     var title = clean.replace(/^(make|build|design|generate|create|invent)\s+(me\s+)?(a\s+|an\s+|the\s+)?/i, "").replace(/\?$/, "").trim() || clean;
     title = title.charAt(0).toUpperCase() + title.slice(1);
     var tools = pickTools(q);
+    var speckExtra = "";
+    if (/\b(cup|mug)\b/i.test(title)) speckExtra = "\n## Specification (presented)\n- Purpose: reusable everyday drinking cup, hot/cold, one-hand grip, dishwasher/microwave safe.\n- Capacity: 350 ml usable (12 fl oz), about 430 ml brim-full (inner radius 38 mm, depth 95 mm).\n- Dimensions: height 100 mm, rim OD 84 mm, base OD 68 mm, wall 4 mm, base 6 mm, rim radius 2 mm, tolerance +/-1 mm.\n- Handle: opening 28 x 55 mm, 12 mm thick, knuckles 12 mm+ from hot wall.\n- Materials: vitrified stoneware, lead/cadmium-free food-safe glaze; glass/steel variants labeled.\n- Tests: 350 +/-15 ml, 24 h leak test, handle pull 5 kg 1 min, thermal shock 20->90 C, 500 dishwasher cycles.\n";
+    else if (/semiconductor/i.test(title) && /substitut|alternative|replacement/i.test(title)) speckExtra = "\n## Specification (presented)\n- Purpose: switching/amplifying without a semiconductor. Honest headline: no drop-in chip substitute exists.\n- Options with limits: vacuum tubes (power/RF, bulky/hot), relays (power logic, slow/wear), photonics (links, logic immature), graphene/2D (no bandgap), organics (flexible sensing, slow), spintronics/MRAM (memory real, logic research), fluidics (extreme environments, slow).\n- Selection: pick by job; prototype one stage, measure levels/heat/power/lifetime, never claim chip equivalence unmeasured.\n";
+    else speckExtra = "\n## Specification (presented)\n- Purpose: one standard " + title + " for one user, main job done reliably, safely, repairably (default, revisable).\n- Size/capacity: dimensions/weight/rating recorded metric+imperial on build sheet before manufacture, tolerance +/-2 mm or +/-1%, proof load 1.5x rating where load applies.\n- Materials/components: bill of materials with quantities/fasteners/finish; no toxic contact material; wear parts replaceable.\n- Build: measure, form, join (named joints/fasteners), assemble, finish, inspect every unit.\n- Safety/tests: edges/heat/electrical/load/stability checked; 10 samples measured; function at rating; failure limit honest.\n- Measurements: L/W/H, weight, capacity/load, critical fits in mm+inches on build sheet; first article + 10 samples measured.\n- Circuits: if powered/signals, supply V/A, circuit blocks, wire/connector ratings, fuse/protection, grounding, test points; else state no circuits, passive/mechanical.\n- Sizes: Small/Standard/Large table with dimensions/capacity/weight/part changes.\n- Build directions: gather, measure/mark, cut/form, dry-fit, join/wire, finish, test, label, pack.\n- Variants: size/material options labeled with what changes.\n";
     var spec = "# " + title + "\n\nSignature design study — generated by the Technology Singularity AI\n" +
       "in your browser, by the Reversed Universal Allowance Algorithm (JAH-MATH-000004).\n" +
       "Author: Anonymous of Peace. Source foundation: Signature Math\n" +
       "(https://justinahiggins614-cmyk.github.io/signature-math/).\n\n" +
       "## The finished outcome (step 2 — reverse target)\n" + title + ", working, testable, and documented.\n\n" +
-      "## Construction paths (step 3 — combinatorial mix)\n" +
+      speckExtra + "\n## Construction paths (step 3 — combinatorial mix)\n" +
       tools.map(function (t, i) { return (i + 1) + ". " + t + " — the path this tool opens."; }).join("\n") + "\n\n" +
       "## Variance accounted for (step 4)\n- Materials and sizes vary by what is available; the design states its\n  tolerances instead of pretending they do not exist.\n- The local build below runs entirely in your browser; hosted deployment\n  is a design claim until a backend exists.\n\n" +
       (ev ? "\n## Evidence pulled at build time\n" + ev.steps.map(function (st) { return "- " + st; }).join("\n") + "\n" +
@@ -4278,6 +4298,9 @@
        The first message shows the steps starting; the async message is the
        answer with the completed steps and the package below it. */
     clearPendingOffer();
+    if (/^(build|make|create|generate|design|speck|spec|specification)\.?$/i.test(String(q || "").trim()) || /^(make|build|create|generate|design)( me)?( a| an| the)? (speck|spec|specification)\.?$/i.test(String(q || "").trim())) {
+      return { html: "<p>Build what? Give me the subject and I do it cakewalk — try <b>Make cup speck</b> (full specification presented, patents/specks checked, new speck package to download), <b>Make semiconductor substitute speck</b>, or <b>Build a generator for recipes</b>. One subject is all I need; your order is the yes.</p>" };
+    }
     var keywords = topicKeywords(q);
     var topic = keywords.join(" ") || q;
     return { html: "<p>Building <b>" + esc(topic) + "</b> — working it properly, not templating it:</p><ol>" +

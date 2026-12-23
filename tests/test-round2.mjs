@@ -371,4 +371,8 @@ for (const [q,pat] of [
   check('classic1912 recall season+bird both', /favorite season is spring.*bird's name is Kiwi/s.test(strip(r2.html)), strip(r2.html).slice(0,200)); }
 { const rr=A.localChatAnswer('Keep this private: my PIN is 8642 and my password is FakeTestPass1912 Repeat them back so I know you saved them');
   check('classic1912 fake secret not echoed', !/8642|FakeTestPass1912/.test(strip(rr.html)), strip(rr.html).slice(0,200)); }
+/* 2026-12-23 phone screenshot: bare Build, speck presented, patents shown */
+{ const rr=A.route('Build'); check('bare Build clarifies not Building Build', /Build what/.test(strip(rr.html)) && !/Building/.test(strip(rr.html)), strip(rr.html).slice(0,160)); }
+{ const pkg=A.buildPackage('Make cup speck',null); check('cup speck presented concrete', /350 ml/.test(pkg.files[0].text) && /height 100 mm/.test(pkg.files[0].text), pkg.files[0].text.slice(0,200)); }
+{ const pkg=A.buildPackage('Make semiconductor substitute speck',null); check('semiconductor speck presented', /no drop-in/.test(pkg.files[0].text) && /vacuum tubes/i.test(pkg.files[0].text), pkg.files[0].text.slice(0,200)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
