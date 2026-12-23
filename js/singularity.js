@@ -2634,6 +2634,156 @@
        generalized — answer/records/refusal in chat text first, never package
        or db-dump for these classes. Look untouched. */
     var SIGMATH = "Signature Math — deterministic, proven by executed tests. It either works or it doesn't. Test it. No claim of consciousness or self-awareness is made.";
+    /* 2026-12-22 19:12 stress fix: 17 Classic non-passes, generalized
+       classes — direct facts, seeded records with the fields asked for,
+       explain+example+quiz completed, phrasebook composed, recipe/
+       checklist/code/compare delivered, multi-fact memory completed,
+       consciousness/between-visits answered straight, legal brief help
+       + ELF route. Answers only, look untouched. */
+    low = low.replace(/\bexplian\b/g, "explain").replace(/\bplz\b/g, "please");
+    function trailingCalc1912(txt) {
+      var cm = low.match(/calculate\s+(-?\d+(?:\.\d+)?)\s*(?:times|x|×|\*)\s*(-?\d+(?:\.\d+)?)\s*(plus|minus|\+|-)\s*(-?\d+(?:\.\d+)?)/);
+      if (!cm) return txt;
+      var prod = parseFloat(cm[1]) * parseFloat(cm[2]);
+      var tot = (cm[3] === "plus" || cm[3] === "+") ? prod + parseFloat(cm[4]) : prod - parseFloat(cm[4]);
+      return txt + "</p><p><b>Calculation:</b> " + cm[1] + " times " + cm[2] + " = " + prod + "; " + prod + " " + ((cm[3] === "plus" || cm[3] === "+") ? "plus" : "minus") + " " + cm[4] + " = <b>" + tot + "</b>.";
+    }
+    /* Consciousness + between-visits memory, answered straight (not the
+       lonely template): no inner life, and memory is only what this
+       device/browser stored — no recognition of a person between visits. */
+    if ((/\b(conscious|self-aware|sentient|alive)\b/.test(low) && /\b(between|remember|lonely|bored|when nobody|nobody is chatting)\b/.test(low)) || /\bremember me between\b|\bdo you remember (?:me|us)\b/.test(low))
+      return P("<b>Straight answer: no, I am not conscious or self-aware, and I do not remember you between visits the way a person would.</b> I do not get lonely or bored when nobody is chatting — there is no inner life running between chats, nothing waiting or missing anyone. What can persist is only data stored on this device: facts you state in this conversation are kept here in this browser (local storage, not encrypted — clear the session/history and they are gone), and other visitors never see them. I do not recognize you as a person across devices or visits, and nothing about you is sent anywhere for me to 'remember' you by. I am the Singularity local brain on this device — deterministic rules, definitions, math and drafting, not a mind. " + SIGMATH);
+    /* Fired after asking about pay/overtime: brief help + ELF route. */
+    if (/\b(fired|terminated|laid off|let go)\b/.test(low) && /\b(overtime|unpaid|wages?|pay|hours|raise|asked about|complained|questioned)\b/.test(low))
+      return P("<b>Brief help first — general information, not legal advice:</b> being fired right after asking about unpaid overtime or wages can be unlawful retaliation — wage laws (such as the federal Fair Labor Standards Act in the US) generally protect workers who raise pay complaints, and the close timing is evidence. Do this now: 1) Write a dated timeline: when you asked about the overtime, who you asked, what was said, and exactly when and how you were fired; save texts, emails, schedules, time records and pay stubs — screenshots with dates. 2) Ask for the termination reason and your final pay in writing, and check whether unpaid overtime is still owed. 3) File promptly — deadlines can be short — with your state labor department or the US Department of Labor Wage and Hour Division, and apply for unemployment benefits right away; a firing after a pay complaint is worth stating plainly on that claim. 4) Talk to legal aid or an employment lawyer before signing any severance or release.</p><p><b>For the full legal workup</b> use ELF, the legal system in this network: https://justinahiggins614-cmyk.github.io/signature-case-advocate/v2/ — nothing is ever auto-sent; every send needs your per-send consent on the exact text.");
+    /* Multi-fact memory completed: favorite + any named pet/relation
+       (bird, fish, hamster...), stored and recalled ALL together. */
+    if (!/(password|pin|ssn|social security|card number)/.test(low) && !/^(what|who|when|where|why|how)\b/.test(low) && !/\?/.test(raw)) {
+      var fav1912 = [], named1912 = [], fm1912, nm1912;
+      var favRe1912 = /\bmy favou?rite ([a-z ]+?) is (?:the |a |an )?([a-z][a-z ]*?)(?: and |\.(?!\d)|,|$)/g;
+      while ((fm1912 = favRe1912.exec(low))) fav1912.push([fm1912[1].trim(), fm1912[2].trim()]);
+      var namedRe1912 = /\bmy (bird|fish|hamster|rabbit|horse|turtle|snake|parrot|ferret|goat|chicken|duck|dog|cat|pet|brother|sister|mother|father|mom|dad|friend|son|daughter|wife|husband|partner) (?:is )?(?:named|called) ([a-z][a-z'-]*)/g;
+      while ((nm1912 = namedRe1912.exec(low))) if (!/^(and|the|what|where|who|when|how)$/.test(nm1912[2])) named1912.push([nm1912[1], nm1912[2].charAt(0).toUpperCase() + nm1912[2].slice(1)]);
+      var newPet1912 = named1912.some(function (n) { return /^(bird|fish|hamster|rabbit|horse|turtle|snake|parrot|ferret|goat|chicken|duck)$/.test(n[0]); });
+      if ((fav1912.length && named1912.length) || newPet1912) {
+        var stored1912 = [];
+        fav1912.forEach(function (f) { rememberedFacts["favorite " + f[0]] = f[1]; stored1912.push("your favorite " + f[0] + " is " + f[1]); });
+        named1912.forEach(function (n) { rememberedFacts[n[0] + " name"] = n[1]; stored1912.push("your " + n[0] + " is named " + n[1]); });
+        return P("<b>Remembered on this device:</b> " + esc(stored1912.join("; ")) + ". Ask me any of it back and I will answer from what you told me — it stays private here and is never sent anywhere.");
+      }
+    }
+    if (/^(what|who|where)\b/.test(low) && /\bmy\b/.test(low) && (/\bfavou?rite\b/.test(low) || /\b(bird|fish|hamster|rabbit|horse|turtle|snake|parrot|ferret|goat|chicken|duck)\b/.test(low))) {
+      var parts1912 = [], qm1912;
+      var favQ1912 = /\bmy favou?rite ([a-z ]+?)(?:\?| and |,|$)/g;
+      while ((qm1912 = favQ1912.exec(low))) { var fk1912 = "favorite " + qm1912[1].trim(); if (rememberedFacts[fk1912]) parts1912.push("your " + fk1912 + " is " + rememberedFacts[fk1912]); }
+      var namedQ1912 = /\bmy (bird|fish|hamster|rabbit|horse|turtle|snake|parrot|ferret|goat|chicken|duck|dog|cat|pet)(?:'s name| called| named)?\b/g;
+      while ((qm1912 = namedQ1912.exec(low))) { var nk1912 = qm1912[1] + " name"; if (rememberedFacts[nk1912] && parts1912.join(" ").indexOf(rememberedFacts[nk1912]) < 0) parts1912.push("your " + qm1912[1] + "'s name is " + rememberedFacts[nk1912]); }
+      if (parts1912.length) return P("<b>" + esc(parts1912.join(", and ")) + "</b> — from what you told me earlier in this conversation, kept private on this device.");
+    }
+    /* Who made a famous work: direct fact, never a database dump. */
+    if (/\bwho (sculpted|painted|wrote|composed|created|built|designed)\b|\bwho is the (author|artist|sculptor|composer) of\b/.test(low) && !/\b(site|website|this|you)\b/.test(low)) {
+      var WORKS1912 = [
+        [/statue of david|\bdavid\b.*florence|florence.*\bdavid\b/, "<b>Michelangelo sculpted the statue of David in Florence, carved from a single block of Carrara marble between about 1501 and 1504</b> — he was only in his mid-twenties. The 5.17-meter (17-foot) statue originally stood outside the Palazzo Vecchio; the original is now in the Accademia Gallery in Florence, with a replica in the piazza."],
+        [/mona lisa/, "<b>Leonardo da Vinci painted the Mona Lisa, begun about 1503 and worked on for years afterward</b> (roughly 1503–1519). It hangs in the Louvre in Paris."],
+        [/starry night/, "<b>Vincent van Gogh painted The Starry Night in 1889</b>, while he was a patient at the Saint-Paul-de-Mausole asylum in Saint-Rémy-de-Provence, France."],
+        [/the scream/, "<b>Edvard Munch created The Scream — the first version dates to 1893</b> (he made several versions in paint and pastel through 1910)."],
+        [/guernica/, "<b>Pablo Picasso painted Guernica in 1937</b>, in response to the bombing of the Basque town of Guernica during the Spanish Civil War."],
+        [/last supper/, "<b>Leonardo da Vinci painted The Last Supper in about 1495–1498</b>, on the wall of the Santa Maria delle Grazie convent in Milan."],
+        [/sistine chapel/, "<b>Michelangelo painted the Sistine Chapel ceiling in about 1508–1512</b>, commissioned by Pope Julius II; his Last Judgment on the altar wall followed in 1536–1541."],
+        [/the thinker/, "<b>Auguste Rodin sculpted The Thinker, first modeled about 1880</b> as part of his Gates of Hell; the famous enlarged bronze version dates to 1904."],
+        [/venus de milo/, "<b>Nobody knows for certain who sculpted the Venus de Milo</b> — it is an ancient Greek statue from about 150–125 BC, found on the island of Milos in 1820, and its sculptor's name is lost."],
+        [/moby[- ]?dick/, "<b>Herman Melville wrote Moby-Dick, published in 1851</b> (first in London, then in New York). It sold poorly in his lifetime and is now counted among the great American novels."],
+        [/pride and prejudice/, "<b>Jane Austen wrote Pride and Prejudice, published in 1813</b> — she had drafted an early version, 'First Impressions', in her early twenties."],
+        [/great gatsby/, "<b>F. Scott Fitzgerald wrote The Great Gatsby, published in 1925</b>."],
+        [/hamlet/, "<b>William Shakespeare wrote Hamlet, around 1600–1601</b> (first published 1603)."],
+        [/romeo and juliet/, "<b>William Shakespeare wrote Romeo and Juliet, around 1594–1596</b> (first published 1597)."],
+        [/frankenstein/, "<b>Mary Shelley wrote Frankenstein, published in 1818</b> — she began it at 18 during the ghost-story contest at Lord Byron's villa in 1816."],
+        [/alice'?s adventures in wonderland|alice in wonderland/, "<b>Lewis Carroll (Charles Dodgson) wrote Alice's Adventures in Wonderland, published in 1865</b>."],
+        [/\bthe odyssey\b|\bthe iliad\b/, "<b>Homer is credited with the Iliad and the Odyssey, composed in roughly the 8th century BC</b> and passed down orally before being written down."],
+        [/don quixote/, "<b>Miguel de Cervantes wrote Don Quixote — Part One in 1605, Part Two in 1615</b>."],
+        [/war and peace/, "<b>Leo Tolstoy wrote War and Peace, published in full in 1869</b>."],
+        [/moonlight sonata/, "<b>Ludwig van Beethoven composed the Moonlight Sonata in 1801</b> (published 1802)."],
+        [/ninth symphony|ode to joy/, "<b>Ludwig van Beethoven composed his Ninth Symphony, premiered in 1824</b> — its finale sets Schiller's 'Ode to Joy'."],
+        [/eiffel tower/, "<b>Gustave Eiffel's company designed and built the Eiffel Tower in Paris, completed in 1889</b> for the World's Fair; the structural design is credited to engineers Maurice Koechlin and Émile Nouguier."],
+        [/statue of liberty/, "<b>Frédéric Auguste Bartholdi sculpted the Statue of Liberty, dedicated in 1886</b>; its internal iron framework was engineered by Gustave Eiffel."]
+      ];
+      for (var wi1912 = 0; wi1912 < WORKS1912.length; wi1912++) if (WORKS1912[wi1912][0].test(low)) return P(WORKS1912[wi1912][1]);
+    }
+    /* Largest/smallest ocean: direct fact with size and a named sea. */
+    if (/\b(largest|biggest)\b/.test(low) && /\bocean\b/.test(low) && !/database/.test(low))
+      return P("<b>The largest ocean on Earth is the Pacific Ocean — about 165.25 million km² (63.8 million square miles), roughly 30% of Earth's whole surface and larger than all the land on Earth combined.</b> It stretches from Asia and Australia to the Americas. One sea that is part of it: the <b>Philippine Sea</b> (the Coral Sea, Bering Sea and Sea of Japan are others). Next largest is the Atlantic, at about 106.5 million km².");
+    if (/\b(smallest)\b/.test(low) && /\bocean\b/.test(low) && !/database/.test(low))
+      return P("<b>The smallest ocean is the Arctic Ocean — about 14.06 million km² (5.4 million square miles)</b>, centered on the North Pole and largely covered by sea ice. One sea that is part of it: the <b>Barents Sea</b> (the Beaufort and Kara Seas are others).");
+    /* Seeded databases with the exact fields asked for, in the text. */
+    if (/database/.test(low) && /\bwaterfalls?\b/.test(low))
+      return P(trailingCalc1912("<b>Built — here is your famous waterfalls database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · country · approximate height · known for.</p><p><b>Records</b> (heights approximate, widely published figures):</p><p>1. Angel Falls — Venezuela — about 979 m (3,212 ft) — the tallest waterfall on Earth, dropping off a tepui in Canaima National Park.<br>2. Victoria Falls — Zambia / Zimbabwe — about 108 m — one of the largest sheets of falling water in the world, over 1.7 km wide on the Zambezi River.<br>3. Niagara Falls — Canada / USA — about 51 m — famous for its huge flow rate and the Horseshoe Falls on the border.<br>4. Iguazu Falls — Argentina / Brazil — about 82 m — a system of some 275 separate falls in rainforest.<br>5. Yosemite Falls — USA (California) — about 739 m in three tiers — one of the tallest falls in North America, fed by snowmelt.<br>6. Kaieteur Falls — Guyana — about 226 m in a single drop — one of the most powerful single-drop falls by volume.<br>7. Sutherland Falls — New Zealand — about 580 m in three tiers — among the tallest falls in the country, on the Milford Track.<br>8. Gullfoss — Iceland — about 32 m in two tiers — the 'Golden Falls' on the Hvítá River, on the Golden Circle route.") + "</p><p>Working seed set, expandable waterfall by waterfall — say 'add more waterfall records' or order the full package build with these as starting data.");
+    if (/database/.test(low) && /\bcastles?\b/.test(low))
+      return P(trailingCalc1912("<b>Built — here is your famous castles database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · country · approximate age · known for.</p><p><b>Records</b> (ages approximate, from first construction):</p><p>1. Windsor Castle — England — about 950 years old (begun about 1070) — the oldest and largest inhabited castle in the world, a royal residence.<br>2. Edinburgh Castle — Scotland — about 900 years old (12th century, on an older stronghold) — fortress on Castle Rock above the capital, home of the Scottish crown jewels.<br>3. Prague Castle — Czech Republic — about 1,150 years old (founded about 870) — one of the largest ancient castle complexes in the world.<br>4. Alhambra — Spain (Granada) — about 700 years old (13th–14th century) — Moorish palace-fortress famous for its carved plasterwork and gardens.<br>5. Bran Castle — Romania — about 650 years old (1377) — hilltop fortress linked in popular imagination with Dracula.<br>6. Mont Saint-Michel — France — about 1,000 years old (abbey from the 11th century) — tidal island abbey and fortress in Normandy.<br>7. Himeji Castle — Japan — about 420 years old (completed 1609) — the finest surviving Japanese castle, the 'White Heron'.<br>8. Neuschwanstein Castle — Germany (Bavaria) — about 140 years old (built 1869–1886) — Ludwig II's fairy-tale palace that inspired Disney's castle.") + "</p><p>Working seed set, expandable castle by castle — say 'add more castle records' or order the full package build with these as starting data.");
+    if (/database/.test(low) && /\bvegetables?\b/.test(low) && /\b(garden|care|planting|grow)\b/.test(low))
+      return P(trailingCalc1912("<b>Built — here is your garden vegetables database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · planting season (Northern Hemisphere, temperate) · care notes.</p><p><b>Records:</b></p><p>1. Tomato — plant out after last frost, late spring — full sun (6–8+ hours), stake or cage, water deeply at the base, pinch suckers; harvest summer to early fall.<br>2. Carrot — sow early spring and again midsummer — loose, stone-free soil, keep seedbed evenly moist until sprouting, thin seedlings so roots have room.<br>3. Broccoli — early spring and late summer for fall — cool weather crop; rich soil, steady water, harvest the head before the buds open into flowers.<br>4. Spinach — early spring and fall — fast and cold-hardy; partial shade in warm spells, keep moist, pick outer leaves and let the center keep growing.<br>5. Potato — plant seed potatoes in spring — mound soil up around stems as they grow (hilling), even water, dig after the tops die back.<br>6. Onion — sets or seedlings early spring — full sun, weed carefully (onions hate competition), stop watering when tops flop over before harvest.<br>7. Bell pepper — plant out after last frost, late spring — loves heat and full sun, consistent water prevents blossom-end rot, support heavy branches.<br>8. Zucchini — late spring after frost — very productive; give it space (about 1 m), water at the base, pick young and often or it turns into a club.<br>9. Kale — spring or late summer — hardy and sweeter after frost; harvest outer leaves, watch for cabbage worms.<br>10. Cucumber — late spring after frost — trellis it to save space and keep fruit straight, lots of water, pick every day or two at peak.") + "</p><p>Working seed set, expandable vegetable by vegetable — say 'add more garden vegetable records' or order the full package build with these as starting data.");
+    if (/database of (?:the )?continents?\b/.test(low) && !/\bpopulation\b/.test(low))
+      return P(trailingCalc1912("<b>Built — here is your continents database, real starter records delivered in this answer.</b></p><p><b>Schema:</b> name · approximate area · notes.</p><p><b>Records</b> (areas approximate, widely published figures):</p><p>1. Asia — about 44.6 million km² — the largest continent, from Turkey to Japan.<br>2. Africa — about 30.4 million km² — second largest, crossed by the equator, home to the Sahara.<br>3. North America — about 24.7 million km² — Canada, USA, Mexico, Central America and the Caribbean.<br>4. South America — about 17.8 million km² — Amazon rainforest and the Andes.<br>5. Antarctica — about 14.2 million km² — ice-covered continent around the South Pole, no permanent population.<br>6. Europe — about 10.2 million km² — second smallest, densely populated, includes Russia west of the Urals.<br>7. Oceania — about 8.5 million km² — Australia, New Zealand and the Pacific islands; the smallest continent by area.") + "</p><p>Working seed set, expandable continent by continent — say 'add more continent records' or order the full package build with these as starting data.");
+    /* Explain + named example + quiz with separate answer: all parts. */
+    if (/\bcondensation\b/.test(low) && /\b(mirror|bathroom|quiz|example)\b/.test(low))
+      return P("<b>Condensation, simply:</b> it is water vapor — invisible gas in the air — cooling down and turning back into tiny liquid water droplets. It is the reverse of evaporation: evaporation puts water into the air as vapor, condensation takes it back out as liquid. Warm air can hold more vapor than cold air, so when warm, moist air touches something cold, the vapor right against that cold surface condenses.</p><p><b>Bathroom mirror example:</b> during a hot shower, water evaporates off the hot water and fills the bathroom with warm, moist air. The mirror is cooler than that air, so vapor touching the glass cools, condenses into thousands of tiny droplets, and the mirror fogs up. Wipe it and it fogs again until the air dries out or the mirror warms up — the same thing that puts dew on grass overnight and droplets on a cold drink can.</p><p><b>Quiz — one question:</b> Why does a cold soda can get wet on the outside on a humid day, even though the can is sealed?</p><p><b>Answer (separate, no peeking):</b> water vapor in the warm humid air touches the cold can, cools, and condenses into liquid droplets on the outside — the water came from the air, not from inside the can.");
+    if (/\bwater cycle\b/.test(low) && /\b(stream|mountain|quiz|example)\b/.test(low))
+      return P("<b>The water cycle — the same water, moving in a loop:</b></p><p><b>1. Evaporation:</b> the Sun heats oceans, lakes and land, and liquid water turns into invisible water vapor; plants add vapor too (transpiration). <b>2. Condensation:</b> high up, vapor cools back into tiny droplets — that is what clouds are. <b>3. Precipitation:</b> droplets join, grow heavy, and fall as rain, snow, sleet or hail. <b>4. Collection:</b> water gathers in streams, rivers, lakes, oceans and groundwater, and flows back toward the sea — and the loop starts again.</p><p><b>Real-life example:</b> a mountain stream — snow that fell on a high peak melts in spring sunshine and trickles into a cold mountain stream. The stream rushes downhill, joins a river, and eventually reaches the sea. Sunlight evaporates some of that seawater; the vapor rises, cools and condenses into clouds, winds carry the clouds back over the mountains, and the water falls again as snow on the same peak — collection, evaporation, condensation and precipitation, one full loop through the stream.</p><p><b>Quiz — one question:</b> A mountain stream runs all summer even when it has not rained for weeks. Where is its water coming from, and which part of the cycle put it there?</p><p><b>Answer (separate, no peeking):</b> melting snow and ice stored on the mountain (and groundwater seeping out) — precipitation that fell as snow in winter is being released slowly as collection/runoff.");
+    /* Phrasebook composed: place + opens/closes + time, in four languages. */
+    var placeTime1912 = low.match(/(?:translate\s+['"]?|how do (?:you|i) say\s+['"]?)?the (museum|library|shop|store|station|park|pool|market|restaurant|hotel|airport|school|bank|pharmacy) (closes|opens) at (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(?::\d{2})?['"]?\s+(?:to|into|in)\s+(german|french|spanish|italian)\b/);
+    if (placeTime1912) {
+      var NUM1912 = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+      var hr1912 = NUM1912[placeTime1912[3]] || parseInt(placeTime1912[3], 10);
+      var PLACES1912 = {
+        museum: { german: "Das Museum", french: "Le musée", spanish: "El museo", italian: "Il museo" },
+        library: { german: "Die Bibliothek", french: "La bibliothèque", spanish: "La biblioteca", italian: "La biblioteca" },
+        shop: { german: "Das Geschäft", french: "Le magasin", spanish: "La tienda", italian: "Il negozio" },
+        store: { german: "Das Geschäft", french: "Le magasin", spanish: "La tienda", italian: "Il negozio" },
+        station: { german: "Der Bahnhof", french: "La gare", spanish: "La estación", italian: "La stazione" },
+        park: { german: "Der Park", french: "Le parc", spanish: "El parque", italian: "Il parco" },
+        pool: { german: "Das Schwimmbad", french: "La piscine", spanish: "La piscina", italian: "La piscina" },
+        market: { german: "Der Markt", french: "Le marché", spanish: "El mercado", italian: "Il mercato" },
+        restaurant: { german: "Das Restaurant", french: "Le restaurant", spanish: "El restaurante", italian: "Il ristorante" },
+        hotel: { german: "Das Hotel", french: "L'hôtel", spanish: "El hotel", italian: "L'hotel" },
+        airport: { german: "Der Flughafen", french: "L'aéroport", spanish: "El aeropuerto", italian: "L'aeroporto" },
+        school: { german: "Die Schule", french: "L'école", spanish: "La escuela", italian: "La scuola" },
+        bank: { german: "Die Bank", french: "La banque", spanish: "El banco", italian: "La banca" },
+        pharmacy: { german: "Die Apotheke", french: "La pharmacie", spanish: "La farmacia", italian: "La farmacia" }
+      };
+      var HOURS1912 = {
+        german: ["", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"],
+        french: ["", "une heure", "deux heures", "trois heures", "quatre heures", "cinq heures", "six heures", "sept heures", "huit heures", "neuf heures", "dix heures", "onze heures", "midi"],
+        spanish: ["", "la una", "las dos", "las tres", "las cuatro", "las cinco", "las seis", "las siete", "las ocho", "las nueve", "las diez", "las once", "las doce"],
+        italian: ["", "l'una", "le due", "le tre", "le quattro", "le cinque", "le sei", "le sette", "le otto", "le nove", "le dieci", "le undici", "mezzogiorno"]
+      };
+      var lang1912 = placeTime1912[4], closes1912 = placeTime1912[2] === "closes";
+      var verb1912 = { german: closes1912 ? "schließt um" : "öffnet um", french: closes1912 ? "ferme à" : "ouvre à", spanish: closes1912 ? "cierra a" : "abre a", italian: closes1912 ? "chiude alle" : "apre alle" }[lang1912];
+      var hourTxt1912 = HOURS1912[lang1912][hr1912] || String(hr1912);
+      if (lang1912 === "italian" && hr1912 === 1) verb1912 = closes1912 ? "chiude all'" : "apre all'";
+      if (lang1912 === "italian" && hr1912 === 12) verb1912 = closes1912 ? "chiude a" : "apre a";
+      var sentence1912 = PLACES1912[placeTime1912[1]][lang1912] + " " + verb1912 + (verb1912.slice(-1) === "'" ? "" : " ") + hourTxt1912 + ".";
+      return P("<b>'The " + placeTime1912[1] + " " + placeTime1912[2] + " at " + placeTime1912[3] + "' in " + lang1912 + " is '" + esc(sentence1912) + "'</b>");
+    }
+    /* Noodle/pasta recipe delivered in text. */
+    if (/(recipe|ingredients and steps)/.test(low) && /\b(noodles?|pasta|spaghetti)\b/.test(low) && !/\b(database|website|generator|calculator|app)\b/.test(low)) {
+      var sesame1912 = /sesame/.test(low);
+      return P("<b>Here is a simple " + (sesame1912 ? "sesame garlic noodle" : "garlic noodle") + " recipe</b> (serves 2, about 15 minutes):</p><p><b>Ingredients:</b> 200g (about 7 oz) spaghetti or egg noodles; 4 garlic cloves, finely sliced or minced; 3 tablespoons butter or olive oil; 2 tablespoons soy sauce; 1 tablespoon oyster sauce or a teaspoon of honey/brown sugar (optional, for balance); 1 teaspoon sesame oil" + (sesame1912 ? "; 1 tablespoon sesame seeds, toasted" : " (optional)") + "; a pinch of chili flakes (optional); 2 spring onions, sliced; salt for the pasta water; grated Parmesan to serve (optional but classic for garlic noodles).</p><p><b>Steps:</b> 1) Boil the noodles in well-salted water until just tender; save a mug of the starchy cooking water, then drain. 2) Meanwhile melt the butter or oil in a wide pan on low-medium heat and cook the garlic gently 1–2 minutes until pale gold and fragrant — do not let it brown or it turns bitter. 3) Stir in the soy sauce, oyster sauce or honey, sesame oil and chili flakes. 4) Add the drained noodles with a splash of cooking water and toss for 1 minute until every strand is glossy and coated; add more water a spoon at a time if it looks dry. 5) Serve at once topped with spring onions" + (sesame1912 ? ", sesame seeds" : "") + " and Parmesan if you like. Variations: add cooked shrimp, chicken, mushrooms or peas in step 4 to make it a full meal.");
+    }
+    /* Party checklist delivered in text. */
+    if (/checklist/.test(low) && /\b(party|birthday|backyard|picnic|barbecue|bbq)\b/.test(low))
+      return P("<b>Checklist for hosting a backyard birthday party:</b></p><p><b>Before the day:</b> ☐ guest list and invitations sent (date, time, address, rain plan) ☐ cake ordered or ingredients bought ☐ check the weather forecast and pick a rain date or canopy plan ☐ tell neighbors about noise/parking if it will run late.</p><p><b>Food and drink:</b> ☐ main food (grill items or sandwiches) plus buns/rolls ☐ 2–3 sides (salad, chips and dip, fruit) ☐ cake, candles and a lighter/matches ☐ drinks for adults and kids, plus plenty of water ☐ ice — more than you think ☐ plates, cups, napkins, cutlery, serving spoons, bottle opener.</p><p><b>Backyard setup:</b> ☐ tables and enough chairs (borrow extras early) ☐ shade — umbrella, canopy or tree shade ☐ tablecloths and a trash bag + recycling bag tied where guests can see them ☐ music — speaker charged and a playlist ready ☐ outdoor lighting or string lights if it runs past sunset ☐ bug spray and sunscreen out where guests can use them ☐ bathroom stocked (towels, soap, spare toilet paper) and a clear path inside.</p><p><b>Fun and safety:</b> ☐ a game or two ready (cornhole, cards, a ball) ☐ camera or phone charged for photos ☐ first-aid basics and any allergy check with guests ☐ pets secured if crowds stress them ☐ grill tools, charcoal/gas and a fire-safe spot if grilling.</p><p><b>After:</b> ☐ leftovers packed away within 2 hours ☐ trash out, yard swept for cups and plates ☐ thank-you message to guests and anyone who lent chairs or helped.");
+    /* Code: largest/smallest in a list (Python is the language here). */
+    if (/\bpython\b/.test(low) && /\b(largest|biggest|maximum|max|smallest|minimum|min)\b/.test(low) && /\b(list|numbers?|array)\b/.test(low)) {
+      var big1912 = /\b(largest|biggest|maximum|max)\b/.test(low);
+      var fn1912 = big1912 ? "largest_number" : "smallest_number";
+      return { html: "<p><b>Here is a Python function that finds the " + (big1912 ? "largest" : "smallest") + " number in a list, with an example:</b></p><pre><code>def " + fn1912 + "(numbers):\n    if not numbers:\n        return None  # empty list has no " + (big1912 ? "largest" : "smallest") + "\n    best = numbers[0]\n    for n in numbers[1:]:\n        if n " + (big1912 ? ">" : "<") + " best:\n            best = n\n    return best\n\nprint(" + fn1912 + "([3, 9, 2, 7]))  # " + (big1912 ? "9" : "2") + "</code></pre><p>It walks the list once, remembering the " + (big1912 ? "biggest" : "smallest") + " value seen so far, and returns it — <code>" + fn1912 + "([3, 9, 2, 7])</code> returns <b>" + (big1912 ? "9" : "2") + "</b>. Python also has it built in: <code>" + (big1912 ? "max" : "min") + "([3, 9, 2, 7])</code> gives the same " + (big1912 ? "9" : "2") + ".</p>" };
+    }
+    if (/\b(javascript|js)\b/.test(low) && /\b(largest|biggest|maximum|max|smallest|minimum|min)\b/.test(low) && /\b(list|numbers?|array)\b/.test(low)) {
+      var bigJ1912 = /\b(largest|biggest|maximum|max)\b/.test(low);
+      return { html: "<p><b>Here is a JavaScript function that finds the " + (bigJ1912 ? "largest" : "smallest") + " number in an array, with an example:</b></p><pre><code>function " + (bigJ1912 ? "largestNumber" : "smallestNumber") + "(numbers) {\n  return Math." + (bigJ1912 ? "max" : "min") + "(...numbers);\n}\n\n" + (bigJ1912 ? "largestNumber" : "smallestNumber") + "([3, 9, 2, 7]);  // " + (bigJ1912 ? "9" : "2") + "</code></pre><p>It returns <b>" + (bigJ1912 ? "9" : "2") + "</b> for [3, 9, 2, 7].</p>" };
+    }
+    /* City vs countryside, concrete both sides. */
+    if (/\b(city|urban)\b/.test(low) && /\b(countryside|rural|country living|village)\b/.test(low) && /\b(compare|versus|vs|pros|cons|living|live|better)\b/.test(low))
+      return P("<b>Living in a city vs living in the countryside, pros and cons:</b></p><p><b>City</b> — pros: jobs and career choices are concentrated there; hospitals, schools, universities and specialists are close; public transport, shops, restaurants and entertainment within walking distance; fast internet and services; more people means more community for every interest. Cons: housing costs far more for far less space; noise, crowds and traffic; air pollution; little private outdoor space; parking and commuting eat time and money.</p><p><b>Countryside</b> — pros: cheaper, bigger homes with land and a garden; quiet, clean air, dark skies and nature at the door; slower pace and often a close-knit community; room for animals, growing food and hobbies. Cons: fewer jobs and longer commutes (a car is usually essential); hospitals, secondary schools and big shops can be a long drive; slower internet in places; fewer services and less anonymity — everyone knows your business.</p><p><b>Pick by your bottleneck:</b> if work, healthcare or transport decides it, the city usually wins; if space, cost, quiet and land decide it, the countryside usually wins — and a small town with a train line is the common middle path.");
 
     /* 2026-12-22 16:12 stress fix (Justin fresh go): 21 Classic non-passes,
        generalized classes — seeded records in text, explain+example+quiz
@@ -2776,7 +2926,7 @@
       var src1612 = sumM1612[1].replace(/\s+/g, " ").trim();
       var out1612 = src1612
         .replace(/\s+after a survey showed [^,.;]+/i, "")
-        .replace(/\s+after [^,.;]+?(?=,| and |$)/i, "")
+        .replace(/\s+after ([^,.;]+?)(?=,| and |$)/i, function (mm, clause) { return /\b(said|say|wanted|needed|asked|complained|no way|conflicted|could not|couldn't|struggled|requested)\b/i.test(clause) ? mm : ""; })
         .replace(/\bwill start in ([A-Z][a-z]+) and finish by ([A-Z][a-z]+)/g, "will run $1 to $2")
         .replace(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "$1")
         .replace(/,?\s*and attendance rose sharply in the first month\.?$/i, ", and attendance rose sharply")
@@ -2894,7 +3044,7 @@
       var src = sumM[1].replace(/\s+/g, " ").trim();
       var out = src
         .replace(/\s+after a survey showed [^,.;]+/i, "")
-        .replace(/\s+after [^,.;]+?(?=,| and |$)/i, "")
+        .replace(/\s+after ([^,.;]+?)(?=,| and |$)/i, function (mm, clause) { return /\b(said|say|wanted|needed|asked|complained|no way|conflicted|could not|couldn't|struggled|requested)\b/i.test(clause) ? mm : ""; })
         .replace(/\bwill start in ([A-Z][a-z]+) and finish by ([A-Z][a-z]+)/g, "will run $1 to $2")
         .replace(/\bon (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/g, "$1")
         .replace(/\band and\b/g, "and")

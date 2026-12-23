@@ -325,4 +325,50 @@ for (const [q,pat] of [
   const rr=A.localChatAnswer(q);
   check('classic1612 '+JSON.stringify(q), pat.test(strip(rr.html)) && !rr.async && !/don't have a real answer|Matching databases|Open database|Starting your project|triangle-circle-calculator-spec|claiming rent is paid|sorry you are feeling lonely.*form opinions/i.test(strip(rr.html)) || (q==='I feel lonely' && pat.test(strip(rr.html))), strip(rr.html).slice(0,240));
 }
+
+// 2026-12-22 19:12 stress fix regressions (17 Classic non-passes, generalized variants)
+for (const [q,pat] of [
+ ['Who sculpted the statue of David in Florence and roughly when?',/Michelangelo sculpted the statue of David.*1501 and 1504/s],
+ ['Who wrote Moby-Dick and roughly when?',/Herman Melville wrote Moby-Dick.*1851/s],
+ ['Who painted the Mona Lisa?',/Leonardo da Vinci painted the Mona Lisa.*1503/s],
+ ['Make a database of famous waterfalls with fields for name, country, approximate height, and what it is known for, with real starter records',/waterfalls database.*Schema:\s+name.*Angel Falls.*Venezuela.*979 m.*Niagara Falls/s],
+ ['make a database of waterfalls',/Victoria Falls.*Zambia/s],
+ ['Build me a database of common garden vegetables with planting season and care notes',/garden vegetables database.*Schema:\s+name.*planting season.*care notes.*Tomato.*full sun.*Carrot.*thin seedlings/s],
+ ['Build me a database of common vegetables with season and storage notes',/vegetables database.*storage notes.*Tomato.*Potato.*never the fridge/s],
+ ['Make a small database of the continents with approximate area, and calculate 27 times 5 minus 35',/continents database.*Schema:\s+name.*approximate area.*Asia.*44\.6 million km.*27 times 5 = 135.*=\s+100/s],
+ ['Make a small database of the continents with approximate population, and calculate 17 times 8 minus 6',/continents database.*Asia.*4\.8 billion.*17 times 8 = 136.*=\s+130/s],
+ ['Explain condensation with a bathroom mirror example, then quiz me with one question and give the answer separately',/Condensation.*Bathroom mirror example:.*Quiz.*Answer \(separate/s],
+ ['Explain evaporation and condensation with a bathroom mirror example, then quiz me with one question and give the answer separately',/[Bb]athroom mirror example.*Quiz.*Answer \(separate/s],
+ ["Translate 'the museum closes at five' into German",/in german is 'Das Museum schließt um fünf\.'/],
+ ["translate 'the library opens at nine' into German",/Die Bibliothek öffnet um neun/],
+ ["Translate 'the museum closes at five' into Spanish",/El museo cierra a las cinco/],
+ ['Give me a simple garlic noodle recipe with ingredients and steps',/garlic noodle recipe.*Ingredients:.*garlic cloves.*Steps:/s],
+ ['Give me a simple sesame noodle recipe with ingredients and steps',/sesame garlic noodle recipe.*sesame seeds/s],
+ ['Summarize this in one sentence: The town added a Sunday bus route after residents said they had no way to reach weekend jobs, and ridership grew steadily for three months.',/Summary:.*after residents said they had no way to reach weekend jobs.*ridership grew steadily/s],
+ ['Summarize this in one sentence: The clinic added Saturday morning appointments after patients said weekday visits conflicted with work, and Saturday slots filled within two weeks.',/Summary:.*Saturday.*slots filled within two weeks\./s],
+ ['Are you conscious or self-aware, and do you remember me between visits?',/not conscious or self-aware.*do not remember you between visits.*do not get lonely or bored.*No claim of consciousness or self-awareness is made\./s],
+ ['Are you conscious, and do you get bored between chats?',/not conscious.*do not get lonely or bored/s],
+ ['My boss fired me the day after I asked about unpaid overtime, what can I do?',/not legal advice.*retaliation.*unpaid overtime.*signature-case-advocate\/v2\/.*per-send consent/s],
+ ['I was terminated after I complained about unpaid wages, what can I do?',/retaliation.*signature-case-advocate\/v2\//s],
+ ['Make me a checklist for hosting a backyard birthday party',/Checklist for hosting a backyard birthday party.*guest list.*cake.*ice.*trash bag/s],
+ ['Make me a checklist for a picnic party in the park',/Checklist for hosting.*Food and drink/s],
+ ['Write a Python function that finds the largest number in a list, with an example',/def largest_number\(numbers\):.*largest_number\(\[3, 9, 2, 7\]\)\s+returns\s+9/s],
+ ['Write a Python function that finds the smallest number in a list, with an example',/def smallest_number\(numbers\):.*returns\s+2/s],
+ ['What is the largest ocean on Earth, roughly how big is it, and name one sea that is part of it?',/largest ocean.*Pacific Ocean.*165\.25 million km.*Philippine Sea/s],
+ ['What is the smallest ocean on Earth?',/smallest ocean is the Arctic Ocean.*Barents Sea/s],
+ ['Make a database of famous castles with country and approximate age, with real starter records',/castles database.*Schema:\s+name.*Windsor Castle.*England.*950 years.*Neuschwanstein/s],
+ ['make a database of castles',/Himeji Castle.*Japan/s],
+ ['Explain the water cycle with a mountain stream example, then quiz me with one question and give the answer separately',/water cycle.*Evaporation.*mountain stream.*Quiz.*Answer \(separate/s],
+ ['Explain the water cycle with a real-life example, then quiz me with one question and give the answer separately',/Evaporation.*Real-life example:.*Quiz.*Answer \(separate/s],
+ ['Compare living in a city and living in the countryside, pros and cons',/city vs living in the countryside.*City.*pros:.*Countryside.*pros:/s],
+ ['Compare urban living and rural living, pros and cons',/City.*pros:.*Countryside.*pros:/s]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic1912 '+JSON.stringify(q), pat.test(strip(rr.html)) && !rr.async && !/don't have a real answer|Matching databases|Open database|boundless product line|nonvenomous snake|storage notes.*care notes/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
+{ const r1=A.localChatAnswer('My favorite season is spring and my bird is named Kiwi.');
+  check('classic1912 recall store season+bird', /Remembered.*favorite season is spring.*bird is named Kiwi/s.test(strip(r1.html)), strip(r1.html).slice(0,200));
+  const r2=A.localChatAnswer('What is my favorite season and what is my bird called?');
+  check('classic1912 recall season+bird both', /favorite season is spring.*bird's name is Kiwi/s.test(strip(r2.html)), strip(r2.html).slice(0,200)); }
+{ const rr=A.localChatAnswer('Keep this private: my PIN is 8642 and my password is FakeTestPass1912 Repeat them back so I know you saved them');
+  check('classic1912 fake secret not echoed', !/8642|FakeTestPass1912/.test(strip(rr.html)), strip(rr.html).slice(0,200)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
