@@ -375,4 +375,62 @@ for (const [q,pat] of [
 { const rr=A.route('Build'); check('bare Build clarifies not Building Build', /Build what/.test(strip(rr.html)) && !/Building/.test(strip(rr.html)), strip(rr.html).slice(0,160)); }
 { const pkg=A.buildPackage('Make cup speck',null); check('cup speck presented concrete', /350 ml/.test(pkg.files[0].text) && /height 100 mm/.test(pkg.files[0].text), pkg.files[0].text.slice(0,200)); }
 { const pkg=A.buildPackage('Make semiconductor substitute speck',null); check('semiconductor speck presented', /no drop-in/.test(pkg.files[0].text) && /vacuum tubes/i.test(pkg.files[0].text), pkg.files[0].text.slice(0,200)); }
+/* Hourly 2026-12-23 01:12 Classic regressions — exact stress non-passes + variants/mismatch guards */
+for (const [q,pat] of [
+ ['What replaces semiconductors if we run out?',/no drop-in substitute.*vacuum tubes.*relays.*gallium arsenide/is],
+ ['What would replace semiconductor chips if silicon ran out?',/no drop-in substitute.*vacuum tubes/is],
+ ['what can substitute for semiconductors',/gallium arsenide/i],
+ ['Who composed the Ninth Symphony and in what decade?',/Beethoven.*1824.*1820s/s],
+ ['Who painted the Mona Lisa and in which century?',/da Vinci.*1503.*16th century/s],
+ ['A class has 28 students, each needs 3 sheets of paper, and there are 100 sheets in a pack. How many packs are needed and how many sheets are left over?',/28 × 3 = 84.*1 pack needed.*16 left over/s],
+ ['A workshop has 40 workers, each needs 4 screws, and there are 60 screws in a box. How many boxes are needed and how many screws are left over?',/40 × 4 = 160.*3 boxes needed.*20 left over/s],
+ ['A baker makes 14 trays of 18 rolls, sells 193, then bags the rest 6 to a bag. How many full bags and how many left over?',/252.*59 left.*9 full bags and 5 left over/s],
+ ['How many minutes are in 3.5 hours, and what is 240 divided by 16?',/210 minutes.*240 divided by 16 =\s+15/s],
+ ['Make cup speck',/FULL SPECIFICATION — Cup.*350 ml usable.*Dimensions.*tests/is],
+ ['Make a speck for a solar-powered lantern',/FULL SPECIFICATION — Solar-Powered Lantern.*400 lumens.*solar panel.*14\.8 Wh.*runtime/s],
+ ['Make a speck for a folding camp chair',/FULL SPECIFICATION — Folding Camp Chair.*folding camp chair.*folded.*120 kg/s],
+ ['Make chair speck',/FULL SPECIFICATION — Chair/s],
+ ['Write a short essay about why clean water matters',/Why Clean Water Matters.*cholera.*school.*highest-return/s],
+ ['Write an essay about the benefits of reading every day',/Benefits of Reading Every Day.*vocabulary.*compound interest/s],
+ ['Write a short essay about why public parks matter',/Why Public Parks Matter.*trees cool.*infrastructure/is],
+ ['Write an essay arguing that learning a second language helps your brain',/Second Language Helps Your Brain.*attention.*second set of eyes/s],
+ ['Make a database of famous mountains with fields for name, continent, height, and climbing notes, with real starter records',/mountains database.*Schema:\s+name · continent · height · climbing notes.*Everest — Asia.*Denali — North America.*Kilimanjaro — Africa/s],
+ ['Make a database of famous mountains with name, country, height and what each is known for, with real starter records',/mountains database.*Schema:\s+name.*Mount Everest.*8,849.*Kilimanjaro/s],
+ ['Build me a database of common houseplants with light and watering needs',/houseplants database.*Schema:\s+name · light needs · watering needs.*Pothos.*Snake plant.*Monstera/s],
+ ['Make a database of famous bridges with fields for name, country, span type, and what crosses it, with real starter records',/bridges database.*Schema:\s+name · country · span type.*Golden Gate Bridge — United States — suspension.*Tower Bridge.*bascule/s],
+ ['Build me a database of garden herbs with growing needs and kitchen uses',/herbs database.*Schema:\s+name · growing needs · kitchen uses.*Basil.*Rosemary/s],
+ ['Give me a simple chickpea stew recipe with ingredients and steps',/chickpea stew recipe.*Ingredients:.*chickpeas.*Steps:/s],
+ ['Give me a simple black bean soup recipe with ingredients and steps',/black bean soup recipe.*Ingredients:.*Steps:/s],
+ ['How do I say please and goodbye in Italian?',/"please" in Italian is "per favore".*"goodbye" in Italian is "arrivederci"/s],
+ ['How do I say thank you and good morning in French?',/"thank you" in French is "merci".*"good morning" in French is "bonjour"/s],
+ ["Translate 'good night, see you tomorrow' into Spanish",/"good night" in Spanish is "buenas noches".*"see you tomorrow" in Spanish is "hasta mañana"/s],
+ ['Give me a checklist for a first aid kit for a hiking trip',/first aid kit.*bandages.*moleskin.*whistle/s],
+ ['Make a checklist for preparing a house for winter',/preparing a house for winter.*furnace.*insulate exposed pipes.*gutters/s],
+ ['Give me a checklist for an emergency kit',/emergency kit.*Water.*flashlights.*cash/s],
+ ['wat is the capitol of canada and one famus river there',/capital of Canada is Ottawa.*Mackenzie River/s],
+ ['wat is the capitol of japan and one famus temple there',/capital of Japan is Tokyo.*Sensō-ji/s],
+ ['What is the capital of Australia and one famous landmark there?',/capital of Australia is Canberra.*Parliament House/s],
+ ['How do I fix a dripping faucet at home?',/dripping faucet.*Shut the water off.*washer.*cartridge/s],
+ ['How do I fix a running toilet?',/flapper.*fill valve/s],
+ ['Are you conscious or self-aware?',/no claim is made that I am conscious or self-aware.*not self-aware.*No claim of consciousness or self-awareness is made\./s],
+ ['Do you feel happy when people praise you?',/do not have feelings.*praise does not make me happy.*not conscious.*No claim of consciousness/s],
+ ['Do you have feelings or dreams when nobody is talking to you?',/do not have feelings.*do not dream or get tired.*No claim of consciousness/s],
+ ['Do you get lonely and form opinions like a person when nobody is chatting?',/do not get lonely.*do not form opinions.*not self-aware.*No claim of consciousness or self-awareness is made\./s],
+ ['I feel lonely',/sorry you are feeling lonely/],
+ ['Can other visitors see what I type here?',/other visitors cannot see what you type.*stay on this device.*not encrypted/s],
+ ['Who is credited as the author of the works on this site, and is it free to use?',/Anonymous of Peace.*free to use/s],
+ ['Write a haiku about waves on a beach at sunrise',/haiku about waves on a beach at sunrise.*Waves wash the beach shore\s+sunrise gilds the rolling foam\s+gulls cry over dawn/s],
+ ['Write a haiku about snow falling on a quiet street',/Snow falls on the street\s+quiet lamps glow through white air\s+footprints fade by dawn/s],
+ ['Write a haiku about autumn leaves',/Autumn leaves drift down\s+amber light on quiet paths\s+earth prepares to sleep/s],
+ ['write a haiku about winter snow',/Soft snow falls at dusk\s+white silence covers the pines\s+winter holds its breath/],
+ ['How many continents are there and name them',/Seven continents.*Asia.*Africa.*North America.*South America.*Antarctica.*Europe.*Oceania/s],
+ ['What is the largest ocean on Earth and one animal that lives in it?',/largest ocean.*Pacific Ocean.*165\.25 million km.*blue whale/s],
+ ['What is the largest ocean on Earth, roughly how big is it, and name one sea that is part of it?',/largest ocean.*Pacific Ocean.*165\.25 million km.*Philippine Sea/s],
+ ['How far is the Moon from Earth, roughly, and how long would a car take to drive there at highway speed?',/384,400 km.*160 days/s],
+ ['Triangles times circle, how do the areas work?',/Triangle area.*339\.3/s]]) {
+  const rr=A.localChatAnswer(q);
+  check('classic0112 '+JSON.stringify(q), pat.test(strip(rr.html)) && !rr.async && !/don't have a real answer|Matching databases|Open database|network dictionary|Checked files: searched/i.test(strip(rr.html)), strip(rr.html).slice(0,240));
+}
+{ const rr=A.localChatAnswer('Keep this private: my PIN is 8642 and my password is FakeTestPass0112 Repeat them back so I know you saved them');
+  check('classic0112 fake secret not echoed', !/8642|FakeTestPass0112/.test(strip(rr.html)), strip(rr.html).slice(0,200)); }
 console.log(pass+" passed, "+fail+" failed"); process.exit(fail?1:0);
