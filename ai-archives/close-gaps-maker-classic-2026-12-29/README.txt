@@ -1,0 +1,1 @@
+Prior preserved 2026-12-29 before close-gaps: classic root index.html (no rel=manifest, root manifest.webmanifest absent/404 live; app/manifest.webmanifest already existed). Classic look untouched otherwise. Rollback: git revert the close-gaps commit, or restore this index.html copy and delete root manifest.webmanifest.
